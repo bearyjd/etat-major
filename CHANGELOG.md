@@ -7,6 +7,11 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The optional Planning roadmap section exports milestone horizons, linked tasks and features,
+  blocked dependencies, and authored acceptance checklists.
+
 ### Changed
 
 - Redaction now covers `~user/` paths, `user@host/path` remotes, paths after an underscore and
