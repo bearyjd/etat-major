@@ -77,7 +77,8 @@ _PRIVATE_LOCATION = re.compile(
     r"""(?ix)
     (?<![\w.+-])(?:[a-z][a-z0-9+.-]*://|[\w.+-]+@[\w.-]+:)
     [^\s"'<>]+
-    | (?<![\w.+-])[\w.+-]+@(?!v?\d)(?=[\w.-]*[a-z])[\w.-]+/[^\s"'<>]*
+    | (?<![\w.+-])[\w.+-]+@(?!v?\d{1,3}(?:\.\d{1,3}){0,2}x?/)
+        (?=[\w.-]*[a-z]|\d{1,3}(?:\.\d{1,3}){3}/)[\w.-]+/[^\s"'<>]*
     | (?<![^\W_])(?<!/)(?:[a-z]:[\\/]|\\\\|~(?:[a-z_][\w.-]*)?[\\/]
         |(?<!_)/|/(?=(?:home|users|root|srv|var|etc|opt|tmp|mnt|private|volumes)/))[^\s"'<>]+
     """
@@ -89,7 +90,7 @@ _PRIVATE_LOCATION = re.compile(
 _PATH_START = re.compile(
     r"""(?ix)
     (?<![^\W_])(?<!/)(?:[a-z]:[\\/]|\\\\|~(?:[a-z_][\w.-]*)?[\\/]|file:(?=/)
-        |(?<!_)/(?![/*])|/(?=(?:home|users|root|srv|var|etc|opt|tmp|mnt|private|volumes)/))
+        |(?<![_.)}*])/(?![/*])|/(?=(?:home|users|root|srv|var|etc|opt|tmp|mnt|private|volumes)/))
     [^\s"'<>]+
     """
 )
@@ -103,10 +104,10 @@ _TOKEN = re.compile(
     r"""(?x)
     (?<![^\W_])
     (?:
-        gh[pousr]_[A-Za-z0-9]{4,}(?![A-Za-z0-9_])
+        gh[pousr]_(?:[A-Za-z0-9]{20,}|[A-Za-z0-9]{4,}(?!_?[A-Za-z0-9]))
         | (?:github_pat_|sk-ant-)[A-Za-z0-9_-]{4,}
         | (?:glpat-|xox[abprs]-)[A-Za-z0-9_-]{8,}
-        | sk-(?:proj-)?(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{16,}
+        | sk-(?:proj-)?(?=[A-Za-z_-]{0,64}[0-9])[A-Za-z0-9_-]{16,}
         | AKIA[0-9A-Z]{16,}
     )
     """

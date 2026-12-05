@@ -104,3 +104,37 @@ def test_long_hostile_lines_are_redacted_quickly(value):
     public_text(value, scp_remotes=True)
     redact_escaped_locations(value)
     assert time.perf_counter() - started < 5
+
+
+@pytest.mark.parametrize("unit", ["sk-", "sk-a-", "ghp_", "a@v1."])
+def test_repeated_prefixes_are_scanned_quickly(unit):
+    started = time.perf_counter()
+    public_text(unit * 40_000, scp_remotes=True)
+    assert time.perf_counter() - started < 5
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["deploy@1box/srv/x", "git@10.0.0.5/team/x", "jane@v2.corp.lan/share"],
+)
+def test_remotes_on_hosts_starting_with_a_digit_are_redacted(value):
+    assert public_text(value) == R
+
+
+@pytest.mark.parametrize("tail", ["_", "_x", ""])
+def test_long_github_tokens_followed_by_an_underscore_are_redacted(tail):
+    assert public_text(f"key ghp_abcdefghij1234567890{tail} here").startswith(f"key {R}")
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("run ./gradlew test now", f"run .{R} test now"),
+        ("run ../tools/x.sh --flag", f"run ..{R} --flag"),
+        ("(a)/2; return total;", f"(a){R} return total;"),
+        ("${ROOT}/conf and set X", f"${{ROOT}}{R} and set X"),
+        ("see **/build.gradle for more", f"see **{R} for more"),
+    ],
+)
+def test_relative_paths_do_not_take_the_rest_of_the_line(value, expected):
+    assert public_text(value) == expected

@@ -186,15 +186,15 @@ Never exported, and the schema forbids them (`additionalProperties: false`):
 3. Absolute paths, the `immutable_source` root, home directories, and Git
    remotes or URLs found in third-party data. The sanitizer redacts
    `scheme://` URLs, `user@host:` and `user@host/path` remotes, absolute, `~/`
-   and `~user/` paths `file:` URLs (an absolute path
+   and `~user/` paths, `file:` URLs (an absolute path
    preceded by an underscore only when it starts at a well-known root such as
    `/home/` or `/srv/`) and scp-style
    `host:path` forms. Because a path may hold spaces, redaction of an absolute
    or home path runs to the matching closing quote, backtick or `>` if the path
    follows an opening one, and otherwise to the end of the line, so prose after
    a path is lost. This applies to anything that starts like a path, including
-   an HTTP route. Text starting `//` or `/*` does not
-   count, so source comments are kept. Tokens are redacted on a best-effort basis
+   an HTTP route. A `/` straight after `.`, `)`, `}` or `*`, and text starting `//` or `/*`, do
+   not count, so source comments are kept. Tokens are redacted on a best-effort basis
    by well-known prefix only (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`,
    `github_pat_`, `sk-ant-`, `sk-` strings of 16 or more characters with a
    digit, `glpat-`, `xoxa-`, `xoxb-`,
@@ -210,7 +210,10 @@ Never exported, and the schema forbids them (`additionalProperties: false`):
    detected, and a relative path with spaces is not detected. Part of a path
    with spaces can also stay visible when it starts `//`, when an apostrophe in
    it reads as the closing quote, or when quoting inside or beside it is
-   irregular. A token written straight after letters or digits is missed.
+   irregular. A token written straight after letters or digits is missed, as is a short GitHub token followed by `_` and
+   more text. A host that looks like a version (`@v4/`, `@2x/`) is not read as a
+   remote. Any long `sk-` name with a digit is redacted, even if it is not a
+   token.
    Paths are always workspace-relative and re-validated with `planning_path`.
 4. Source excerpts, file bodies and anything read from the scanned repository
    other than paths and recorded symbol metadata.
