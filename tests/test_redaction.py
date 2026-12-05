@@ -37,8 +37,9 @@ CORPUS = [
     ("\\\\?\\C:\\S1x", R),
     ('"h.invalid:/srv/S1x"', f'"{R}"'),
     ("<h.invalid:/srv/S1x>", f"<{R}>"),
-    ("(h.invalid:/srv/S1x) /srv/S2x", f"({R} {R}"),
-    ("h.invalid:/srv/S1x h.invalid:/srv/S2x", f"{R} {R}"),
+    ("(h.invalid:/srv/S1x) /srv/S2x", f"({R}"),
+    ("h.invalid:/srv/S1x h.invalid:/srv/S2x", R),
+    ("h.invalid:S1x h.invalid:S2x", f"{R} {R}"),
     # Adjacent and overlapping spans.
     ("/a/S1x,/b/S2x", R),
     ("/a/S1x,h.invalid:/b/S2x", R),

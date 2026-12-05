@@ -182,6 +182,9 @@ usable, or an issue path that is not a usable path or ref, becomes
 is counted in `unmatchable_paths`.
 
 Workspace prose and diagnostics redact filesystem
-locations and remote URLs. Research citations remain URLs in their
+locations, remote URLs and some well-known token prefixes, on a best-effort
+basis; an absolute or home path takes the rest of its line or quotation with
+it. The [Understand export contract](understand-export.md#excluded) lists what
+is and is not redacted. Research citations remain URLs in their
 dedicated source fields, and index route paths remain HTTP paths. Treat
 decoded strings as untrusted when displaying them.

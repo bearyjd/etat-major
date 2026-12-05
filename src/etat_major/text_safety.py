@@ -77,7 +77,39 @@ _PRIVATE_LOCATION = re.compile(
     r"""(?ix)
     (?<![\w.+-])(?:[a-z][a-z0-9+.-]*://|[\w.+-]+@[\w.-]+:)
     [^\s"'<>]+
-    | (?<![\w/])(?:[a-z]:[\\/]|\\\\|~?/)[^\s"'<>]+
+    | (?<![\w.+-])[\w.+-]+@(?!v?\d{1,3}(?:\.\d{1,3}){0,2}x?/)
+        (?=[\w.-]*[a-z]|\d{1,3}(?:\.\d{1,3}){3}/)[\w.-]+/[^\s"'<>]*
+    | (?<![^\W_])(?<!/)(?:[a-z]:[\\/]|\\\\|~(?:[a-z_][\w.-]*)?[\\/]
+        |(?<!_)/|/(?=(?:home|users|root|srv|var|etc|opt|tmp|mnt|private|volumes)/))[^\s"'<>]+
+    """
+)
+
+# Where an absolute or home path starts. Such a path may hold spaces, so its
+# end is unknown and everything up to a closing quote or the line end goes.
+# "//" and "/*" are left out so that source comments keep their text.
+_PATH_START = re.compile(
+    r"""(?ix)
+    (?<![^\W_])(?<!/)(?:[a-z]:[\\/]|\\\\|~(?:[a-z_][\w.-]*)?[\\/]|file:(?=/)
+        |(?<![_.)}*])/(?![/*])|/(?=(?:home|users|root|srv|var|etc|opt|tmp|mnt|private|volumes)/))
+    [^\s"'<>]+
+    """
+)
+_REST_OF_LINE = re.compile(r"[^\r\n]*")
+# How far back an opening quote is looked for. Beyond it the whole line goes.
+_OPENER_REACH = 256
+_CLOSERS = {'"': '"', "'": "'", "`": "`", "<": ">"}
+
+# Best effort for well-known credential prefixes. This is not secret scanning.
+_TOKEN = re.compile(
+    r"""(?x)
+    (?<![^\W_])
+    (?:
+        gh[pousr]_(?:[A-Za-z0-9]{20,}|[A-Za-z0-9]{4,}(?!_?[A-Za-z0-9]))
+        | (?:github_pat_|sk-ant-)[A-Za-z0-9_-]{4,}
+        | (?:glpat-|xox[abprs]-)[A-Za-z0-9_-]{8,}
+        | sk-(?:proj-)?(?=[A-Za-z_-]{0,64}[0-9])[A-Za-z0-9_-]{16,}
+        | AKIA[0-9A-Z]{16,}
+    )
     """
 )
 
@@ -103,6 +135,33 @@ def _spans(value: str, patterns: tuple[re.Pattern[str], ...]) -> list[tuple[int,
     return [match.span() for pattern in patterns for match in pattern.finditer(value)]
 
 
+def _path_end(value: str, start: int, seen: int) -> int:
+    """Return where a path starting at ``start``, known to reach ``seen``, ends.
+
+    That is its closing quote, else the line end. A quote followed by a letter or
+    digit is read as part of the name, as in ``O'Brien``.
+    """
+    opened, floor = start - 1, max(-1, start - _OPENER_REACH)
+    while opened > floor and value[opened] not in " \t\r\n" and value[opened] not in _CLOSERS:
+        opened -= 1
+    closer = _CLOSERS.get(value[opened]) if opened > floor else None
+    if closer:
+        # Stop at whichever comes first, so a long line is not rescanned per path.
+        found = re.compile(rf"{re.escape(closer)}(?!\w)|[\r\n]").search(value, start)
+        return max(seen, found.start()) if found else max(seen, len(value))
+    return _REST_OF_LINE.match(value, seen).end()
+
+
+def _path_spans(value: str) -> list[tuple[int, int]]:
+    """Cover each path, including a scheme-less one after ``host:``."""
+    spans, covered = [], 0
+    for match in _PATH_START.finditer(value):
+        if match.start() >= covered:
+            covered = _path_end(value, match.start(), match.end())
+            spans.append((match.start(), covered))
+    return spans
+
+
 def _redact(value: str, spans: list[tuple[int, int]]) -> str:
     """Replace each run of overlapping or touching spans with one placeholder."""
     merged: list[tuple[int, int]] = []
@@ -120,8 +179,9 @@ def _redact(value: str, spans: list[tuple[int, int]]) -> str:
 
 def public_text(value: str, *, scp_remotes: bool = False) -> str:
     # Every pattern reads the original text, never another pattern's placeholder.
-    patterns = (_PLACEHOLDER, _PRIVATE_LOCATION)
-    return _redact(value, _spans(value, (*patterns, _SCP_REMOTE) if scp_remotes else patterns))
+    patterns = (_PLACEHOLDER, _PRIVATE_LOCATION, _TOKEN)
+    found = _spans(value, (*patterns, _SCP_REMOTE) if scp_remotes else patterns)
+    return _redact(value, found + _path_spans(value))
 
 
 def redact_escaped_locations(value: str) -> str:
@@ -132,8 +192,16 @@ def redact_escaped_locations(value: str) -> str:
     """
     parts = [_escape(char) for char in value]
     owner = [index for index, part in enumerate(parts) for _ in part]
-    found = _spans("".join(parts), (_PLACEHOLDER, _PRIVATE_LOCATION, _SCP_REMOTE))
-    return _redact(value, [(owner[start], owner[end - 1] + 1) for start, end in found])
+    found = _spans("".join(parts), (_PLACEHOLDER, _PRIVATE_LOCATION, _SCP_REMOTE, _TOKEN))
+    spans = [(owner[start], owner[end - 1] + 1) for start, end in found]
+    # A path ends on the original line holding its last match, never on a later one.
+    covered = 0
+    for match in _PATH_START.finditer("".join(parts)):
+        start, seen = owner[match.start()], owner[match.end() - 1] + 1
+        if seen > covered:
+            covered = _path_end(value, start, seen)
+            spans.append((start, covered))
+    return _redact(value, spans)
 
 
 def public_source_url(value: str | None) -> str | None:
