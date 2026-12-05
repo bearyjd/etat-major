@@ -15,9 +15,58 @@
     "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}},
     "meute": {"$ref": "#/$defs/meute"},
     "manual_review": {"$ref": "#/$defs/manualReview"},
-    "execution_links": {"$ref": "#/$defs/executionLinks"}
+    "execution_links": {"$ref": "#/$defs/executionLinks"},
+    "roadmap": {"$ref": "#/$defs/roadmap"}
   },
   "$defs": {
+    "roadmap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["milestones", "task_details", "feature_details", "complete", "omitted"],
+      "properties": {
+        "milestones": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/roadmapMilestone"}},
+        "task_details": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/roadmapTask"}},
+        "feature_details": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/roadmapFeature"}},
+        "complete": {"type": "boolean"},
+        "omitted": {"type": "object", "additionalProperties": false, "properties": {"milestones": {"type": "integer", "minimum": 0}, "task_details": {"type": "integer", "minimum": 0}, "feature_details": {"type": "integer", "minimum": 0}, "references": {"type": "integer", "minimum": 0}, "acceptance_items": {"type": "integer", "minimum": 0}}}
+      }
+    },
+    "roadmapMilestone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "horizon", "outcome", "target_date", "task_ids", "feature_ids"],
+      "properties": {
+        "id": {"$ref": "#/$defs/roadmapId"},
+        "title": {"type": "string"},
+        "horizon": {"enum": ["now", "next", "later"]},
+        "outcome": {"type": "string"},
+        "target_date": {"type": ["string", "null"], "format": "date"},
+        "task_ids": {"$ref": "#/$defs/roadmapIds"},
+        "feature_ids": {"$ref": "#/$defs/roadmapIds"}
+      }
+    },
+    "roadmapId": {"type": "string", "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9_-]*/[a-z0-9]+$"},
+    "roadmapIds": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"$ref": "#/$defs/roadmapId"}},
+    "roadmapTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "explicitly_blocked", "blockers", "acceptance"],
+      "properties": {
+        "id": {"$ref": "#/$defs/roadmapId"},
+        "explicitly_blocked": {"type": "boolean"},
+        "blockers": {"type": "array", "maxItems": 20, "items": {"type": "object", "additionalProperties": false, "required": ["id", "status"], "properties": {"id": {"$ref": "#/$defs/roadmapId"}, "status": {"enum": ["open", "missing", "unavailable"]}}}},
+        "acceptance": {"type": "array", "maxItems": 20, "items": {"type": "string"}}
+      }
+    },
+    "roadmapFeature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "acceptance"],
+      "properties": {
+        "id": {"$ref": "#/$defs/roadmapId"},
+        "acceptance": {"type": "array", "maxItems": 20, "items": {"type": "object", "additionalProperties": false, "required": ["id", "text", "state"], "properties": {"id": {"type": "string"}, "text": {"type": "string"}, "state": {"const": "unverified"}}}}
+      }
+    },
     "nullableString": {"type": ["string", "null"]},
     "archRow": {
       "type": "object",
