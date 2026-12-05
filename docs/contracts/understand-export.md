@@ -185,26 +185,40 @@ Never exported, and the schema forbids them (`additionalProperties: false`):
 2. `symbol_pages` and `PAGE` paging, `groups`, and the reverse `owner` map.
 3. Absolute paths, the `immutable_source` root, home directories, and Git
    remotes or URLs found in third-party data. The sanitizer redacts
-   `scheme://` URLs, `user@host:` remotes, absolute and `~/` paths and
-   scp-style `host:path` forms. It does not detect bare hostnames in
-   human-written prose (a label or summary saying "runs on build-box.lan"
-   passes through), bare IP addresses, `localhost:port` forms or email
-   addresses, and the export does not claim to remove them; see Q11.
+   `scheme://` URLs, `user@host:` and `user@host/path` remotes, absolute, `~/`
+   and `~user/` paths `file:` URLs (an absolute path
+   preceded by an underscore only when it starts at a well-known root such as
+   `/home/` or `/srv/`) and scp-style
+   `host:path` forms. Because a path may hold spaces, redaction of an absolute
+   or home path runs to the matching closing quote, backtick or `>` if the path
+   follows an opening one, and otherwise to the end of the line, so prose after
+   a path is lost. This applies to anything that starts like a path, including
+   an HTTP route. Text starting `//` or `/*` does not
+   count, so source comments are kept. Tokens are redacted on a best-effort basis
+   by well-known prefix only (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`,
+   `github_pat_`, `sk-ant-`, `sk-` strings of 16 or more characters with a
+   digit, `glpat-`, `xoxa-`, `xoxb-`,
+   `xoxp-`, `xoxr-`, `xoxs-` and `AKIA` followed by 16 or more capitals or digits) and use the same placeholder.
+   This is not secret scanning: other secrets pass through. It does not detect
+   bare hostnames in human-written prose (a label or summary saying "runs on
+   build-box.lan" passes through), bare IP addresses, `localhost:port` forms or
+   email addresses, and the export does not claim to remove them; see Q11.
    Overlapping or touching matches become a single placeholder. Known gaps:
    a second scp-style remote joined to the first by anything other than
    whitespace, a quote, `<` or `>` (for example a bare comma) can leave its
-   `:path` visible, and a dotless `host:name.git` followed by a colon is not
-   detected.
-   It also does not redact `~user/` forms, schemeless `user@host/path`
-   remotes, paths preceded by an underscore, or the remainder of an absolute
-   path after a space, and it does not detect secrets or tokens in prose.
+   `:path` visible, a dotless `host:name.git` followed by a colon is not
+   detected, and a relative path with spaces is not detected. Part of a path
+   with spaces can also stay visible when it starts `//`, when an apostrophe in
+   it reads as the closing quote, or when quoting inside or beside it is
+   irregular. A token written straight after letters or digits is missed.
    Paths are always workspace-relative and re-validated with `planning_path`.
 4. Source excerpts, file bodies and anything read from the scanned repository
    other than paths and recorded symbol metadata.
 5. Raw Floorplan or Trail records, including model-written Floorplan layers,
    blueprints and edge lists. Floorplan is advisory and has no stable contract.
 6. No credential or environment value is read by the export; text in
-   recordings or the component model is not scanned for secrets.
+   recordings or the component model is not scanned for secrets beyond the
+   token prefixes in item 3.
 7. Anything unsanitized. Issue rows follow `public_issue`: `path` goes through
    `_issue_path` (a valid `feature:`, `task:` or `milestone:` ref is kept with
    a 256-character limit, anything else passes `planning_path`), `field`

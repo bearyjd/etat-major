@@ -206,7 +206,7 @@ def test_workspace_validate_checks_vision(capsys, workspace_dir):
 
 def test_json_escapes_untrusted_data_and_redacts_local_paths(capsys, cli_args, workspace_dir):
     record = workspace_dir / "decisions/0099-local.md"
-    question = f"Read {workspace_dir} then show \x1b\u202e\nnext line"
+    question = f"Show \x1b\u202e then read {workspace_dir}\nnext line"
     record.write_text(
         f"---\nid: '0099'\nstatus: proposed\nquestion: {json.dumps(question)}\n---\n",
         encoding="utf-8",
@@ -214,8 +214,10 @@ def test_json_escapes_untrusted_data_and_redacts_local_paths(capsys, cli_args, w
     assert main([*cli_args("decisions-list"), "--format=json"]) == 0
     output, result = read_envelope(capsys, "decisions-list", 0)
     assert str(workspace_dir) not in output
-    assert "\\u001b\\u202e\\nnext line" in output
-    assert result["data"]["decisions"][-1]["question"].endswith("\x1b\u202e\nnext line")
+    assert "\\u001b\\u202e then read [redacted location]\\nnext line" in output
+    assert result["data"]["decisions"][-1]["question"].endswith(
+        "\x1b\u202e then read [redacted location]\nnext line"
+    )
 
 
 def test_invalid_graph_schema_does_not_echo_private_metadata(capsys, cli_args, graph_file):

@@ -5,6 +5,14 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy).
 
+## [Unreleased]
+
+### Changed
+
+- Redaction now covers `~user/` paths, `user@host/path` remotes, paths after an underscore and
+  well-known token prefixes (best effort, not secret scanning). An absolute or home path is
+  redacted through its closing quote or the end of its line, so some prose after it is lost. (#48)
+
 ## [0.2.0] - 2026-11-27
 
 Numbers refer to pull requests.
