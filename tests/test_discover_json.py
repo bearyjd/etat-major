@@ -10,6 +10,7 @@ TOP_KEYS = {
     "sources",
     "issues",
     "version",
+    "roadmap",
 }
 
 

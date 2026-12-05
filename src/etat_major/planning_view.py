@@ -40,6 +40,7 @@ from etat_major.planning_issues import (
     project_issue_filter,
     public_issue,
 )
+from etat_major.planning_roadmap import Roadmap, build_roadmap
 from etat_major.records import Feature
 from etat_major.refs import PROJECT_ID, Ref
 from etat_major.taskfile import TaskFileError
@@ -133,6 +134,7 @@ class PlanningView:
     meute: MeuteEvidence | None = None
     manual_review: ManualReview | None = None
     execution_links: ExecutionLinks | None = None
+    roadmap: Roadmap | None = None
     _understand: Understand | None = field(default=None, repr=False, compare=False)
     _discover: DiscoverView | None = field(default=None, repr=False, compare=False)
     _refresh_diagnostics: RefreshDiagnostics | None = field(default=None, repr=False, compare=False)
@@ -393,6 +395,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         meute=_public_meute(report.meute),
         manual_review=manual,
         execution_links=execution,
+        roadmap=build_roadmap(ws, project, report),
         _refresh_diagnostics=refresh.snapshot(),
     )
 
@@ -446,7 +449,7 @@ def planning_payload(view: PlanningView) -> dict:
     payload.pop("_refresh_diagnostics")
     payload.pop("_understand")
     payload.pop("_discover")
-    for field_name in ("meute", "manual_review", "execution_links"):
+    for field_name in ("meute", "manual_review", "execution_links", "roadmap"):
         if payload[field_name] is None:
             payload.pop(field_name)
     return {"schema": PLANNING_SCHEMA, **payload}
