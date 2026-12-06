@@ -23,8 +23,8 @@ fi
 """
 # Commit of each tag, read from the action's repository when the pin was made.
 PINS = {
-    "actions/checkout": ("11d5960a326750d5838078e36cf38b85af677262", "v4.4.0"),
-    "actions/setup-python": ("a26af69be951a213d495a4c3e4e4022e16d87065", "v5.6.0"),
+    "actions/checkout": ("3d3c42e5aac5ba805825da76410c181273ba90b1", "v7.0.1"),
+    "actions/setup-python": ("6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "v7.1.0"),
 }
 
 
@@ -158,8 +158,8 @@ def test_ci_runs_exactly_the_gates():
     assert set(ci["jobs"]) == {"test"}
     assert set(ci["jobs"]["test"]) == {"runs-on", "steps"}
     assert steps(ci, "test") == [
-        {"uses": "actions/checkout@v4"},
-        {"uses": "actions/setup-python@v5", "with": {"python-version": PYTHON, "cache": "pip"}},
+        {"uses": "actions/checkout@v7"},
+        {"uses": "actions/setup-python@v7", "with": {"python-version": PYTHON, "cache": "pip"}},
         *({"run": gate} for gate in GATES),
     ]
 
