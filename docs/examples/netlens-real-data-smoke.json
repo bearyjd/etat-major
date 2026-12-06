@@ -9,6 +9,7 @@
   "decisions list": {"status": 0, "data.decisions.#": 2, "data.decisions.1.status": "rejected"},
   "research brief": {"status": 0, "data.written": true},
   "research import": {"status": 0, "data.status": "unreviewed", "data.provenance": "ai-generated"},
+  "research roadmap-preview": {"status": 0, "data.lines.3": "+++ b/milestones/netlens/m98-roadmap.md"},
   "gradle deps": {"status": 0, "data.modules.#": 37, "data.edges.#": 106, "data.implicit_edges.#": 48},
   "gradle drift": {
     "status": 1, "data.summary.declared_and_used": 100, "data.summary.declared_implicit": 37,

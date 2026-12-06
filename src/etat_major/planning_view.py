@@ -391,7 +391,9 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         tuple(sources),
         tuple(map(public_issue, (*workspace_issues, *issues))),
         _understand=build(inputs, model, indexes, sources, digests),
-        _discover=build_discover_page(ws, project, sum(shared.values())),
+        _discover=build_discover_page(
+            ws, project, sum(shared.values()), workspace=inputs.workspace
+        ),
         meute=_public_meute(report.meute),
         manual_review=manual,
         execution_links=execution,

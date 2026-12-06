@@ -117,6 +117,9 @@ def test_planning_nav_link_only_with_discover_data(planning_workspace, client_fo
     shutil.rmtree(planning_workspace / "research")
     shutil.rmtree(planning_workspace / "features")
     with client_for(planning_workspace) as client:
+        assert "./discover" in Page(client.get("/planning").text).hrefs
+    shutil.rmtree(planning_workspace / "visions")
+    with client_for(planning_workspace) as client:
         assert "./discover" not in Page(client.get("/planning").text).hrefs
 
 

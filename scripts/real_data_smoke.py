@@ -22,6 +22,7 @@ OPERATIONS = {
     "decisions list": "workspace",
     "research brief": "$feature workspace",
     "research import": "$answer",
+    "research roadmap-preview": "$proposal project workspace",
     "gradle deps": "root",
     "gradle drift": "root graph trail",
     "components validate": "workspace",
@@ -110,6 +111,8 @@ def arguments(name, args, scratch):
         return [*argv, "--workspace", str(scratch), "--id", "0001"]
     if name == "research brief":
         return [*argv, "--out", str(scratch / "brief.md")]
+    if name == "research roadmap-preview":
+        return argv
     if name == "components seed":
         argv.extend(["--out", str(scratch / "seed.yaml")])
     if name.startswith("export "):
@@ -131,6 +134,7 @@ def guard_copy_inputs(args):
         "releases",
         "meute",
         "answer",
+        "proposal",
         "expectations",
     )
     try:

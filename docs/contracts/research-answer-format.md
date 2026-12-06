@@ -5,6 +5,56 @@ a Markdown prompt for human review. It includes the Feature's project, title,
 problem, desired outcome, and optional `research_questions` list. If the list is
 empty, the prompt asks about the problem and outcome or falls back to the title.
 
+For competitor research across a project, run
+`etat-major research brief project:PROJECT --workspace D --out FILE` or copy
+the project brief in Discover. It requires `visions/PROJECT.md` and adds the
+project's vision, goals, and up to 20 features, decisions, and milestones per
+section. The external researcher returns importable findings separately from
+feature ideas and draft Now, Next, and Later milestones. Paste only the findings
+into the import command. Save the separate roadmap JSON as described below.
+
+## Preview a proposed roadmap
+
+The JSON uses the two arrays shown below. Use provisional IDs that are free
+in the workspace. The preview assigns the project and the feature status
+`proposed`. Research and milestone links are optional. When linking a finding,
+substitute the real research ID you chose during import. Milestones may have
+an optional ISO `target_date`.
+
+```json
+{
+  "milestones": [
+    {
+      "id": "m4",
+      "title": "Explain changes during a scan",
+      "horizon": "next",
+      "outcome": "Users can see when a local host stops responding and recovers"
+    }
+  ],
+  "features": [
+    {
+      "id": "0098",
+      "title": "Local host event timeline",
+      "problem": "A latency graph alone can obscure timeouts",
+      "outcome": "Show when a local host times out and recovers",
+      "milestones": ["milestone:netlens/m4"],
+      "research": ["research:0007#f1"],
+      "acceptance": [{"id": "a1", "text": "Show the timeout and recovery in order"}]
+    }
+  ]
+}
+```
+
+Run `etat-major research roadmap-preview PROPOSALS.json --project netlens --workspace D > roadmap.patch`.
+The command accepts up to 20 proposals per array in a JSON file of up to 64 KiB.
+It validates the proposed records, checks for ID collisions and unresolved
+links, and prints a patch containing new files relative to the workspace root.
+The preview itself leaves the workspace untouched. Review the patch and apply
+the selected changes from the workspace root, then run
+`etat-major workspace validate --workspace D` and inspect the roadmap in Planning.
+
+## Import the research findings
+
 Use one block per finding. Start each with `### F<n>`, where `n` is a unique
 positive integer without leading zeroes. Include every field once in the order
 shown, with one line per field. Blank lines may separate blocks. Paste the blocks

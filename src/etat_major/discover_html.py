@@ -156,10 +156,21 @@ def _brief(row):
 
 
 def _briefs(view, *, shown=True):
-    if not view.briefs:
+    if not (view.briefs or view.project_brief):
         return ""
     if shown:
-        body = "".join(map(_brief, view.briefs)) + _omitted(view.omitted_briefs, "features")
+        project = ""
+        if view.project_brief:
+            project = (
+                "<details><summary>Project competitor research and roadmap</summary>"
+                '<textarea readonly aria-label="Project competitor research brief">'
+                f"{escape(view.project_brief)}</textarea>"
+                "<p>Save the roadmap proposals as JSON, then preview the patch with "
+                "<code>etat-major research roadmap-preview PROPOSALS.json "
+                "--project PROJECT --workspace WORKSPACE</code>.</p></details>"
+            )
+        body = project + "".join(map(_brief, view.briefs))
+        body += _omitted(view.omitted_briefs, "features")
     else:
         body = '<p class="notice">Briefs left out to keep the page small. Use the CLI.</p>'
     return (
