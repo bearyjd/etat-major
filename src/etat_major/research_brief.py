@@ -7,11 +7,12 @@ from pathlib import Path
 from unicodedata import category, normalize
 
 from etat_major.localfiles import open_directory, write_new_text
+from etat_major.planning import Vision, parse_vision
 from etat_major.records import Feature, load_feature
-from etat_major.refs import Ref, RefError, parse_ref
+from etat_major.refs import PROJECT_ID, Ref, RefError, parse_ref
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe_field
-from etat_major.workspace import _entries, _IssueLog
+from etat_major.workspace import Workspace, _entries, _IssueLog, load_workspace
 
 _DIAGNOSTIC = Path("research brief")
 _SENSITIVE = re.compile(
@@ -159,8 +160,104 @@ def brief_text(feature: Feature) -> str:
     return _render(_DIAGNOSTIC, feature)
 
 
+_PROJECT_QUESTIONS = """## Competitor research
+
+Compare products serving the same users or jobs. Search official product documentation,
+release notes, public roadmaps, issue trackers, and user discussions. Explain why each
+product is comparable. Prefix claims with Shipped, Publicly announced, User requested,
+or Inferred. Treat an inferred competitor roadmap as a hypothesis. Cite the evidence
+behind it and state what could disprove it. Do not infer absence from a missing mention.
+
+## Feature and roadmap proposals
+
+Return research findings in one response section using the exact Answer format below.
+Keep the following in a separate section so only findings are pasted into the importer:
+
+- Propose features that address evidenced user needs, then brainstorm original ideas.
+  For each, state the user problem, expected outcome, supporting finding numbers or
+  hypothesis, and dependencies. Check existing features and earlier decisions first.
+- Draft Now, Next, and Later milestones. Assign proposed features to each milestone,
+  state a measurable outcome and acceptance checks, and explain the sequencing.
+  Identify open decisions and assumptions. Avoid inventing dates or commitments.
+- Return one separate JSON object with exactly two arrays, "milestones" and "features".
+  A milestone has id (lowercase letters and digits), title, horizon (now, next, or later),
+  and outcome. Omit target_date unless a date is provided. A feature has id (four digits
+  in quotes), title, problem, outcome, milestones (references like milestone:PROJECT/m4),
+  and acceptance (objects with id and text). Use unique provisional IDs.
+  Leave out the project, status, and any human approval fields. The maintainer can
+  add research references such as research:NNNN#f1 after importing the findings.
+  Keep the JSON separate from any explanation and leave adoption for human review.
+"""
+
+
+def _project_vision(workspace: Path, project: str) -> Vision:
+    path = Path("visions") / f"{project}.md"
+    try:
+        with open_directory(workspace) as root_fd, open_directory(path.parent, root_fd) as fd:
+            return parse_vision(path, dir_fd=fd)
+    except TaskFileError as exc:
+        raise TaskFileError(path, "vision", "invalid vision record") from exc
+    except (OSError, ValueError):
+        raise TaskFileError(path, "vision", "cannot open project vision") from None
+
+
+def _context_value(field: str, value: str) -> str:
+    if len(value) > 1000:
+        raise TaskFileError(_DIAGNOSTIC, field, "project brief field exceeds 1000 characters")
+    return _checked(_DIAGNOSTIC, field, value)
+
+
+def _project_inventory(ws: Workspace, project: str) -> list[str]:
+    features = [feature for feature in ws.features if feature.project == project]
+    linked = {ref.id for feature in features for ref in feature.decisions}
+    decisions = [
+        decision
+        for decision in ws.decisions
+        if decision.id in linked
+        or not decision.features
+        or any(ref.project == project for ref in decision.features)
+    ]
+    milestones = [milestone for owner, milestone in ws.milestones if owner == project]
+    return [
+        "## Existing project features",
+        *(f"- [{f.status}] {_context_value('title', f.title)}" for f in features[:20]),
+        "## Earlier decisions (including unscoped workspace decisions)",
+        *(f"- [{d.status}] {_context_value('question', d.question)}" for d in decisions[:20]),
+        "## Existing project milestones",
+        *(f"- [{m.horizon}] {_context_value('title', m.title)}" for m in milestones[:20]),
+        "Up to 20 records per section. Check the full local inventory before adoption.",
+    ]
+
+
+def project_brief_text(workspace: Path, project: str, ws: Workspace | None = None) -> str:
+    if len(project) > 128 or not re.fullmatch(PROJECT_ID, project) or _contains_sensitive(project):
+        raise TaskFileError(_DIAGNOSTIC, "project", "expected a safe project identifier")
+    vision = _project_vision(workspace, project)
+    try:
+        if ws is None:
+            ws = load_workspace(workspace)
+    except TaskFileError:
+        raise TaskFileError(_DIAGNOSTIC, "workspace", "cannot load workspace") from None
+    context = [
+        "# Project competitor research and roadmap brief",
+        f"Project: {_context_value('project', project)}",
+        f"Vision: {_context_value('vision', vision.vision)}",
+        *(f"- Goal: {_context_value('goals', goal)}" for goal in vision.goals[:20]),
+        *_project_inventory(ws, project),
+    ]
+    return "\n\n".join([*context, _PROJECT_QUESTIONS, _TEMPLATE])
+
+
 def write_brief(reference: str, workspace: Path, out: Path) -> None:
-    """Write a new brief after checking the selected Feature text for sensitive content."""
+    """Write a new brief after checking the selected context for sensitive content."""
+    if reference.startswith("project:"):
+        brief = project_brief_text(workspace, reference.removeprefix("project:"))
+    else:
+        brief = _feature_brief(reference, workspace)
+    _write_brief(out, brief)
+
+
+def _feature_brief(reference: str, workspace: Path) -> str:
     try:
         ref = parse_ref(reference)
     except RefError:
@@ -173,7 +270,10 @@ def write_brief(reference: str, workspace: Path, out: Path) -> None:
         raise
     except (OSError, ValueError):
         raise TaskFileError(_DIAGNOSTIC, "feature", "cannot open feature directory") from None
-    brief = _render(path, feature)
+    return _render(path, feature)
+
+
+def _write_brief(out: Path, brief: str) -> None:
     try:
         write_new_text(out, brief)
     except FileExistsError:

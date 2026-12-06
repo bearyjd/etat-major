@@ -35,6 +35,7 @@ from etat_major.render import render_trace
 from etat_major.repo_index import load_repo_index
 from etat_major.research_brief import write_brief
 from etat_major.research_import import import_answer
+from etat_major.roadmap_preview import roadmap_preview
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_text, safe
 from etat_major.trace import TraceError, trace_feature
@@ -122,14 +123,20 @@ def _parser() -> argparse.ArgumentParser:
 
 def _research_parser(parser: argparse.ArgumentParser) -> None:
     actions = parser.add_subparsers(dest="action", required=True)
-    brief = actions.add_parser("brief", help="write a research prompt for a feature")
-    brief.add_argument("ref", help="feature:<project>/<id>")
+    brief = actions.add_parser("brief", help="write a research prompt for a feature or project")
+    brief.add_argument("ref", help="feature:<project>/<id> or project:<project>")
     brief.add_argument("--workspace", type=Path, required=True)
     brief.add_argument("--out", type=Path, required=True)
     paste = actions.add_parser("import", help="save a pasted answer as an unreviewed artifact")
     paste.add_argument("file", type=Path)
     paste.add_argument("--workspace", type=Path, required=True)
     paste.add_argument("--id", required=True, help="four-digit research ID")
+    preview = actions.add_parser(
+        "roadmap-preview", help="validate a proposed roadmap and print a patch"
+    )
+    preview.add_argument("file", type=Path)
+    preview.add_argument("--project", required=True)
+    preview.add_argument("--workspace", type=Path, required=True)
 
 
 def _gradle_parser(parser: argparse.ArgumentParser) -> None:
@@ -281,6 +288,8 @@ def _research(args: argparse.Namespace) -> int:
     try:
         if args.action == "brief":
             write_brief(args.ref, args.workspace, args.out)
+        elif args.action == "roadmap-preview":
+            sys.stdout.write(roadmap_preview(args.file, args.workspace, args.project))
         else:
             import_answer(args.file, args.workspace, args.id)
     except TaskFileError as exc:

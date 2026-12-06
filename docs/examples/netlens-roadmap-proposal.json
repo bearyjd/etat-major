@@ -1,0 +1,17 @@
+{
+  "milestones": [{
+    "id": "m98",
+    "title": "Explain changes during a scan",
+    "horizon": "next",
+    "outcome": "Users see when a host changes reachability in the local scan session"
+  }],
+  "features": [{
+    "id": "9998",
+    "title": "Local host event timeline",
+    "problem": "Live latency alone does not show when a host stopped responding",
+    "outcome": "Show reachability changes alongside local latency samples",
+    "research": ["research:0007#f1"],
+    "milestones": ["milestone:netlens/m98"],
+    "acceptance": [{"id": "a1", "text": "Show the timeout and recovery in order"}]
+  }]
+}

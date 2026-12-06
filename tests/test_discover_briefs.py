@@ -19,8 +19,9 @@ from test_planning_web import planning_workspace as planning_workspace
 FEATURE = "features/netlens/0031-latency-graph.md"
 
 
-def _shown_brief(html):
-    return unescape(html.split("<textarea", 1)[1].split(">", 1)[1].split("</textarea>")[0])
+def _shown_brief(html, label="Research brief for netlens/0031"):
+    start = f'<textarea readonly aria-label="{label}">'
+    return unescape(html.split(start, 1)[1].split("</textarea>", 1)[0])
 
 
 def _features(workspace):
@@ -162,7 +163,7 @@ def test_duplicated_feature_ids_get_no_brief(planning_workspace, client_for):
     path.with_name("0031-again.md").write_text(path.read_text())
     with client_for(planning_workspace) as client:
         html = client.get("/discover").text
-    assert "<textarea" not in html and "ambiguous" in html
+    assert 'aria-label="Research brief for netlens/0031"' not in html and "ambiguous" in html
 
 
 def test_a_refused_title_is_not_shown(workspace_dir):
@@ -170,3 +171,15 @@ def test_a_refused_title_is_not_shown(workspace_dir):
     hostile = feature.model_copy(update={"title": "password: hunter2"})
     (row,), _ = build_briefs((hostile,), "netlens")
     assert row.refused == "title" and "hunter2" not in row.title
+
+
+def test_discover_shows_project_research_brief_without_exporting_it(
+    planning_workspace, client_for, tmp_path
+):
+    out = tmp_path / "brief.md"
+    write_brief("project:netlens", planning_workspace, out)
+    with client_for(planning_workspace) as client:
+        html = client.get("/discover").text
+        assert _shown_brief(html, "Project competitor research brief") == out.read_text()
+        assert "Now, Next, and Later" in html
+        assert "Project competitor research" not in client.get("/project.json").text

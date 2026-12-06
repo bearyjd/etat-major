@@ -2,10 +2,13 @@
 
 from dataclasses import asdict, dataclass, replace
 from datetime import date
+from pathlib import Path
 
 from etat_major.discover_briefs import BriefRow, build_briefs
 from etat_major.planning_issues import planning_text
 from etat_major.records import Decision, ResearchArtifact
+from etat_major.research_brief import project_brief_text
+from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_source_url
 from etat_major.trace import cite
 from etat_major.workspace import Workspace
@@ -75,10 +78,13 @@ class DiscoverView:
     # Page only: never part of the exported document.
     briefs: tuple[BriefRow, ...] = ()
     omitted_briefs: int = 0
+    project_brief: str | None = None
 
     @property
     def has_data(self) -> bool:
-        return bool(self.research or self.decisions or self.issue_count or self.briefs)
+        return bool(
+            self.research or self.decisions or self.issue_count or self.briefs or self.project_brief
+        )
 
 
 def _text(value: str, *, multiline: bool = False) -> str:
@@ -165,7 +171,9 @@ def build_discover(ws: Workspace, filtered_issues: int = 0) -> DiscoverView:
     )
 
 
-def build_discover_page(ws: Workspace, project: str, filtered_issues: int = 0) -> DiscoverView:
+def build_discover_page(
+    ws: Workspace, project: str, filtered_issues: int = 0, *, workspace: Path | None = None
+) -> DiscoverView:
     """``build_discover`` plus the served project's research briefs."""
     duplicated = frozenset(
         issue.path
@@ -173,7 +181,18 @@ def build_discover_page(ws: Workspace, project: str, filtered_issues: int = 0) -
         if issue.field == "id" and issue.message.startswith("duplicate id")
     )
     briefs, omitted = build_briefs(ws.features, project, duplicated)
-    return replace(build_discover(ws, filtered_issues), briefs=briefs, omitted_briefs=omitted)
+    project_brief = None
+    if workspace is not None:
+        try:
+            project_brief = project_brief_text(workspace, project, ws)
+        except TaskFileError:
+            pass  # The CLI reports the field that prevented generating a brief.
+    return replace(
+        build_discover(ws, filtered_issues),
+        briefs=briefs,
+        omitted_briefs=omitted,
+        project_brief=project_brief,
+    )
 
 
 def _searchable(row: DecisionRow) -> str:
@@ -187,7 +206,9 @@ def filter_decisions(view: DiscoverView, query: str) -> DiscoverView:
         raise ValueError("invalid query")
     needle = query.strip().casefold()
     rows = tuple(d for d in view.decisions if needle in _searchable(d))
-    return replace(view, decisions=rows, query=query)
+    return replace(
+        view, decisions=rows, query=query, project_brief=None if needle else view.project_brief
+    )
 
 
 def _plain(value):
@@ -203,5 +224,5 @@ def _plain(value):
 def discover_payload(view: DiscoverView) -> dict:
     """The JSON-safe Discover document shared by the CLI export (and any web route)."""
     data = asdict(view)
-    del data["briefs"], data["omitted_briefs"]
+    del data["briefs"], data["omitted_briefs"], data["project_brief"]
     return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(data)}
