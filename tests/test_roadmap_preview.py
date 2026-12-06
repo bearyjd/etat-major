@@ -67,6 +67,8 @@ def test_preview_is_a_patch_with_proposed_records(workspace_dir, tmp_path, capsy
         ("features", "milestones", ["milestone:other/m4"], "same project"),
         ("features", "research", ["research:0007#missing"], "does not resolve"),
         ("features", "title", "Read /srv/private", "sensitive content"),
+        ("features", "title", "Read ~example/private", "sensitive content"),
+        ("features", "title", "Read example-git:private/data", "sensitive content"),
     ],
 )
 def test_preview_rejects_invalid_fields(
@@ -97,3 +99,43 @@ def test_preview_refuses_symlink_record_directory(workspace_dir, tmp_path, capsy
     result = capsys.readouterr()
     assert not result.out
     assert "features" in result.err and "cannot inspect" in result.err
+
+
+@pytest.mark.parametrize(
+    ("record", "section"),
+    [
+        ("research/0007-android-network-tools.md", "research"),
+        ("milestones/netlens/m3-latency.md", "milestones"),
+    ],
+)
+def test_preview_rejects_ambiguous_existing_links(
+    workspace_dir, tmp_path, capsys, proposal, record, section
+):
+    original = workspace_dir / record
+    prefix = original.name.split("-", 1)[0]
+    original.with_name(f"{prefix}-duplicate.md").write_text(original.read_text())
+    if section == "milestones":
+        proposal["features"][0]["milestones"] = ["milestone:netlens/m3"]
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert f"features.0.{section}" in result.err and "ambiguous" in result.err
+
+
+def test_preview_rejects_ambiguous_findings(workspace_dir, tmp_path, capsys, proposal):
+    research = workspace_dir / "research/0007-android-network-tools.md"
+    research.write_text(research.read_text().replace("id: f2", "id: f1"))
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert "features.0.research" in result.err and "ambiguous" in result.err
+
+
+def test_preview_checks_project_collection_capacity(workspace_dir, tmp_path, capsys, proposal):
+    collection = workspace_dir / "features"
+    for index in range(2000):
+        (collection / f"{index:04d}").touch()
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert "features" in result.err and "entry limit" in result.err

@@ -350,7 +350,8 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
     shared: Counter[str] = Counter()
     refresh = RefreshIssueLog()
     issue_filter = project_issue_filter(project, shared, refresh)
-    ws = _scoped_intent(load_workspace(inputs.workspace, issue_filter=issue_filter), project)
+    inventory = load_workspace(inputs.workspace, issue_filter=issue_filter)
+    ws = _scoped_intent(inventory, project)
     sources: list[SourceRow] = []
     workspace_issues = (*ws.issues, *issue_summary(shared, ws.omitted_issues))
     issues: list[Issue] = []
@@ -392,7 +393,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         tuple(map(public_issue, (*workspace_issues, *issues))),
         _understand=build(inputs, model, indexes, sources, digests),
         _discover=build_discover_page(
-            ws, project, sum(shared.values()), workspace=inputs.workspace
+            ws, project, sum(shared.values()), workspace=inputs.workspace, inventory=inventory
         ),
         meute=_public_meute(report.meute),
         manual_review=manual,
