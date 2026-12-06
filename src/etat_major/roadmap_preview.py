@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from difflib import unified_diff
 from pathlib import Path
 from typing import Literal
@@ -155,13 +156,20 @@ def _validate_links(
         ws = load_workspace(workspace)
     except TaskFileError:
         raise TaskFileError(path, "workspace", "cannot load workspace") from None
-    ids = {record.id for record in milestones}
-    ids.update(record.id for owner, record in ws.milestones if owner == project)
+    milestone_ids = Counter(record.id for record in milestones)
+    milestone_ids.update(record.id for owner, record in ws.milestones if owner == project)
+    research_ids = Counter(record.id for record in ws.research)
     for index, feature in enumerate(features):
         if any(ref.project != project for ref in feature.milestones):
             raise TaskFileError(path, f"features.{index}.milestones", "expected the same project")
-        if any(ref.id not in ids for ref in feature.milestones):
+        if any(milestone_ids[ref.id] > 1 for ref in feature.milestones):
+            raise TaskFileError(
+                path, f"features.{index}.milestones", "ambiguous milestone reference"
+            )
+        if any(ref.id not in milestone_ids for ref in feature.milestones):
             raise TaskFileError(path, f"features.{index}.milestones", "milestone does not resolve")
+        if any(research_ids[ref.id] > 1 for ref in feature.research):
+            raise TaskFileError(path, f"features.{index}.research", "ambiguous research reference")
         if any(not _has_research_ref(ws, ref) for ref in feature.research):
             raise TaskFileError(path, f"features.{index}.research", "research does not resolve")
         if len({item.id for item in feature.acceptance}) != len(feature.acceptance):

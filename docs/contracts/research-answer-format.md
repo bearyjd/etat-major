@@ -47,8 +47,8 @@ an optional ISO `target_date`.
 
 Run `etat-major research roadmap-preview PROPOSALS.json --project netlens --workspace D > roadmap.patch`.
 The command accepts up to 20 proposals per array in a JSON file of up to 64 KiB.
-It validates the proposed records, checks for ID collisions and unresolved
-links, and prints a patch containing new files relative to the workspace root.
+It validates the proposed records, checks for ID collisions and unresolved or
+ambiguous links, and prints a patch containing new files relative to the workspace root.
 The preview itself leaves the workspace untouched. Review the patch and apply
 the selected changes from the workspace root, then run
 `etat-major workspace validate --workspace D` and inspect the roadmap in Planning.

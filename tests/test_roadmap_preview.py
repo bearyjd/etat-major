@@ -97,3 +97,24 @@ def test_preview_refuses_symlink_record_directory(workspace_dir, tmp_path, capsy
     result = capsys.readouterr()
     assert not result.out
     assert "features" in result.err and "cannot inspect" in result.err
+
+
+@pytest.mark.parametrize(
+    ("record", "section"),
+    [
+        ("research/0007-android-network-tools.md", "research"),
+        ("milestones/netlens/m3-latency.md", "milestones"),
+    ],
+)
+def test_preview_rejects_ambiguous_existing_links(
+    workspace_dir, tmp_path, capsys, proposal, record, section
+):
+    original = workspace_dir / record
+    prefix = original.name.split("-", 1)[0]
+    original.with_name(f"{prefix}-duplicate.md").write_text(original.read_text())
+    if section == "milestones":
+        proposal["features"][0]["milestones"] = ["milestone:netlens/m3"]
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert f"features.0.{section}" in result.err and "ambiguous" in result.err
