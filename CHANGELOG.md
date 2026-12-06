@@ -5,13 +5,13 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-06
 
 ### Added
 
 - Discover and the CLI can prepare a project-wide competitor research brief with
-  prompts for feature proposals and a draft Now, Next, and Later roadmap.
-- `research roadmap-preview` validates pasted proposals and prints a patch for review.
+  prompts for feature proposals and a draft Now, Next, and Later roadmap. (#64)
+- `research roadmap-preview` validates pasted proposals and prints a patch for review. (#64)
 
 ## [0.4.0] - 2026-12-06
 
