@@ -5,7 +5,7 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-06
 
 ### Added
 
