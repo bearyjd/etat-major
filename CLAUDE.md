@@ -9,7 +9,7 @@ Governing documents: [docs/VISUALIZATION-ARCHITECTURE.md](docs/VISUALIZATION-ARC
 1b. Understand: a verifiable map of how each repository works, with provenance and coverage limits always visible.
 2. Build: a Git-backed roadmap and board linked to the code it touches.
 3. Progress: completion shown only through evidence (commits, PRs, checks, tests, releases, human acceptance), otherwise `unverified`.
-4. A second user later, under their own logins, once credential isolation is verified in the session-host deployment (Codeman today; see the architecture document). État-major itself handles no credentials.
+4. A second user later, under their own logins, once credential isolation is verified in the session-host deployment (Paseo for the current rollout; see the architecture document). État-major itself handles no credentials.
 
 ## Hard constraints
 1. Never store, proxy, harvest or pool Claude or Codex credentials. Never switch accounts to dodge limits. Configuration refers to secrets by pointer (an env var name or path), never by value.
