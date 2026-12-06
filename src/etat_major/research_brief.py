@@ -179,13 +179,14 @@ Keep the following in a separate section so only findings are pasted into the im
 - Draft Now, Next, and Later milestones. Assign proposed features to each milestone,
   state a measurable outcome and acceptance checks, and explain the sequencing.
   Identify open decisions and assumptions. Avoid inventing dates or commitments.
-- Provide candidate workspace records for review. Propose Markdown files under
-  milestones/PROJECT/ with frontmatter id, title, horizon (now, next, or later),
-  and outcome. Keep target dates optional. Propose Markdown files under features/PROJECT/
-  with frontmatter id, project, title, status (proposed), problem, outcome, milestones
-  (references to milestone:PROJECT/ID), and acceptance (entries with id and text).
-  Use placeholder IDs until the maintainer can check for collisions. Keep unverified
-  research and all approvals, acceptance results, and adoption decisions for human review.
+- Return one separate JSON object with exactly two arrays, "milestones" and "features".
+  A milestone has id (lowercase letters and digits), title, horizon (now, next, or later),
+  and outcome. Omit target_date unless a date is provided. A feature has id (four digits
+  in quotes), title, problem, outcome, milestones (references like milestone:PROJECT/m4),
+  and acceptance (objects with id and text). Use unique provisional IDs.
+  Leave out the project, status, and any human approval fields. The maintainer can
+  add research references such as research:NNNN#f1 after importing the findings.
+  Keep the JSON separate from any explanation and leave adoption for human review.
 """
 
 

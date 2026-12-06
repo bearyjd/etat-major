@@ -104,7 +104,8 @@ With a project vision, Discover shows a copyable competitor research and
 roadmap brief. It asks an external research tool for sourced findings and
 separate feature and milestone drafts. The same brief is available from
 `research brief project:PROJECT`. See the [answer format](contracts/research-answer-format.md)
-for import and review.
+for research import and the `research roadmap-preview` command, which validates
+the proposed records and prints a patch for review.
 
 The page also shows a research brief for each feature of the served project, up
 to 20, in a read-only text box. It is the text `research brief` writes, with the

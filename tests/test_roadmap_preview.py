@@ -1,0 +1,99 @@
+"""Preview proposed workspace records without applying them."""
+
+import json
+
+import pytest
+
+from etat_major.cli import main
+
+
+@pytest.fixture
+def proposal():
+    return {
+        "milestones": [
+            {
+                "id": "m4",
+                "title": "Explain changes during a scan",
+                "horizon": "next",
+                "outcome": "Users see when a host changes reachability",
+            }
+        ],
+        "features": [
+            {
+                "id": "0098",
+                "title": "Local host event timeline",
+                "problem": "Live latency overlooks reachability changes",
+                "outcome": "See timeouts and recoveries alongside latency samples",
+                "research": ["research:0007#f1"],
+                "milestones": ["milestone:netlens/m4"],
+                "acceptance": [{"id": "a1", "text": "Show both transitions in order"}],
+            }
+        ],
+    }
+
+
+def _run(workspace, path, proposal):
+    path.write_text(json.dumps(proposal))
+    return main(
+        [
+            "research",
+            "roadmap-preview",
+            str(path),
+            "--project",
+            "netlens",
+            "--workspace",
+            str(workspace),
+        ]
+    )
+
+
+def test_preview_is_a_patch_with_proposed_records(workspace_dir, tmp_path, capsys, proposal):
+    before = tuple(sorted(workspace_dir.rglob("*")))
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) == 0
+    patch = capsys.readouterr().out
+    assert "+++ b/milestones/netlens/m4-roadmap.md" in patch
+    assert "+++ b/features/netlens/0098-roadmap.md" in patch
+    assert "+status: proposed" in patch
+    assert "+- milestone:netlens/m4" in patch
+    assert tuple(sorted(workspace_dir.rglob("*"))) == before
+
+
+@pytest.mark.parametrize(
+    ("kind", "field", "value", "message"),
+    [
+        ("features", "accepted_by", "human", "unsupported field"),
+        ("features", "id", "0031", "already exists"),
+        ("milestones", "id", "m3", "already exists"),
+        ("features", "milestones", ["milestone:other/m4"], "same project"),
+        ("features", "research", ["research:0007#missing"], "does not resolve"),
+        ("features", "title", "Read /srv/private", "sensitive content"),
+    ],
+)
+def test_preview_rejects_invalid_fields(
+    workspace_dir, tmp_path, capsys, proposal, kind, field, value, message
+):
+    proposal[kind][0][field] = value
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert "proposal.json" in result.err and field in result.err and message in result.err
+    assert "/srv/private" not in result.err
+
+
+def test_preview_refuses_duplicate_proposed_ids(workspace_dir, tmp_path, capsys, proposal):
+    proposal["features"].append(proposal["features"][0])
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert "features.1.id" in result.err and "already exists" in result.err
+
+
+def test_preview_refuses_symlink_record_directory(workspace_dir, tmp_path, capsys, proposal):
+    target = workspace_dir / "features" / "netlens"
+    outside = tmp_path / "other"
+    target.rename(outside)
+    target.symlink_to(outside, target_is_directory=True)
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert "features" in result.err and "cannot inspect" in result.err

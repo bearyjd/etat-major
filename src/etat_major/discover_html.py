@@ -164,7 +164,10 @@ def _briefs(view, *, shown=True):
             project = (
                 "<details><summary>Project competitor research and roadmap</summary>"
                 '<textarea readonly aria-label="Project competitor research brief">'
-                f"{escape(view.project_brief)}</textarea></details>"
+                f"{escape(view.project_brief)}</textarea>"
+                "<p>Save the roadmap proposals as JSON, then preview the patch with "
+                "<code>etat-major research roadmap-preview PROPOSALS.json "
+                "--project PROJECT --workspace WORKSPACE</code>.</p></details>"
             )
         body = project + "".join(map(_brief, view.briefs))
         body += _omitted(view.omitted_briefs, "features")
