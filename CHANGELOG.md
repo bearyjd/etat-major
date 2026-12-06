@@ -10,11 +10,11 @@ All notable changes to État-major are listed here. The format follows
 ### Added
 
 - The Discover page shows a research brief per feature of the served project, the import
-  command and a review checklist for unreviewed research. The page stays read-only.
+  command and a review checklist for unreviewed research. The page stays read-only. (#60)
 
 ### Fixed
 
-- The `research brief` redaction check no longer takes quadratic time on long runs of text.
+- The `research brief` redaction check no longer takes quadratic time on long runs of text. (#60)
 
 ## [0.3.0] - 2026-12-05
 
