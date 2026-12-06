@@ -11,7 +11,7 @@ from typing import Literal
 
 from etat_major.components import MAX_PROJECT_ID_LENGTH, ComponentModel, load_components
 from etat_major.components_seed import PROPOSAL_KIND
-from etat_major.discover_view import DiscoverView, build_discover
+from etat_major.discover_view import DiscoverView, build_discover_page
 from etat_major.evidence import (
     ArchitectureIndexes,
     ProgressEvidence,
@@ -391,7 +391,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         tuple(sources),
         tuple(map(public_issue, (*workspace_issues, *issues))),
         _understand=build(inputs, model, indexes, sources, digests),
-        _discover=build_discover(ws, sum(shared.values())),
+        _discover=build_discover_page(ws, project, sum(shared.values())),
         meute=_public_meute(report.meute),
         manual_review=manual,
         execution_links=execution,

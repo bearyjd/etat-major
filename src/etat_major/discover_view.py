@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 
+from etat_major.discover_briefs import BriefRow, build_briefs
 from etat_major.planning_issues import planning_text
 from etat_major.records import Decision, ResearchArtifact
 from etat_major.text_safety import public_source_url
@@ -71,10 +72,13 @@ class DiscoverView:
     omitted_decisions: int = 0
     issue_count: int = 0
     query: str = ""
+    # Page only: never part of the exported document.
+    briefs: tuple[BriefRow, ...] = ()
+    omitted_briefs: int = 0
 
     @property
     def has_data(self) -> bool:
-        return bool(self.research or self.decisions or self.issue_count)
+        return bool(self.research or self.decisions or self.issue_count or self.briefs)
 
 
 def _text(value: str, *, multiline: bool = False) -> str:
@@ -161,6 +165,17 @@ def build_discover(ws: Workspace, filtered_issues: int = 0) -> DiscoverView:
     )
 
 
+def build_discover_page(ws: Workspace, project: str, filtered_issues: int = 0) -> DiscoverView:
+    """``build_discover`` plus the served project's research briefs."""
+    duplicated = frozenset(
+        issue.path
+        for issue in ws.issues
+        if issue.field == "id" and issue.message.startswith("duplicate id")
+    )
+    briefs, omitted = build_briefs(ws.features, project, duplicated)
+    return replace(build_discover(ws, filtered_issues), briefs=briefs, omitted_briefs=omitted)
+
+
 def _searchable(row: DecisionRow) -> str:
     parts = [row.id, row.question, row.status, row.chosen or "", row.rationale or ""]
     parts.extend(part for pair in row.alternatives for part in pair)
@@ -187,4 +202,6 @@ def _plain(value):
 
 def discover_payload(view: DiscoverView) -> dict:
     """The JSON-safe Discover document shared by the CLI export (and any web route)."""
-    return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(asdict(view))}
+    data = asdict(view)
+    del data["briefs"], data["omitted_briefs"]
+    return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(data)}

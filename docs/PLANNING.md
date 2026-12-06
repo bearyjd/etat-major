@@ -96,8 +96,19 @@ resolves. Review means a person edits the record file. A banner reports how
 many decision or research files failed to load, and says when a rejected
 refresh left the previous snapshot in place. `?q=` filters decisions by text
 (at most 128 printable characters; anything else gives HTTP 400). The
-Planning page links to Discover only when there is something to show. The data
+Planning page links to Discover only when there is something to show, which
+includes a feature to brief. The data
 is not part of `/project.json`.
+
+The page also shows a research brief for each feature of the served project, up
+to 20, in a read-only text box. It is the text `research brief` writes, with the
+same redaction check; a refused field is named, and neither the brief nor the
+title is shown. A duplicated feature ID gets no brief. A feature whose text or
+brief is over 8,192 characters is left to the CLI. When the page would be too
+large, briefs are dropped first, then the review checklists. The page runs no script, so select and copy the text yourself, and
+read it before it leaves your machine. Importing the answer stays a CLI step.
+Unreviewed research gets a short review checklist; marking it `reviewed` is
+still your own edit of the record file. Briefs are in no export.
 
 ## Add the tab
 
