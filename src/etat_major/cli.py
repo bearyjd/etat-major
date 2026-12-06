@@ -122,8 +122,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def _research_parser(parser: argparse.ArgumentParser) -> None:
     actions = parser.add_subparsers(dest="action", required=True)
-    brief = actions.add_parser("brief", help="write a research prompt for a feature")
-    brief.add_argument("ref", help="feature:<project>/<id>")
+    brief = actions.add_parser("brief", help="write a research prompt for a feature or project")
+    brief.add_argument("ref", help="feature:<project>/<id> or project:<project>")
     brief.add_argument("--workspace", type=Path, required=True)
     brief.add_argument("--out", type=Path, required=True)
     paste = actions.add_parser("import", help="save a pasted answer as an unreviewed artifact")

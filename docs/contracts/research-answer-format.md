@@ -5,6 +5,16 @@ a Markdown prompt for human review. It includes the Feature's project, title,
 problem, desired outcome, and optional `research_questions` list. If the list is
 empty, the prompt asks about the problem and outcome or falls back to the title.
 
+For competitor research across a project, run
+`etat-major research brief project:PROJECT --workspace D --out FILE` or copy
+the project brief in Discover. It requires `visions/PROJECT.md` and adds the
+project's vision, goals, and up to 20 features, decisions, and milestones per
+section. The external researcher returns importable findings separately from
+feature ideas and draft Now, Next, and Later milestones. Paste only the findings
+into the import command. Review the proposed records before adding them to the
+workspace, then run `etat-major workspace validate --workspace D` and inspect
+the roadmap in Planning. This workflow leaves adoption to the maintainer.
+
 Use one block per finding. Start each with `### F<n>`, where `n` is a unique
 positive integer without leading zeroes. Include every field once in the order
 shown, with one line per field. Blank lines may separate blocks. Paste the blocks
