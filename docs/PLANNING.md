@@ -1,12 +1,21 @@
-# Planning in a Codeman Web Tab
+# Planning and Fleet
 
 Planning shows the recorded intent and evidence for one configured project.
 Features link to the components and tasks explicitly named in the workspace.
 Component rows show repository-relative ownership declarations and parent links.
 The board status and evidence rungs use the same rules as the CLI.
 
-Codeman is the legacy session host. The Web Tab setup, `--codeman-origin` and
-session URLs described here are specific to it.
+## Open Planning in Paseo
+
+Use the [État-major plugin for Paseo](https://github.com/bearyjd/paseo-etat-major)
+for the native Planning, Discover, and Milestones views. On the selected
+Paseo host, set the plugin's executable, intent workspace, and project.
+Use a plugin release that supports the pinned exporter version. See the
+[deployment handoff](NEXT.md) for the verified combination and rollout status.
+
+The plugin consumes the CLI exports directly. Generate project research briefs,
+import findings, and preview proposed roadmap patches from a Paseo terminal.
+For the full browser Discover and Fleet views, run the loopback service below.
 
 ## Run locally
 
@@ -117,7 +126,7 @@ read it before it leaves your machine. Importing the answer stays a CLI step.
 Unreviewed research gets a short review checklist; marking it `reviewed` is
 still your own edit of the record file. Briefs are in no export.
 
-## Add the tab
+## Add a legacy Codeman Planning tab
 
 1. On the Codeman server machine, start the loopback service.
 2. Open the chevron beside **Run**, then select **Web / URL** and **Add dashboard…**.
@@ -129,7 +138,7 @@ saved tab to verify that the sandboxed browser can render the page and follow
 its task and component links.
 [Codeman Web Tabs documentation](https://github.com/Ark0N/Codeman/blob/master/docs/web-tabs.md)
 
-## Add the Fleet tab
+## Add a legacy Codeman Fleet tab
 
 Add a second **Web / URL** dashboard named **Fleet** with
 `http://127.0.0.1:8765/fleet` or the configured port. Keep **Open sandboxed**
@@ -141,7 +150,9 @@ after replacing the snapshot. Meute's native UI is where you operate jobs.
 
 ## Local verification
 
-For release staging and live deployment-host checks, see the [read-only runbook](DEPLOYMENT-READ-ONLY-RUNBOOK.md).
+For the current rollout, see the [deployment handoff](NEXT.md). The
+[read-only runbook](DEPLOYMENT-READ-ONLY-RUNBOOK.md) covers loopback staging
+and the historical Codeman tab checks.
 
 During pilot verification, Chromium rendered the installed wheel from a separate working directory inside
 an iframe at a simulated `/webview/recorded/` prefix. The frame had an opaque
