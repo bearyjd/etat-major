@@ -2,17 +2,18 @@
 
 import re
 import stat
+from collections import Counter
 from html import escape
 from pathlib import Path
 from unicodedata import category, normalize
 
-from etat_major.localfiles import open_directory, write_new_text
+from etat_major.localfiles import directory_names, open_directory, write_new_text
 from etat_major.planning import Vision, parse_vision
 from etat_major.records import Feature, load_feature
 from etat_major.refs import PROJECT_ID, Ref, RefError, parse_ref
 from etat_major.taskfile import TaskFileError
-from etat_major.text_safety import safe_field
-from etat_major.workspace import Workspace, _entries, _IssueLog, load_workspace
+from etat_major.text_safety import public_text, safe_field
+from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, _entries, _IssueLog, load_workspace
 
 _DIAGNOSTIC = Path("research brief")
 _SENSITIVE = re.compile(
@@ -30,7 +31,7 @@ _SENSITIVE = re.compile(
     | \bssh\s+[a-z0-9][\w-]*
     # Credential labels, common key formats, and private key headers.
     | \b(?:api[-_ ]?key|access[-_ ]?key|client[-_ ]?secret|password|passwd|token|secret)
-        \s*["']?\s*(?:[:=]|\bis\b)\s*["']?\S+
+        \s*(?:["']\s*)?(?:[:=]|\bis\b)\s*["']?\S+
     | \bbearer\s+[a-z0-9_.~+/-]{8,}
     | \bsk[-_][a-z0-9_-]+
     | \b(?:gh[pousr]|github_pat|glpat|xox[baprs])[-_][a-z0-9_-]{8,}
@@ -89,9 +90,35 @@ def _select_file(project: Path, fd: int, record_id: str) -> Path:
     return matches[0]
 
 
-def _contains_sensitive(value: str) -> bool:
+def _contains_sensitive(value: str, *, prose: bool = False) -> bool:
     normalized = "".join(c for c in normalize("NFKC", value) if category(c) != "Cf")
-    return bool(_SENSITIVE.search(value) or _SENSITIVE.search(normalized))
+    if _SENSITIVE.search(value) or _SENSITIVE.search(normalized):
+        return True
+    return prose and (
+        public_text(value, scp_remotes=True) != value
+        or public_text(normalized, scp_remotes=True) != normalized
+    )
+
+
+def ambiguous_feature_ids(workspace: Path, project: str, expected: set[str]) -> frozenset[str]:
+    """Check filename prefixes before capped diagnostics or parse failures can hide duplicates."""
+    if not expected:
+        return frozenset()
+    try:
+        with (
+            open_directory(workspace) as root_fd,
+            open_directory(Path("features"), root_fd) as features_fd,
+            open_directory(Path(project), features_fd) as project_fd,
+        ):
+            names = directory_names(project_fd, _DIRECTORY_LIMIT, stop_at_limit=True)
+    except (OSError, ValueError):
+        return frozenset(expected)
+    if len(names) > _DIRECTORY_LIMIT:
+        return frozenset(expected)
+    counts = Counter(
+        Path(name).stem.split("-", 1)[0] for name in names if Path(name).suffix == ".md"
+    )
+    return frozenset(id_ for id_ in expected if counts[id_] != 1)
 
 
 def _diagnostic_name(path: Path) -> Path:
@@ -122,7 +149,7 @@ def _load_feature(workspace: Path, ref: Ref) -> tuple[Path, Feature]:
 def _checked(path: Path, field: str, value: str) -> str:
     # One line per value: a line break would start new Markdown structure in the brief.
     line = safe_field(value)
-    if _contains_sensitive(value) or _contains_sensitive(line):
+    if _contains_sensitive(value, prose=True) or _contains_sensitive(line, prose=True):
         raise TaskFileError(
             _diagnostic_name(path), field, "redaction check found sensitive content in brief"
         )
@@ -207,20 +234,24 @@ def _context_value(field: str, value: str) -> str:
     return _checked(_DIAGNOSTIC, field, value)
 
 
-def _project_inventory(ws: Workspace, project: str) -> list[str]:
+def _project_inventory(ws: Workspace, project: str, ambiguous: frozenset[str]) -> list[str]:
     features = [feature for feature in ws.features if feature.project == project]
     linked = {ref.id for feature in features for ref in feature.decisions}
+    backlinks = {ref.id for feature in ws.features for ref in feature.decisions}
     decisions = [
         decision
         for decision in ws.decisions
         if decision.id in linked
-        or not decision.features
+        or (not decision.features and decision.id not in backlinks)
         or any(ref.project == project for ref in decision.features)
     ]
     milestones = [milestone for owner, milestone in ws.milestones if owner == project]
+    named_features = [feature for feature in features if feature.id not in ambiguous]
+    omitted = ["Feature entries with ambiguous file IDs were omitted."] if ambiguous else []
     return [
         "## Existing project features",
-        *(f"- [{f.status}] {_context_value('title', f.title)}" for f in features[:20]),
+        *(f"- [{f.status}] {_context_value('title', f.title)}" for f in named_features[:20]),
+        *omitted,
         "## Earlier decisions (including unscoped workspace decisions)",
         *(f"- [{d.status}] {_context_value('question', d.question)}" for d in decisions[:20]),
         "## Existing project milestones",
@@ -229,7 +260,13 @@ def _project_inventory(ws: Workspace, project: str) -> list[str]:
     ]
 
 
-def project_brief_text(workspace: Path, project: str, ws: Workspace | None = None) -> str:
+def project_brief_text(
+    workspace: Path,
+    project: str,
+    ws: Workspace | None = None,
+    *,
+    ambiguous: frozenset[str] | None = None,
+) -> str:
     if len(project) > 128 or not re.fullmatch(PROJECT_ID, project) or _contains_sensitive(project):
         raise TaskFileError(_DIAGNOSTIC, "project", "expected a safe project identifier")
     vision = _project_vision(workspace, project)
@@ -238,12 +275,15 @@ def project_brief_text(workspace: Path, project: str, ws: Workspace | None = Non
             ws = load_workspace(workspace)
     except TaskFileError:
         raise TaskFileError(_DIAGNOSTIC, "workspace", "cannot load workspace") from None
+    if ambiguous is None:
+        expected = {feature.id for feature in ws.features if feature.project == project}
+        ambiguous = ambiguous_feature_ids(workspace, project, expected)
     context = [
         "# Project competitor research and roadmap brief",
         f"Project: {_context_value('project', project)}",
         f"Vision: {_context_value('vision', vision.vision)}",
         *(f"- Goal: {_context_value('goals', goal)}" for goal in vision.goals[:20]),
-        *_project_inventory(ws, project),
+        *_project_inventory(ws, project, ambiguous),
     ]
     return "\n\n".join([*context, _PROJECT_QUESTIONS, _TEMPLATE])
 

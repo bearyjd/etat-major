@@ -47,8 +47,8 @@ def build_briefs(
 ) -> tuple[tuple[BriefRow, ...], int]:
     """Return the project's brief rows and how many features were left out.
 
-    ``duplicated`` holds feature refs that several records share.
+    ``duplicated`` holds project-local feature IDs without a unique file.
     """
     own = [feature for feature in features if feature.project == project]
-    rows = tuple(_row(f, f"feature:{f.project}/{f.id}" in duplicated) for f in own[:MAX_BRIEFS])
+    rows = tuple(_row(f, f.id in duplicated) for f in own[:MAX_BRIEFS])
     return rows, max(0, len(own) - MAX_BRIEFS)

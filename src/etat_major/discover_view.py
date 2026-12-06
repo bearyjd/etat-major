@@ -7,7 +7,7 @@ from pathlib import Path
 from etat_major.discover_briefs import BriefRow, build_briefs
 from etat_major.planning_issues import planning_text
 from etat_major.records import Decision, ResearchArtifact
-from etat_major.research_brief import project_brief_text
+from etat_major.research_brief import ambiguous_feature_ids, project_brief_text
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_source_url
 from etat_major.trace import cite
@@ -172,21 +172,22 @@ def build_discover(ws: Workspace, filtered_issues: int = 0) -> DiscoverView:
 
 
 def build_discover_page(
-    ws: Workspace, project: str, filtered_issues: int = 0, *, workspace: Path | None = None
+    ws: Workspace,
+    project: str,
+    filtered_issues: int = 0,
+    *,
+    workspace: Path,
+    inventory: Workspace,
 ) -> DiscoverView:
-    """``build_discover`` plus the served project's research briefs."""
-    duplicated = frozenset(
-        issue.path
-        for issue in ws.issues
-        if issue.field == "id" and issue.message.startswith("duplicate id")
-    )
-    briefs, omitted = build_briefs(ws.features, project, duplicated)
+    """``build_discover`` plus research briefs built from the full intent inventory."""
+    expected = {feature.id for feature in ws.features if feature.project == project}
+    ambiguous = ambiguous_feature_ids(workspace, project, expected)
+    briefs, omitted = build_briefs(ws.features, project, ambiguous)
     project_brief = None
-    if workspace is not None:
-        try:
-            project_brief = project_brief_text(workspace, project, ws)
-        except TaskFileError:
-            pass  # The CLI reports the field that prevented generating a brief.
+    try:
+        project_brief = project_brief_text(workspace, project, inventory, ambiguous=ambiguous)
+    except TaskFileError:
+        pass  # The CLI reports the field that prevented generating a brief.
     return replace(
         build_discover(ws, filtered_issues),
         briefs=briefs,

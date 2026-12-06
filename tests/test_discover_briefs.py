@@ -183,3 +183,50 @@ def test_discover_shows_project_research_brief_without_exporting_it(
         assert _shown_brief(html, "Project competitor research brief") == out.read_text()
         assert "Now, Next, and Later" in html
         assert "Project competitor research" not in client.get("/project.json").text
+
+
+def test_credential_label_with_long_whitespace_is_checked_quickly(workspace_dir):
+    (feature,) = _features(workspace_dir)
+    text = "token" + " " * 8000 + "unlabelled"
+    hostile = feature.model_copy(update={"outcome": text})
+    started = time.perf_counter()
+    build_briefs((hostile,) * MAX_BRIEFS, "netlens")
+    assert time.perf_counter() - started < 5
+
+
+@pytest.mark.parametrize("malformed", [False, True])
+def test_discover_refuses_ambiguous_brief_beyond_diagnostic_cap(
+    planning_workspace,
+    client_for,
+    malformed,
+):
+    feature = planning_workspace / FEATURE
+    for index in range(200):
+        feature.with_name(f"00-{index:03d}.md").write_text("invalid")
+    feature.with_name("0031-again.md").write_text("invalid" if malformed else feature.read_text())
+    with client_for(planning_workspace) as client:
+        html = client.get("/discover").text
+    assert 'aria-label="Research brief for netlens/0031"' not in html
+    assert "ambiguous" in html
+
+
+def test_project_brief_excludes_other_project_decision_backlinks(
+    planning_workspace, client_for, tmp_path
+):
+    feature = planning_workspace / FEATURE
+    other = feature.parent.with_name("other")
+    other.mkdir()
+    (other / feature.name).write_text(
+        feature.read_text()
+        .replace("project: netlens", "project: other")
+        .replace("decision:0012", "decision:0090")
+    )
+    (planning_workspace / "decisions/0090-other.md").write_text(
+        "---\nid: '0090'\nstatus: proposed\nquestion: Other project question\n---\n"
+    )
+    out = tmp_path / "brief.md"
+    write_brief("project:netlens", planning_workspace, out)
+    assert "Other project question" not in out.read_text()
+    with client_for(planning_workspace) as client:
+        html = client.get("/discover").text
+    assert "Other project question" not in _shown_brief(html, "Project competitor research brief")

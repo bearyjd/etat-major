@@ -13,11 +13,11 @@ from pydantic import ValidationError
 from etat_major.localfiles import directory_names, open_directory, read_text_kib
 from etat_major.planning import Milestone
 from etat_major.records import Feature
-from etat_major.refs import PROJECT_ID
+from etat_major.refs import PROJECT_ID, Ref
 from etat_major.research_brief import _contains_sensitive
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe
-from etat_major.workspace import _DIRECTORY_LIMIT, _has_research_ref, load_workspace
+from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, load_workspace
 
 _SECTIONS = ("milestones", "features")
 _MILESTONE_FIELDS = frozenset(("id", "title", "horizon", "outcome", "target_date"))
@@ -64,7 +64,8 @@ def _validate_values(path: Path, field: str, value: object, depth: int = 0) -> N
     if isinstance(value, str):
         if len(value) > 1000 or not value.strip() or safe(value) != value:
             raise TaskFileError(path, field, "expected single-line text up to 1000 characters")
-        if _contains_sensitive(value):
+        prose = not field.endswith((".research", ".milestones"))
+        if _contains_sensitive(value, prose=prose):
             raise TaskFileError(path, field, "redaction check found sensitive content")
     elif isinstance(value, list):
         if len(value) > _MAX_RECORDS:
@@ -110,14 +111,18 @@ def _existing_ids(
     workspace: Path, section: Section, project: str, path: Path, added: int
 ) -> set[str]:
     try:
-        with (
-            open_directory(workspace) as root_fd,
-            open_directory(Path(section), root_fd) as section_fd,
-            open_directory(Path(project), section_fd) as project_fd,
-        ):
-            names = directory_names(project_fd, _DIRECTORY_LIMIT, stop_at_limit=True)
+        with open_directory(workspace) as root_fd, open_directory(Path(section), root_fd) as fd:
+            projects = directory_names(fd, _DIRECTORY_LIMIT, stop_at_limit=True)
+            if len(projects) > _DIRECTORY_LIMIT or (
+                len(projects) == _DIRECTORY_LIMIT and project not in projects
+            ):
+                raise TaskFileError(path, section, "project collection exceeds the entry limit")
+            with open_directory(Path(project), fd) as project_fd:
+                names = directory_names(project_fd, _DIRECTORY_LIMIT, stop_at_limit=True)
     except FileNotFoundError:
         return set()
+    except TaskFileError:
+        raise
     except (OSError, ValueError):
         raise TaskFileError(path, section, "cannot inspect project record directory") from None
     if len(names) + added > _DIRECTORY_LIMIT:
@@ -145,6 +150,20 @@ def _records[T: (Feature, Milestone)](
     return records
 
 
+def _validate_research_links(
+    path: Path, field: str, ws: Workspace, refs: tuple[Ref, ...], research_ids: Counter[str]
+) -> None:
+    for ref in refs:
+        count = research_ids[ref.id]
+        if count == 1 and ref.fragment is not None:
+            research = ws.get_research(ref.id)
+            count = sum(f.id == ref.fragment for f in research.findings) if research else 0
+        if count > 1:
+            raise TaskFileError(path, field, "ambiguous research reference")
+        if count == 0:
+            raise TaskFileError(path, field, "research does not resolve")
+
+
 def _validate_links(
     path: Path,
     workspace: Path,
@@ -168,10 +187,9 @@ def _validate_links(
             )
         if any(ref.id not in milestone_ids for ref in feature.milestones):
             raise TaskFileError(path, f"features.{index}.milestones", "milestone does not resolve")
-        if any(research_ids[ref.id] > 1 for ref in feature.research):
-            raise TaskFileError(path, f"features.{index}.research", "ambiguous research reference")
-        if any(not _has_research_ref(ws, ref) for ref in feature.research):
-            raise TaskFileError(path, f"features.{index}.research", "research does not resolve")
+        _validate_research_links(
+            path, f"features.{index}.research", ws, feature.research, research_ids
+        )
         if len({item.id for item in feature.acceptance}) != len(feature.acceptance):
             raise TaskFileError(path, f"features.{index}.acceptance", "duplicate acceptance id")
 
