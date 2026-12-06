@@ -18,7 +18,7 @@ Updated 2026-12-06. Keep this file under 60 lines. Working rules are in `AGENTS.
 
 Use Paseo as the session host. The [Paseo État-major plugin](https://github.com/bearyjd/paseo-etat-major) runs on the deployment daemon and reads the Planning and Discover exports. Codeman is retired on the deployment host. Its [delivery plan](DEPLOYMENT-MVP-DELIVERY.md) and [runbook](DEPLOYMENT-READ-ONLY-RUNBOOK.md) record the earlier pilot and staging checks.
 
-1. Verify a Paseo plugin release against the v0.5.0 exporter before changing its host settings. The installed v0.8.0 plugin accepts exporters below v0.4.0. Set up and verify NetLens first, including Planning, Discover, Milestones and a linked session if present. Keep the previous plugin and exporter settings as the rollback target.
+1. Verify a Paseo plugin release against the v0.5.0 exporter before changing its host settings. The installed v0.8.0 plugin accepts exporters below v0.4.0. Set up and verify NetLens first, including Planning, Discover, Milestones and a linked session if present. Follow the [Paseo preflight and rollback checks](PLANNING.md#open-planning-in-paseo).
 2. The external-research brief, import and roadmap patch preview are available in the État-major CLI. The plugin reads the Planning and Discover export schemas, which omit the copyable briefs. Keep the handoff in the Paseo terminal until a native workflow is verified.
 3. Keep Meute Fleet actions behind their separate deployment scope and access checks.
 

@@ -225,7 +225,9 @@ A mismatch fails the staging gate. Record the outcome privately. Once the
 run record is complete, remove the stopped staging release and its copied
 inputs, logs and snapshots under the approved retention policy.
 
-## Switch, verify and roll back
+## Historical Codeman switch, verification and rollback
+
+For a Paseo rollout, use the [Paseo deployment checks in Planning](PLANNING.md#open-planning-in-paseo).
 
 Use the authorized service procedure captured in the private run record.
 Switch one pilot at a time. Keep the current loopback port and saved tab

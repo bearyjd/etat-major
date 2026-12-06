@@ -13,6 +13,16 @@ Paseo host, set the plugin's executable, intent workspace, and project.
 Use a plugin release that supports the pinned exporter version. See the
 [deployment handoff](NEXT.md) for the verified combination and rollout status.
 
+For a NetLens rollout, record the approved plugin tag and exporter version,
+the current plugin tag, and the executable, workspace, project and optional
+recording settings privately. Keep the prior exporter installation available.
+Install the candidate exporter next to it, then update the plugin to its
+compatible published tag and select the candidate executable in its settings.
+Check Planning, Discover, and Milestones in Paseo, including recorded evidence,
+and open and return from an existing linked session if one is configured.
+If any applicable check fails, restore the previous plugin tag together with
+its exporter and settings, then verify the prior views before continuing.
+
 The plugin consumes the CLI exports directly. Generate project research briefs,
 import findings, and preview proposed roadmap patches from a Paseo terminal.
 For the full browser Discover and Fleet views, run the loopback service below.
