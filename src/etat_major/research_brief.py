@@ -19,7 +19,7 @@ _SENSITIVE = re.compile(
     # Absolute POSIX paths, drive-rooted paths, and UNC paths.
     (?<![\w/／∕])(?:[a-z]:[\\/／∕]|\\\\|~?[/／∕](?:[^\s)\]}>]|$))
     # Email addresses, DNS names, IP addresses, and common local host syntax.
-    | [\w.+%\-]+@[\w\-]+
+    | (?<![\w.+%\-])[\w.+%\-]+@[\w\-]+
     | (?<![\w.。．｡-])(?!node[.。．｡]js(?![\w-]|[.。．｡][^\W_]))
         (?:[^\W_][\w-]*[.。．｡])+[^\W\d_]{2,}(?![\w-])
     | (?<!\d)(?:[0-9]{1,3}[.。．｡]){3}[0-9]{1,3}(?!\d)
@@ -152,6 +152,11 @@ def _render(path: Path, feature: Feature) -> str:
         questions.append(f"What approaches exist for {feature.title}?")
     bullets = [f"- {_checked(path, 'research_questions', q)}" for q in questions]
     return "\n".join([*context, "", "## Questions", "", *bullets, "", _TEMPLATE])
+
+
+def brief_text(feature: Feature) -> str:
+    """Return the checked brief for a loaded Feature without writing anything."""
+    return _render(_DIAGNOSTIC, feature)
 
 
 def write_brief(reference: str, workspace: Path, out: Path) -> None:

@@ -5,6 +5,17 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy).
 
+## [Unreleased]
+
+### Added
+
+- The Discover page shows a research brief per feature of the served project, the import
+  command and a review checklist for unreviewed research. The page stays read-only.
+
+### Fixed
+
+- The `research brief` redaction check no longer takes quadratic time on long runs of text.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

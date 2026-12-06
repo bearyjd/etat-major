@@ -14,7 +14,11 @@ padding:.25rem 0}a:focus-visible{outline:3px solid #945300;outline-offset:2px}
 section,article{background:white;padding:1rem;border:1px solid #ccd4d0;
 border-radius:.4rem;margin-bottom:1rem}h1,h2,h3,p{margin:.3em 0}li{margin:.3rem 0}
 .badge{border:1px solid #1e302b;border-radius:.3rem;padding:0 .35rem;margin-right:.3rem;
-font-size:.875rem}.notice{border-left:.3rem solid #945300;padding-left:.6rem}"""
+font-size:.875rem}.notice{border-left:.3rem solid #945300;padding-left:.6rem}
+textarea{width:100%;min-height:14rem;font:.875rem/1.4 ui-monospace,monospace}
+code{background:#eef0ea;padding:0 .25rem}"""
+_MAX_LISTED = 20
+_IMPORT = "etat-major research import ANSWER.md --workspace WORKSPACE --id NNNN"
 
 
 def _t(text):
@@ -30,23 +34,49 @@ def _omitted(count, noun):
     return f'<p class="notice">{count} more {noun} omitted.</p>' if count else ""
 
 
-def _finding(row):
+def _id(value):
+    return f"<code>{escape(planning_text(value, limit=32, match_escaped=True))}</code>"
+
+
+def _finding(row, *, numbered=False):
     if row.unsourced:
         source = "no dated source"
     else:
         source = f"{escape(row.source or '[source redacted]')} · {row.source_date}"
     state = "unsourced" if row.unsourced else "sourced"
-    return f"<li>{_badges(state)}{_t(row.text)} <small>{source}</small></li>"
+    number = f" · {_id(row.id)}" if numbered else ""
+    return f"<li>{_badges(state)}{_t(row.text)} <small>{source}{number}</small></li>"
 
 
-def _research(row):
+def _checklist(row):
+    unsourced = [f.id for f in row.findings if f.unsourced]
+    notes = []
+    if unsourced:
+        listed = ", ".join(map(_id, unsourced[:_MAX_LISTED]))
+        more = len(unsourced) - _MAX_LISTED
+        listed += f" and {more} more unsourced" if more > 0 else ""
+        notes.append(f"Unsourced: {listed}. These do not count as evidence.")
+    if row.omitted_findings:
+        notes.append(f"{row.omitted_findings} findings are not shown and were not checked here.")
+    notes += [
+        "Open each source and check that it says what is claimed.",
+        "Correct each kind and evidence classification.",
+        "Then set <code>status: reviewed</code> in the record file yourself.",
+    ]
+    items = "".join(f"<li>{note}</li>" for note in notes)
+    return f"<details><summary>Before marking this reviewed</summary><ul>{items}</ul></details>"
+
+
+def _research(row, *, review=True):
     project = escape(row.project) if row.project else "not linked to a project"
     features = ", ".join(map(escape, row.features)) or "none"
+    review = review and row.status == "unreviewed"
+    findings = "".join(_finding(f, numbered=review) for f in row.findings)
     return (
         f'<article id="research-{escape(row.id)}"><h3>{escape(row.id)} · {_t(row.title)}</h3>'
         f"<p>{_badges(row.status, row.provenance)} project: {project} · features: {features}</p>"
-        f"<ul>{''.join(map(_finding, row.findings))}</ul>"
-        f"{_omitted(row.omitted_findings, 'findings')}</article>"
+        f"<ul>{findings}</ul>"
+        f"{_omitted(row.omitted_findings, 'findings')}{_checklist(row) if review else ''}</article>"
     )
 
 
@@ -109,6 +139,38 @@ def _decisions(view):
     return f"<section><h2>Decisions</h2>{query}{body}{note}</section>"
 
 
+def _brief(row):
+    title = f" · {_t(row.title)}" if row.title else ""
+    head = f"<details><summary>{escape(row.feature)}{title}</summary>"
+    if row.text is None:
+        reasons = {
+            "size": "The brief is too long to show here.",
+            "ambiguous": "No brief: the feature reference is ambiguous.",
+        }
+        refused = f"No brief: the redaction check refused the field {escape(row.refused)}."
+        reason = reasons.get(row.refused, refused)
+        return f'{head}<p class="notice">{reason}</p></details>'
+    # A read-only box, because the page allows no scripts and so has no copy button.
+    label = f"Research brief for {escape(row.feature)}"
+    return f'{head}<textarea readonly aria-label="{label}">{escape(row.text)}</textarea></details>'
+
+
+def _briefs(view, *, shown=True):
+    if not view.briefs:
+        return ""
+    if shown:
+        body = "".join(map(_brief, view.briefs)) + _omitted(view.omitted_briefs, "features")
+    else:
+        body = '<p class="notice">Briefs left out to keep the page small. Use the CLI.</p>'
+    return (
+        "<section><h2>Research briefs</h2><p>Read a brief before you copy it: nothing is sent "
+        "from here. Paste it into your research tool, save the answer to a file, then run "
+        f"<code>{_IMPORT}</code>. The import creates an AI-generated draft "
+        "that still needs your review.</p>"
+        f"{body}</section>"
+    )
+
+
 def render(view: DiscoverView, *, stale: bool = False) -> str:
     head = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -117,20 +179,21 @@ def render(view: DiscoverView, *, stale: bool = False) -> str:
         '<header><nav><a href="./planning">Planning</a></nav><h1>Discover</h1>'
         f"{_banner(view, stale)}</header>"
     )
-    research = "".join(map(_research, view.research)) or "<p>No research recorded.</p>"
-    html = (
-        head
-        + "<main>"
-        + _decisions(view)
-        + f"<section><h2>Research</h2>{research}{_omitted(view.omitted_research, 'research')}"
-        + "</section></main></body></html>"
-    )
-    if len(html.encode()) >= LIMIT:
-        return (
-            head
-            + "<main><p>Display truncated. Narrow the decisions with ?q=.</p></main></body></html>"
+    decisions = _decisions(view)
+    # Optional parts give way in turn, so they never push the records off the page.
+    for review, briefs in ((True, True), (True, False), (False, False), (False, None)):
+        research = "".join(_research(row, review=review) for row in view.research)
+        html = (
+            f"{head}<main>{decisions}<section><h2>Research</h2>"
+            f"{research or '<p>No research recorded.</p>'}"
+            f"{_omitted(view.omitted_research, 'research')}</section>"
+            f"{'' if briefs is None else _briefs(view, shown=briefs)}</main></body></html>"
         )
-    return html
+        if len(html.encode()) < LIMIT:
+            return html
+    return (
+        head + "<main><p>Display truncated. Narrow the decisions with ?q=.</p></main></body></html>"
+    )
 
 
 def _query(params):
