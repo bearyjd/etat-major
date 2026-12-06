@@ -1,9 +1,11 @@
 # Handoff for current work
 
-Updated 2026-11-23. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
+Updated 2026-12-06. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
 
 ## State
 
+- `v0.3.0` is the latest release. It adds the optional Planning [roadmap section](contracts/planning-roadmap.md) and wider, best-effort redaction ([what is and is not redacted](contracts/understand-export.md#excluded)). `export planning|discover|understand --json` are available.
+- Renovate is on: Python bumps are off and GitHub Actions updates are grouped. A bump of a pinned release action also needs `tests/test_release_workflow.py` updated. The v7 pins have not yet run in a release.
 - The CLI reads local and recorded data for trace, index, decisions, research, progress, workspace validation and Gradle analysis. The reviewed [component model](contracts/components.md) provides validation, ownership, coverage and seed proposals.
 - [Planning and Fleet](PLANNING.md) present read-only snapshots in a browser or a sandboxed Web Tab of Codeman, the legacy session host. They include recorded Meute evidence, manual review evidence, copyable task handoffs and nonce-gated in-memory refresh. Planning preserves project diagnostics and shared diagnostic counts without exposing shared records.
 - The read-only Discover page (`/discover`, see [Planning](PLANNING.md)) lists decisions (including rejected ones) and research with status, provenance and citation badges, a bounded `?q=` filter, a failed-record count and a stale-snapshot notice. It is absent from `/project.json`. The copyable brief/import panel and review UI remain.
