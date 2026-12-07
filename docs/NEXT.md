@@ -1,11 +1,11 @@
 # Handoff for current work
 
-Updated 2026-12-06. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
+Updated 2026-12-07. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
 
 ## State
 
-- [v0.5.0](https://github.com/bearyjd/etat-major/releases/tag/v0.5.0) adds the project competitor research brief and validated roadmap patch preview (#64). `export planning|discover|understand --json` remain available.
-- Renovate groups GitHub Actions updates and skips Python bumps. A bump of a pinned release action also needs `tests/test_release_workflow.py` updated. The v7 release pins passed in v0.4.0 and v0.5.0.
+- [v0.5.1](https://github.com/bearyjd/etat-major/releases/tag/v0.5.1) is the current release. It includes the project research brief and roadmap patch preview (#64) and the independently reviewed fixes (#67). `export planning|discover|understand --json` remain available.
+- Renovate groups GitHub Actions updates and skips Python bumps. A bump of a pinned release action also needs `tests/test_release_workflow.py` updated. The v7 release pins passed through v0.5.1.
 - The CLI reads local and recorded data for trace, index, decisions, research, progress, workspace validation and Gradle analysis. The reviewed [component model](contracts/components.md) provides validation, ownership, coverage and seed proposals.
 - [Planning and Fleet](PLANNING.md) present read-only browser snapshots with recorded Meute evidence, manual review evidence, copyable task handoffs and nonce-gated in-memory refresh. Planning keeps project diagnostics and shared counts.
 - The read-only [Discover page](PLANNING.md#discover-page) shows decisions, research, copyable feature and project research briefs, import commands and a review checklist. Research import, source review and roadmap adoption are maintainer steps. The project brief passed local phone-width checks.
@@ -18,8 +18,8 @@ Updated 2026-12-06. Keep this file under 60 lines. Working rules are in `AGENTS.
 
 Use Paseo as the session host. The [Paseo État-major plugin](https://github.com/bearyjd/paseo-etat-major) runs on the deployment daemon and reads the Planning and Discover exports. Codeman is retired on the deployment host. Its [delivery plan](DEPLOYMENT-MVP-DELIVERY.md) and [runbook](DEPLOYMENT-READ-ONLY-RUNBOOK.md) record the earlier pilot and staging checks.
 
-1. Verify a Paseo plugin release against the v0.5.0 exporter before changing its host settings. The installed v0.8.0 plugin accepts exporters below v0.4.0. Set up and verify NetLens first, including Planning, Discover, Milestones and a linked session if present. Follow the [Paseo preflight and rollback checks](PLANNING.md#open-planning-in-paseo).
-2. The external-research brief, import and roadmap patch preview are available in the État-major CLI. The plugin reads the Planning and Discover export schemas, which omit the copyable briefs. Keep the handoff in the Paseo terminal until a native workflow is verified.
+1. NetLens is live on a separate Paseo plugin installation at [v0.8.2](https://github.com/bearyjd/paseo-etat-major/releases/tag/v0.8.2) with exporter v0.5.1. Live Planning, Discover, Milestones and refresh calls passed. The isolated bundled web client verified both projects open separately and that the NetLens sidebar label appears before opening. Desktop rendering and a linked-session return remain unverified. See [Paseo preflight and rollback](PLANNING.md#open-planning-in-paseo).
+2. The external research handoff stays in the Paseo terminal. With the installed exporter and a copy of the NetLens workspace, the brief, source import, roadmap preview, patch check and workspace validation passed. The plugin runner read the unreviewed finding and the proposed feature linked to its Next milestone. The live workspace was untouched.
 3. Keep Meute Fleet actions behind their separate deployment scope and access checks.
 
 ## Understand and indexing
