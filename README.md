@@ -2,7 +2,7 @@
 
 A self-hosted visual product-development workspace. It connects **why** you are building something (research and decisions), **what exists** (how the code works), **what should exist** (features, roadmap, planned architecture) and **how you are getting there** (evidence), so you can move along **Research → Decision → Feature → Design → Code → Evidence** in either direction. It is useful with no agent running.
 
-**Status** — Design docs, a CLI over local and recorded data (`trace`, `decisions`, `index`, `research`, `gradle`, `components`, `floorplan`, `progress`, `workspace`, `serve`), and a read-only Planning and Understand web view served on loopback. Pinned, deterministic Floorplan steps run through the `floorplan` command, and a Trail runner wrapper builds in a disposable copy. Live GitHub access and the session-host and Meute integrations are pending.
+**Current core release: [v0.5.1](https://github.com/bearyjd/etat-major/releases/tag/v0.5.1).** The CLI reads local Git and recorded artifacts for trace, progress, indexing and Gradle drift. The optional loopback server provides read-only Planning, Fleet, Discover and Understand views. The [Paseo plugin v0.9.0](https://github.com/bearyjd/paseo-etat-major/releases/tag/v0.9.0) adds a native project research brief alongside Planning, Discover and Milestones.
 
 Direction: [docs/VISUALIZATION-ARCHITECTURE.md](docs/VISUALIZATION-ARCHITECTURE.md). Plan: [docs/VISUALIZATION-ROADMAP.md](docs/VISUALIZATION-ROADMAP.md). Traceability model: [docs/TRACEABILITY.md](docs/TRACEABILITY.md). Tool choices: [docs/TOOL-EVALUATION.md](docs/TOOL-EVALUATION.md). [docs/SPEC.md](docs/SPEC.md) is the earlier agent-command-center design, partly superseded. Research notes: [docs/RESEARCH.md](docs/RESEARCH.md).
 
@@ -13,9 +13,17 @@ Direction: [docs/VISUALIZATION-ARCHITECTURE.md](docs/VISUALIZATION-ARCHITECTURE.
 3. **Design & Build (what should exist):** vision, approved features, a Now/Next/Later roadmap, Kanban, dependencies, diagrams and planned-architecture blueprints, linked to the code they touch.
 4. **Progress (how we are getting there):** commits, pull requests, checks and releases mapped to features and milestones. Every completion claim links to proof or reads `unverified`.
 
+## From research to a roadmap
+
+1. Generate a feature or project brief in [Discover](docs/PLANNING.md#discover-page) or with `etat-major research brief`. Paseo plugin v0.9.0 can generate and copy the project brief.
+2. Review the brief and paste it into your external research tool. The project brief asks for sourced competitor findings, feature ideas and draft Now, Next and Later milestones.
+3. Check the returned sources. Use `research import` to save unreviewed findings and `research roadmap-preview` to generate a patch for Git review. See the [answer format and proposal contract](docs/contracts/research-answer-format.md).
+
+For rollout, the research-to-roadmap pilot and remaining verification, see the [delivery roadmap](docs/DELIVERY-ROADMAP.md).
+
 ## What it is not
 
-Not a terminal, a coding-agent runner, a scheduler or a general project-management tool. Interactive agent sessions belong to the session host ([Codeman](https://github.com/Ark0N/Codeman) is the legacy host) and unattended runs to [Meute](https://github.com/bearyjd/meute); both are optional and separate. Architecture maps come from [Floorplan](https://github.com/haydenschmitty/floorplan) and function-level structure from Trail, both through replaceable read-only adapters. Code analysis is reused, not rebuilt. External research uses a manual ChatGPT handoff that you review. Durable intent lives in Git as Markdown, YAML and Mermaid.
+Not a terminal, a coding-agent runner, a scheduler or a general project-management tool. Interactive agent sessions belong to the [Paseo](https://paseo.sh/) session host and unattended runs to [Meute](https://github.com/bearyjd/meute); both are optional and separate. Architecture maps come from [Floorplan](https://github.com/haydenschmitty/floorplan) and function-level structure from Trail, both through replaceable read-only adapters. Code analysis is reused, not rebuilt. External research uses a manual ChatGPT handoff that you review. Durable intent lives in Git as Markdown, YAML and Mermaid.
 
 ## Principles
 

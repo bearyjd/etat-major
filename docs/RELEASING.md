@@ -29,14 +29,17 @@ and block force pushes, so that "the commit is on `main`" also means it was revi
      (`pyproject.toml` reads it from there);
    - makes the top release section of [CHANGELOG.md](../CHANGELOG.md) read
      `## [X.Y.Z] - YYYY-MM-DD`, with the release date in place of `unreleased`, and lists what
-     changed. The text of that section becomes the release notes.
+     changed. The text of that section becomes the release notes. Compare against the
+     previous published tag so shipped features, fixes and compatibility changes are
+     attributed to the release that first includes them. Link follow-on deployment
+     and pilot results from [NEXT.md](NEXT.md) rather than dating them as release changes.
 2. Check the result in that branch. This reads files and prints one line:
 
    ```sh
    RELEASE_TAG=vX.Y.Z python3 scripts/release_check.py
    ```
 
-3. Merge the pull request once CI is green.
+3. Record an independent adversarial review, reconcile its findings, and verify CI on the reviewed current head. Merge only with maintainer authorization.
 4. Tag the merge commit and push that one tag:
 
    ```sh

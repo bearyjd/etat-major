@@ -2,7 +2,7 @@
 
 Compiled 2026-11-21 from Reddit threads (searched by ChatGPT, not independently re-verified) plus GitHub and web searches. Treat every item as a candidate to test. Evidence labels: **firsthand** (a user describing their own use), **author** (the tool's author describing it), **unverified** (could not confirm).
 
-Codeman, listed below, is now the legacy session host. What is recorded about it applies to Codeman only, as of the dates given.
+These findings are dated research. For the current comparison of planning and review workflows, see the [Paseo plugin roadmap](https://github.com/bearyjd/paseo-etat-major/blob/main/ROADMAP.md#competitive-landscape). The current NetLens workflow uses Paseo. The Codeman findings below apply to the legacy host.
 
 Three distinctions drive the design:
 

@@ -1,5 +1,7 @@
 # Deployment-host MVP delivery
 
+> Historical Codeman pilot plan. For the active rollout and acceptance gates, see the [Paseo delivery roadmap](DELIVERY-ROADMAP.md) and [rollout instructions](PLANNING.md#open-planning-in-paseo).
+
 Deliver the three slices as separate, reviewable PRs in order. The merged
 read-only Planning stack provides the deployment candidate. Give each PR a pinned baseline, an independent review,
 green CI on its exact head, and a record of the checks run. Merge and live

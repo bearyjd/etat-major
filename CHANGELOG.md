@@ -3,7 +3,7 @@
 All notable changes to État-major are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
-[Versioning policy](#versioning-policy).
+[Versioning policy](#versioning-policy). Dates are GitHub publication dates in UTC.
 
 ## [0.5.1] - 2026-12-07
 
@@ -11,8 +11,15 @@ All notable changes to État-major are listed here. The format follows
 
 - Research briefs check long credential labels promptly, refuse private paths
   and remotes, and omit ambiguous features and decisions scoped to other projects. (#67)
-- Roadmap preview rejects ambiguous links and proposals outside the workspace
-  directory limits. (#67)
+- Browser and CLI briefs omit ambiguous feature IDs consistently and use the same
+  project inventory. (#67)
+- Roadmap preview rejects ambiguous research findings and milestones, and checks
+  the project collections and record directories against their entry limits. (#67)
+
+### Documentation
+
+- Use Paseo as the session host for the NetLens rollout, with pinned exporter and
+  rollback steps. (#66, #67)
 
 ## [0.5.0] - 2026-12-06
 
@@ -20,20 +27,33 @@ All notable changes to État-major are listed here. The format follows
 
 - Discover and the CLI can prepare a project-wide competitor research brief with
   prompts for feature proposals and a draft Now, Next, and Later roadmap. (#64)
-- `research roadmap-preview` validates pasted proposals and prints a patch for review. (#64)
+- `research roadmap-preview` validates pasted proposals and prints a patch for
+  review. It creates proposed feature and milestone files in the patch and leaves
+  the workspace untouched. (#64)
 
 ## [0.4.0] - 2026-12-06
 
 ### Added
 
 - The Discover page shows a research brief per feature of the served project, the import
-  command and a review checklist for unreviewed research. The page stays read-only. (#60)
+  command and a review checklist for unreviewed research. Planning links to
+  Discover when there are features to brief, even before research is imported.
+  The page stays read-only. (#60)
 
 ### Fixed
 
 - The `research brief` redaction check no longer takes quadratic time on long runs of text. (#60)
 
-## [0.3.0] - 2026-12-05
+### Documentation
+
+- Document the 50,000-entry cap and record synthetic Understand load and export
+  measurements near the recorded input limits. (#62)
+
+### Maintenance
+
+- Configure Renovate and update the GitHub Actions pins to v7. (#2, #57)
+
+## [0.3.0] - 2026-12-06
 
 ### Added
 
@@ -48,11 +68,10 @@ All notable changes to État-major are listed here. The format follows
 
 ## [0.2.0] - 2026-11-27
 
-Numbers refer to pull requests.
-
 ### Added
 
 - `etat-major --version` prints the version on one line. (#39)
+- Establish the SemVer policy and tag-triggered GitHub release workflow. (#50, #53)
 - `export planning --json` prints the Planning payload without the web extra. It is the same
   document that `serve` returns at `/project.json`. (#41)
 - The Planning payload, `/project.json` included, carries `"schema": "etat-major/planning@1"`,
@@ -100,7 +119,10 @@ the baseline, covering what had been merged up to #38.
 - Versioned JSON output (`--format json`) with JSON Schemas.
 - Recorded Floorplan and Trail readers, and wrappers that run their deterministic steps in a
   disposable copy.
-- Read-only Planning, Understand and Discover web views on loopback.
+- Read-only Planning, Fleet, Understand and Discover web views on loopback,
+  with recorded Meute and manual review evidence and snapshot refresh. (#16, #19, #23, #35)
+- Reviewed component ownership, real-data smoke checks and measurement tooling.
+  (#15, #24, #27)
 - A GitHub evidence capture script, not verified against a real run.
 
 ## Versioning policy

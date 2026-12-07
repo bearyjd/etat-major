@@ -1,7 +1,6 @@
-<!-- Generated: 2026-11-23 | Files scanned: 47 | Token estimate: ~900 -->
 # Backend: CLI and web routes
 
-Entry `etat-major = etat_major.cli:main` (cli.py:324). Dispatch dict maps command -> handler; exit codes via `cli_json.py` (OK / PROBLEMS / USAGE). `--format text|json` on trace, index, decisions list, progress, workspace validate, components, gradle.
+Entry `etat-major = etat_major.cli:main`. Dispatch dict maps command -> handler; exit codes via `cli_json.py` (OK / PROBLEMS / USAGE). `--format text|json` on trace, index, decisions list, progress, workspace validate, components, gradle.
 
 ## CLI: command -> handler -> main callees
 ```
@@ -12,7 +11,10 @@ index                  cli._index            repo_index.load_repo_index
 progress               cli._progress         evidence.load_progress -> derive_progress, evidence_git.load_git,
                                              evidence_records.load_prs/load_releases, meute; evidence_render
 workspace validate     cli._workspace_validate  load_workspace(validate_all=True)
-research brief|import  cli._research         research_brief.write_brief | research_import.import_answer
+research brief|import|roadmap-preview
+                       cli._research          research_brief | research_import | roadmap_preview
+export planning|discover|understand --json
+                       export_cli.run_export  versioned local exports without the web extra
 gradle deps|drift      gradle_cli.run_gradle gradle.load_dependencies; drift: floorplan.load_graph(architecture=True),
                                              trail.load_wiring, gradle_drift.compare_dependencies
 components validate|map|coverage|seed
@@ -29,13 +31,9 @@ Host allowlist 127.0.0.1/localhost; docs/openapi off; CSP `default-src 'none'`, 
 ```
 GET /, /planning   snapshots.responses[0]  <- planning_view.load_planning_view -> planning_html.render
 GET /fleet         responses[1]            <- planning_html.render_fleet
-GET /project.json  responses[2]            <- web._json_snapshot (asdict of PlanningView)
+GET /project.json  responses[2]            <- versioned Planning export
+GET /discover      discover_html.register  <- discover_view (records, citations, brief panels)
 GET /understand    understand_html.register -> _selection -> render(nav)   (query params; 400 invalid, 404 no snapshot)
 GET /refresh, /fleet-refresh  (token-gated, 403 otherwise)  -> _Snapshots.update(reload) re-runs load_planning_view
 ```
 `load_planning_view` loads workspace, components, indexes, prs, releases, git, meute, manual review, execution links, then `derive_progress`, `understand.build`.
-
-## Key files (lines)
-cli.py 372, web.py 268, planning_view.py 392, planning_html.py 369, understand_html.py 272, understand.py 205,
-evidence.py 399, workspace.py 397, taskfile.py 399, components.py 386, trail_runner.py 380, floorplan_runner.py 398,
-repo_index.py 341, trace.py 249, cli_json.py 145, gradle_cli.py 108, components_cli.py 210.

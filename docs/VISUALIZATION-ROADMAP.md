@@ -45,7 +45,7 @@ The first thing to build, before any web UI. It proves the model.
 
 **Revised after the Floorplan proof-out ([FLOORPLAN-PROOF.md](FLOORPLAN-PROOF.md)).** Do first: (a) fix the Trail adapter to accept every node kind real graphs contain (it rejected a real Kotlin graph), (b) add a Gradle declared-dependency adapter and compare it with actual import links to show drift, (c) keep the Floorplan adapter to the deterministic import-link and glob role, with a reviewed Git-backed component model as the source of truth for components. The Floorplan items below that mention blueprints or the architecture layer apply only as advisory inputs.
 
-**Status** — Recorded Floorplan and Trail adapters, index joins, renames and overlays are implemented. The reviewed component model and both deterministic runner wrappers are implemented. Real smoke covered both Trail output layouts and a Floorplan rename refresh that retained all 80 authored component IDs. The [Understand MVP design](UNDERSTAND-MVP.md) defines the next read-only screen.
+**Status** — Recorded Floorplan and Trail adapters, index joins, renames and overlays are implemented. The reviewed component model and both deterministic runner wrappers are implemented. Real smoke covered both Trail output layouts and a Floorplan rename refresh that retained all 80 authored component IDs. The [Understand inspector](UNDERSTAND-MVP.md) is implemented. Acceptance with a human-reviewed component remains open.
 
 - **Depends on:** Slice 1.
 - **Build:**
@@ -60,7 +60,7 @@ The first thing to build, before any web UI. It proves the model.
 
 ## Phase 3: research and feature model
 
-**Status** — Research and feature loaders, relevant decision listing, manual brief/import and derived feature stages are implemented. A read-only Discover page (`GET /discover`, bounded `?q=` filter) lists all decisions and research with status, provenance and citation badges. The review UI and the in-page brief/import handoff panel remain.
+**Status** — Research and feature loaders, relevant decision listing, manual brief/import and derived feature stages are implemented. A read-only Discover page (`GET /discover`, bounded `?q=` filter) lists all decisions and research with status, provenance and citation badges. Discover shows copyable feature and project briefs, the import command and a review checklist. The CLI imports unreviewed findings and previews proposed feature and milestone files as a patch. Paseo plugin v0.9.0 can generate and copy the project brief. Review and adoption remain human steps.
 
 - **Depends on:** Slice 1, and Phase 2 for the architecture links.
 - **Build:** full loaders and the lifecycle (Idea to Released, plus Rejected and Postponed); the Decision search ("has this question been decided?"); the manual ChatGPT handoff, that is `research brief` (writes a prompt file after a redaction check) and `research import` (parses a pasted answer into an `unreviewed`, `ai-generated` draft, flags unsourced items, keeps URLs verbatim); the review step that marks an artifact `reviewed`.
@@ -68,7 +68,7 @@ The first thing to build, before any web UI. It proves the model.
 
 ## Phase 4: planning visualization
 
-**Status** — Task, vision and milestone models, dependency validation, board-state derivation and blueprint reading are implemented. The [read-only Planning pilot](PLANNING.md) shows one project's recorded intent, evidence and board state, with nonce-gated snapshot refresh. Diagram rendering and editing remain planned.
+**Status** — Task, vision and milestone models, dependency validation, board-state derivation and blueprint reading are implemented. The [read-only Planning pilot](PLANNING.md) shows one project's recorded intent, evidence and board state, with nonce-gated snapshot refresh. The Planning export includes an optional milestone roadmap that the Paseo plugin presents by horizon. Diagram rendering and editing remain planned.
 
 - **Depends on:** Phase 3.
 - **Build:** extend the merged task contract (keep initiative, project, task; add optional `milestone`, `accepted_by`, `accepted_on`, `depends_on`, `targets`, and a link to a Feature; drop `budget_tokens`), the vision file, milestones with Now/Next/Later, dependency cycle detection, a Kanban (Draft, Ready, In Progress, Review, Done, Blocked), dependency view, Mermaid diagrams and wireframes rendered with sanitization, and Floorplan blueprints attached to features.
@@ -77,7 +77,7 @@ The first thing to build, before any web UI. It proves the model.
 
 ## Phase 5: progress and traceability
 
-**Status** — Progress derives evidence from local Git and recorded GitHub data and reports lifecycle stages, gaps and stale links. The read-only Planning pilot displays recorded Meute and manual review evidence with provenance. Live GitHub access and further progress UI work remain planned.
+**Status** — Progress derives evidence from local Git and recorded GitHub data and reports lifecycle stages, gaps and stale links. The read-only Planning pilot displays recorded Meute and manual review evidence with provenance. The core consumes recorded GitHub evidence. The separate Paseo plugin can prepare a task review patch and supports explicit GitHub review actions; see its [security model](https://github.com/bearyjd/paseo-etat-major/blob/main/SECURITY.md).
 
 - **Depends on:** Phases 3 and 4.
 - **Build:** ProgressEvidence from Git and GitHub (link key `Task: <project>/<id>` in a commit trailer, branch or PR body; PRs, reviews, checks and releases recorded from the user's own `gh` login by a person, under the capture-script exception in `AGENTS.md`); the evidence ladder; derived In Progress, Review, Implementing, Verified and Released; gap, stale and disconnected-work reports; comparison of the delivered result with the Feature's `outcome`.
@@ -86,21 +86,18 @@ The first thing to build, before any web UI. It proves the model.
 
 ## Phase 6: optional integrations and hardening
 
-**Status** — Read-only Planning and Fleet, recorded handoffs and in-memory refresh are implemented. An earlier local deployment-host pilot exercised those features. Deployment and verification of the current combined release, native existing-session round trips and authenticated Fleet actions remain pending. Portfolio, mobile views and deployment hardening remain planned.
+**Status** — Read-only Planning and Fleet, recorded handoffs and in-memory refresh are implemented. The Paseo plugin ships native Planning, Discover, Milestones and existing-session navigation. The tagged v0.9.0 NetLens brief passed isolated web checks; live deployment verification, the NetLens session round trip and authenticated Fleet actions are still open. Portfolio and deployment hardening remain planned.
 
 - **Depends on:** Phases 2 to 5.
 - **Meute:** display recorded reports as `generated` evidence when the recording identifies an existing project task. Meute owns Inbox, Run, write authentication and execution. Any future live Fleet control must be an allowlisted, explicit operator action authorized by Meute.
-- **Codeman (legacy session host):** show recorded session links and let the opted-in native parent UI select an existing session after an explicit click and its access checks. Session launch is post-MVP. État-major never sets `envOverrides`.
-- **Planning appearance in legacy Codeman (after the MVP):** add an optional theme setting that follows Codeman's colors, typography, and spacing in light and dark modes. Render it through État-major's own styles so it works inside the sandboxed Web Tab. Check contrast and phone-width layouts.
+- **Paseo:** open a uniquely matched existing session using the selected host's access checks and return to the originating task. Verify the deployed session round trip on phone and desktop.
 - **Cross-repository portfolio and mobile refinement.**
 - **Hardening:** large-repository limits, incremental reindex, freshness alerts, and the credential-isolation check for a second user, for whichever session host is used (on legacy Codeman: separate OS users with separate Codeman instances, or verified per-user config directories), plus account-eligibility confirmation with Anthropic.
 - **Done when:** with all services stopped nothing else changes; with them running a task shows its ExecutionLink; no second queue or terminal exists; a large-repository run is documented; the isolation check result (pass, or fail with the reason) is recorded and the second user is added only on a pass.
 
 ## Proposed delivery milestones
 
-The [delivery roadmap](DELIVERY-ROADMAP.md) maps these phases to proposed PRs,
-dependencies, acceptance evidence and maintainer approvals. It covers the deployment-host
-rollout, the Understand MVP and the order of the remaining integration work.
+The [delivery roadmap](DELIVERY-ROADMAP.md) tracks the rollout, research-to-roadmap pilot, Understand acceptance and later integration gates.
 
 ## Dependency order
 
@@ -108,10 +105,4 @@ Phase 1 → Slice 1 → Phase 2 and Phase 3 (Phase 3 uses Phase 2 for links) →
 
 ## Recommended next steps
 
-Follow the [deployment-host delivery workflow](DEPLOYMENT-MVP-DELIVERY.md) in three separate PRs.
-
-1. Stage the exact merged read-only release. With explicit rollout scope, deploy and verify it on the deployment host.
-2. Design and implement native **Open session**. Keep the Planning iframe opaque and limited to nominating an existing session. The opted-in parent in Codeman, the legacy session host, rechecks the active frame, access and session owner on an explicit native click. In multi-user mode require an exact owner match. In authenticated single-user mode an ownerless session is eligible. Verify return to the exact Planning task and denial cases at desktop and phone widths.
-3. Keep Fleet actions and execution in Meute. Start with a private authenticated top-level link. Verify Host, Fetch Metadata, write Origin, tokens and explicit operator action on the deployment host before enabling iframe writes.
-
-The [Understand MVP](UNDERSTAND-MVP.md) can proceed independently of the deployment-host rollout. After the MVP, consider an optional legacy Codeman theme with light and dark modes, accessible contrast and phone-width layouts.
+Follow the [current delivery milestones](DELIVERY-ROADMAP.md#now-next-and-later). Restore and verify the separate NetLens Paseo installation, run the research-to-roadmap pilot and collect the remaining Understand and trace acceptance evidence. Keep any authenticated Fleet action in its separate Meute scope.

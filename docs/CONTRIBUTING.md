@@ -53,6 +53,6 @@ Write the failing test first, then the minimum code. Fixtures live in `tests/fix
 
 - Keep each PR small and reviewable, with conventional commit messages and no attribution lines.
 - Keep personal paths, hostnames, emails and keys out of the repository.
-- A separate reviewer approves a change; the author does not approve their own.
+- Record a separate adversarial review and reconcile its findings before merge. Authors leave approval to the independent reviewer.
 - Merge only when CI is green on the exact head commit.
 - Do not add dependencies. Any exception to the rules in `AGENTS.md` needs the maintainer's approval first.

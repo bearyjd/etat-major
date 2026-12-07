@@ -16,16 +16,20 @@ Use a plugin release that supports the pinned exporter version. See the
 For a NetLens rollout, record the approved plugin tag and exporter version,
 the current plugin tag, and the executable, workspace, project and optional
 recording settings privately. Keep the prior exporter installation available.
-Install the candidate exporter next to it, then update the plugin to its
-compatible published tag and select the candidate executable in its settings.
+If the exporter changes, install the candidate alongside the prior exporter.
+Install or update the approved plugin instance to its compatible published tag,
+then select the pinned executable in its settings. Use the instance's runtime ID
+when operating on a separate project installation.
 Check Planning, Discover, and Milestones in Paseo, including recorded evidence,
 and open and return from an existing linked session if one is configured.
 If any applicable check fails, restore the previous plugin tag together with
 its exporter and settings, then verify the prior views before continuing.
 
-The plugin consumes the CLI exports directly. Generate project research briefs,
-import findings, and preview proposed roadmap patches from a Paseo terminal.
-For the full browser Discover and Fleet views, run the loopback service below.
+The plugin consumes the CLI exports directly. With plugin v0.9.0 and exporter
+v0.5.1, choose **Generate project brief** in Discover, review it, then choose
+**Copy brief**. Use the terminal to import findings and preview the proposed
+roadmap patch. See the [research workflow](contracts/research-answer-format.md).
+For the browser Discover and Fleet views, run the loopback service below.
 
 ## Run locally
 
@@ -137,6 +141,8 @@ Unreviewed research gets a short review checklist; marking it `reviewed` is
 still your own edit of the record file. Briefs are in no export.
 
 ## Add a legacy Codeman Planning tab
+
+Historical setup for the Codeman pilot. The current session host uses the [Paseo plugin](#open-planning-in-paseo).
 
 1. On the Codeman server machine, start the loopback service.
 2. Open the chevron beside **Run**, then select **Web / URL** and **Add dashboard…**.

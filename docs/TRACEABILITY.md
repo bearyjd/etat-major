@@ -164,16 +164,16 @@ Validation processes at most 2,000 entries per directory, including the `feature
 - `1` for missing, stale or gap trace items, or workspace validation issues.
 - `2` for usage errors, including unknown features, missing or invalid workspace directories, and unavailable or invalid Floorplan graphs.
 
-## Manual ChatGPT research handoff (first version)
+## Manual ChatGPT research handoff
 
-ChatGPT is the preferred external research and brainstorming partner, especially for Reddit, which Claude's search tools cannot reliably reach. The first version is a **manual copy and paste**. There is no automatic sending, no scraping of ChatGPT sessions, no undocumented API and no background research agent. Direct integration may be considered later only if a supported mechanism exists and clearly helps.
+ChatGPT is the preferred external research and brainstorming partner, especially for Reddit, which Claude's search tools cannot reliably reach. The workflow uses **manual copy and paste** across the research boundary. The external tool searches and brainstorms. État-major prepares the brief, imports a draft and validates proposed roadmap records.
 
-1. **Brief.** `etat-major research brief feature:<project>/<id> --workspace D --out FILE` writes a Markdown prompt file. It contains the Feature's project context, the specific questions, the sources to examine (Reddit, GitHub, documentation), and the required answer format below. The command refuses to write if its redaction check detects local paths, hostnames, IP or email addresses, or key-like strings.
+1. **Brief.** `etat-major research brief feature:<project>/<id> --workspace D --out FILE` writes a Markdown prompt file. It contains the Feature's project context, the specific questions, the sources to examine (Reddit, GitHub, documentation), and the required answer format below. For project-wide competitor research, use `research brief project:<project>` with the same flags. It reads the project vision and asks for separate findings and draft features and milestones. The loopback Discover page and the Paseo plugin also present project briefs for review. The command refuses to write if it detects sensitive content.
 2. **Human review.** You read the brief and decide what leaves your machine. Nothing is sent by État-major.
 3. **Paste into ChatGPT**, then copy its answer.
 4. **Import.** `etat-major research import FILE --workspace D --id NNNN` parses the answer into a draft ResearchArtifact with `status: unreviewed` and `provenance: ai-generated`. Items without a URL and date are flagged `unsourced`. Source URLs are stored verbatim after credential checks. Trace output omits URL credentials, query strings and fragments.
 5. **Review and approve.** You check the sources, fix classifications (firsthand, author, opinion) and mark the artifact `reviewed`. Only then may it back a Decision.
-6. **Extract.** From the reviewed artifact you record findings, alternatives and, if warranted, a Decision and Feature proposal.
+6. **Propose roadmap changes.** Run `research roadmap-preview PROPOSALS.json --project PROJECT --workspace D` to preview new feature and milestone files. Check and apply the selected patch on a branch for review. A human records any Decision and decides which work to adopt.
 
 The brief and importer use the [manual research answer format](contracts/research-answer-format.md).
 
