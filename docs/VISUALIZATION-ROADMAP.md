@@ -105,4 +105,4 @@ Phase 1 → Slice 1 → Phase 2 and Phase 3 (Phase 3 uses Phase 2 for links) →
 
 ## Recommended next steps
 
-Follow the [current delivery milestones](DELIVERY-ROADMAP.md#now-next-and-later). Restore and verify the separate NetLens Paseo installation, run the research-to-roadmap pilot and collect the remaining Understand and trace acceptance evidence. Keep any authenticated Fleet action in its separate Meute scope.
+Follow the [current delivery milestones](DELIVERY-ROADMAP.md#now-next-and-later). Complete client verification for the restored NetLens Paseo installation, run the research-to-roadmap pilot and collect the remaining Understand and trace acceptance evidence. Keep any authenticated Fleet action in its separate Meute scope.
