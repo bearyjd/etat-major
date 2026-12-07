@@ -57,4 +57,4 @@ The `export understand` pin (exit status and schema marker) was added with the c
 
 ## Data-size and latency observations
 
-[Limits](LIMITS.md) records measurements from the full NetLens recordings and from synthetic inputs near the caps. The full-size samples remain below the caps. Real recordings near the caps, browser rendering and repeated or concurrent refreshes remain unmeasured.
+The smoke runner compares outputs. The separate [measurement report](LIMITS.md) records measurements from the full NetLens recordings and from synthetic inputs near the caps. The full-size samples remain below the caps. Real recordings near the caps, browser rendering and repeated or concurrent refreshes remain unmeasured.

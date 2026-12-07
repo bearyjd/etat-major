@@ -95,11 +95,12 @@ def test_write_new_text_limit_bytes_rejects_over_the_given_cap(tmp_path):
     assert not (tmp_path / "cap.json").exists()
 
 
-def test_smoke_doc_labels_size_and_latency_measurements_not_run() -> None:
+def test_smoke_doc_links_measurements_and_identifies_unmeasured_cases() -> None:
     doc = (Path(__file__).resolve().parents[1] / "docs" / "REAL-DATA-SMOKE.md").read_text(
         encoding="utf-8"
     )
     assert "## Data-size and latency observations" in doc
     section = doc.split("## Data-size and latency observations", 1)[1]
-    assert "Not run" in section
-    assert "deferred" in section.lower()
+    assert "(LIMITS.md)" in section
+    assert "Real recordings near the caps" in section
+    assert "remain unmeasured" in section
