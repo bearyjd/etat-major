@@ -5,14 +5,14 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy).
 
-## [Unreleased]
+## [0.5.1] - 2026-12-07
 
 ### Fixed
 
 - Research briefs check long credential labels promptly, refuse private paths
-  and remotes, and omit ambiguous features and decisions scoped to other projects.
+  and remotes, and omit ambiguous features and decisions scoped to other projects. (#67)
 - Roadmap preview rejects ambiguous links and proposals outside the workspace
-  directory limits.
+  directory limits. (#67)
 
 ## [0.5.0] - 2026-12-06
 
