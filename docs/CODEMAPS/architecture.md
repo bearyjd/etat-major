@@ -1,7 +1,6 @@
-<!-- Generated: 2026-11-23 | Files scanned: 47 | Token estimate: ~800 -->
 # Architecture
 
-Single Python 3.12 package `src/etat_major` (47 modules, ~10.8k lines). No database, no JS frontend, no network, no agent execution. Everything read from disk is untrusted (AGENTS.md).
+Single Python 3.12+ package `src/etat_major`. No database, no JS frontend, no network, no agent execution. Everything read from disk is untrusted (AGENTS.md).
 
 ## Data flow
 ```
@@ -26,7 +25,7 @@ Gradle settings/build scripts ---------> gradle.py (+gradle_parse/_settings/_plu
 - Safe IO: `localfiles.py` (dir-fd opens, size-capped reads, atomic new-file writes), `text_safety.py` (`safe`, `public_text`), `refs.py`, `recorded_yaml.py`.
 - Loaders/validators (pydantic, frozen models): see data.md.
 - Derivation: `trace.py`, `evidence.py` (`derive_progress`), `repo_index.py`, `renames.py`, `overlay.py`, `gradle_drift.py`, `understand.py`.
-- Presentation: CLI (`cli.py` + `components_cli.py`, `gradle_cli.py`), web (`web.py`, `planning_html.py`, `understand_html.py`), `cli_json.py` envelope.
+- Presentation: CLI (`cli.py` + `components_cli.py`, `gradle_cli.py`), web (`web.py`, `planning_html.py`, `discover_html.py`, `understand_html.py`), and versioned exports (`export_cli.py`).
 
 ## Subprocess users (only these import subprocess)
 - `trail_runner.py` (`run_trail`) and `floorplan_runner.py` (`run_floorplan`): pinned tools, fixed args, no shell, scrubbed env, timeout, output cap, run in a caller-supplied throwaway copy. Floorplan runs Node on its bundle; CLI entry is `etat-major floorplan scan|build|refresh`. `run_trail` has no CLI subcommand (called only from `tests/test_trail_runner.py`).
@@ -34,6 +33,6 @@ Gradle settings/build scripts ---------> gradle.py (+gradle_parse/_settings/_plu
 
 ## Explicitly NOT present
 - No network or HTTP client calls; no model/API calls; web server listens on 127.0.0.1 only.
-- No agent start, queue or schedule: the session host (legacy Codeman) and Meute own that. No credential handling.
+- No agent start, queue or schedule: Paseo owns interactive sessions and Meute owns unattended work. No credential handling.
 - No Gradle execution (scripts are parsed, never run); no `trail init`.
 - Derived state (running/review/verified, drift tiers) computed, never written. Writes only: `research brief|import` (`write_new_text`), `components seed --out`, runner outputs inside the supplied copy.

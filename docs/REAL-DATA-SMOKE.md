@@ -41,7 +41,7 @@ The three Floorplan operations run in order through the existing pinned wrapper.
 
 ## NetLens snapshot
 
-The [full NetLens baseline](examples/netlens-real-data-smoke.json) covers all 17 CLI leaves on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. For reproduction:
+The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectations for 21 operations on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. The original [NetLens run](https://github.com/bearyjd/etat-major/pull/24) passed its 17 operations. The baseline later added the three CLI exports and roadmap patch preview. For reproduction:
 
 - Generate Trail wiring from a disposable copy of that revision. Supply the same recorded wiring to the index, Gradle and seed operations.
 - For Floorplan, use the pinned deterministic runner with this architecture input in `floorplan/architecture.json`. Generate the read-only graph first, then prepare a separate disposable copy containing the same architecture input for the three wrapper checks.
@@ -57,4 +57,4 @@ The `export understand` pin (exit status and schema marker) was added with the c
 
 ## Data-size and latency observations
 
-Not run. This branch pins stale-input, missing-input and oversize contracts with synthetic tests only. It publishes no data-size or latency measurements from the real NetLens recordings, and no measured large-repository limits. That item from delivery milestone 5 is deferred until a maintainer runs the pinned smoke runner against the recordings and records sizes and timings here, labelled with the revision and the machine class.
+The smoke runner compares outputs. The separate [measurement report](LIMITS.md) records measurements from the full NetLens recordings and from synthetic inputs near the caps. The full-size samples remain below the caps. Real recordings near the caps, browser rendering and repeated or concurrent refreshes remain unmeasured.

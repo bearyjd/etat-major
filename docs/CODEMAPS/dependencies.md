@@ -1,7 +1,7 @@
 <!-- Generated: 2026-11-23 | Files scanned: 6 | Token estimate: ~600 -->
 # Dependencies
 
-There is no `frontend.md`: no JS frontend exists. Web pages are server-rendered HTML strings (`planning_html.py`, `understand_html.py`).
+There is no `frontend.md`: no JS frontend exists. Core web pages are server-rendered HTML (`planning_html.py`, `discover_html.py`, `understand_html.py`). The [Paseo plugin](https://github.com/bearyjd/paseo-etat-major) has its own client and dependencies.
 
 ## Python (pyproject.toml; requires >=3.12; build: setuptools>=68)
 - Runtime: pydantic>=2, pyyaml>=6, jsonschema>=4, markdown-it-py>=3.

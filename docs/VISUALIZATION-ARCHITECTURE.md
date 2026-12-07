@@ -1,6 +1,6 @@
 # État-major: visualization architecture
 
-Status: pre-implementation design. Written 2026-11-21. This document governs wherever it conflicts with [SPEC.md](SPEC.md) (see [What is superseded](#what-is-superseded)).
+Design baseline written 2026-11-21. See [current implementation and open work](NEXT.md). This document governs wherever it conflicts with [SPEC.md](SPEC.md) (see [What is superseded](#what-is-superseded)).
 
 ## Purpose
 
@@ -50,7 +50,7 @@ The first SPEC.md described a control plane that supervised agents. That directi
 | **Trail** | Parsing code into a function-level symbol graph | Symbol layer of `RepoIndex`, through a versioned adapter. Replaceable. |
 | **ChatGPT** | External research and brainstorming, especially Reddit | Manual handoff only: État-major writes a brief, the human pastes it and brings back the answer for review. |
 | **Git and GitHub** | Durable intent (Markdown, YAML, Mermaid), history, PRs, checks, releases | Source of truth. Read through `git` and recorded `gh` output (see the capture-script exception in `AGENTS.md`). |
-| **Session host** (Codeman is the legacy host) | Interactive agent sessions. Legacy Codeman: Claude Code and Codex sessions, tmux, mobile terminal, voice, notifications, logins | Separate. Link out; optionally launch a session for an approved task. |
+| **Paseo session host** | Interactive agent sessions and selected-host access checks | A separate plugin reads État-major exports and opens an existing session from its linked task. |
 | **Meute** | Unattended scheduling and execution, run reports | Separate. Read its artifacts; submit approved work only through its own CLI. |
 | **Backlog.md** | A task-file format | Reference only. The spike decided to define our own contract (see `docs/spikes/phase1-spike.md`). |
 
@@ -187,8 +187,8 @@ The views share one model and link in both directions: click a module to see the
 
 ## Integration boundaries
 
-- **Session host:** the calls and settings named here are those of the legacy host, Codeman. Read `GET /api/sessions`; open a session through a deep link; launch one for an approved task with `POST /api/sessions` followed by `POST /api/sessions/:id/input`. Codeman's own service password, if set, is read at call time from an environment variable named in configuration and never stored. These are not Claude or Codex credentials. Launching, on any session host, is an optional later hand-off, always behind explicit human approval. État-major never sets credential-bearing environment overrides on any session host. On legacy Codeman it never sets the `envOverrides` field at all: any per-person credential directory is configured in Codeman, outside État-major. Each launch is one explicit human click; nothing is queued or retried.
-- **Meute:** read `state/log` and `reports/**` directly; submit only through `meute promote` or `meute plan --enqueue`, after human approval. No competing queue.
+- **Session host:** the [Paseo plugin](https://github.com/bearyjd/paseo-etat-major) reads bounded CLI exports with host-scoped settings. It uses the selected host's access checks to open an existing linked session and return to the task. Launch and agent credentials stay with the session host. The older Codeman experiment is documented in the [historical delivery plan](DEPLOYMENT-MVP-DELIVERY.md).
+- **Meute:** the core displays recorded reports and copyable Fleet handoffs. Meute owns authentication, Inbox, Run and execution. Any authenticated Fleet action needs its own approved scope.
 - **Git and CI:** `git log` for history, and recorded `gh` output for PRs, reviews, checks and releases, captured by a person with their own `gh` login under the narrow exception in `AGENTS.md`. État-major's core makes no `gh` call and stores no credential.
 - **Floorplan:** read its `graph.json`, `architecture.json` and `plan.json` through a versioned adapter that accepts only known schema strings. Run only its deterministic scripts, on a copy or worktree. It stays independently upgradeable; État-major does not fork it.
 - **Trail:** through the RepoIndex adapter, behind an interface so another indexer can replace it.

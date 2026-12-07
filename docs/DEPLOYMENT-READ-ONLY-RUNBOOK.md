@@ -1,6 +1,6 @@
 # Deployment-host read-only Planning and Fleet runbook
 
-Use this runbook for the first [deployment-host delivery PR](DEPLOYMENT-MVP-DELIVERY.md).
+This runbook records the legacy Codeman Planning and Fleet rollout. For the current host, follow the [Paseo rollout and rollback instructions](PLANNING.md#open-planning-in-paseo).
 Before staging or switching services on the deployment host, record the approved revision,
 services, tabs, window and rollback
 scope. The saved tabs, session URLs and `CODEMAN_ORIGIN` in this runbook belong

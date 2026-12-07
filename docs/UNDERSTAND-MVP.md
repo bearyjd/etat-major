@@ -1,8 +1,6 @@
 # Understand MVP
 
-**Status: proposed design.** The reviewed component model and both runner wrappers
-provide the inputs. The view consumes their recorded
-artifacts on startup. Refreshing artifacts is a separate maintainer action.
+**Status: implemented** ([PR #23](https://github.com/bearyjd/etat-major/pull/23)). The component model and runner recordings provide the inputs. The view consumes the recordings on startup. Refreshing artifacts is a separate maintainer action. Verification used seeded components; a human-reviewed component remains an acceptance gate.
 [Current gates](NEXT.md) · [Phase 2 roadmap](VISUALIZATION-ROADMAP.md) ·
 [Architecture](VISUALIZATION-ARCHITECTURE.md)
 
