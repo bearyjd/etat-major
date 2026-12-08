@@ -11,7 +11,7 @@ Updated 2026-12-07. Keep this file under 60 lines. Working rules are in `AGENTS.
 - The read-only [Discover page](PLANNING.md#discover-page) shows decisions, research, copyable feature and project research briefs, import commands and a review checklist. Research import, source review and roadmap adoption are maintainer steps. The project brief passed local phone-width checks.
 - The [Trail runner](contracts/trail-adapter.md#building-a-fresh-local-graph) builds in disposable checkouts and validates `meta.version`. Real-data checks covered both `graft/` and `.trail/cache/`.
 - The [Floorplan runner](FLOORPLAN-RUNNER.md) runs only deterministic `scan`, `build` and `refresh`. A real Android checkout copy retained all 80 authored component IDs across a rename and reported both paths.
-- The read-only [Understand inspector](UNDERSTAND-MVP.md) (#23) shows components, files and symbols with coverage and provenance. The [real-data smoke runner](REAL-DATA-SMOKE.md) (#24) passed all 17 NetLens operations. At #24, CI ran 1,187 tests at 94.92% coverage on Python 3.12.
+- The read-only [Understand inspector](UNDERSTAND-MVP.md) (#23) shows components, files and symbols with coverage and provenance. The [real-data smoke runner](REAL-DATA-SMOKE.md) now passes all 21 pinned NetLens operations, including the three exports and roadmap preview. The run also exercised the local Understand route.
 - NetLens v0.5.0 passed isolated deployment-host staging from release commit `e1d0873`. Loopback browser, matched Meute evidence, both refresh controls and stale-snapshot checks passed. Staging stopped with input checksums unchanged.
 
 ## Deployment-host follow-ons
