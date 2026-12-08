@@ -53,7 +53,7 @@ The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectati
 - Copy `tests/fixtures/demo-workspace` into a temporary workspace. Seed `components/netlens.yaml` there with `components seed`, the NetLens root and its Trail wiring. This model consists of unreviewed proposals. Use `netlens`, `feature:netlens/0031` and `core/network/build.gradle.kts` for the project, feature and map inputs.
 - Use the two recorded JSON files in `tests/fixtures/progress/`, the date `2026-11-23` and a temporary copy of `tests/fixtures/research/sample.md` with the `SOURCE_URL` placeholder replaced by `https://example.org/topic/1`. The intent, answer and GitHub records in this exercise are demonstration inputs. The Git history, scanned files, Gradle declarations, Trail symbols and Floorplan scan come from the named revision.
 
-The `export understand` pin (exit status and schema marker) was added with the command and has not been run on real NetLens data.
+A separate run of the released v0.5.1 `export understand` checked both output modes against full recordings of the pinned NetLens revision. See [the export measurements](LIMITS.md#understand-export-on-full-netlens-recordings). On 2026-12-08, all 21 operations in the current baseline passed on that revision using fresh Floorplan and Trail recordings. The run also enabled `--understand` and received HTTP 200 from the local inspector. The component model consisted of seeded proposals.
 
 ## Data-size and latency observations
 
