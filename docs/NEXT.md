@@ -26,7 +26,7 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 
 - The [Understand MVP](UNDERSTAND-MVP.md) is merged. Remaining acceptance: repeat it with a human-reviewed component in the deployed Paseo workflow. Browser checks so far were local (phone and desktop widths, simulated opaque Web Tab, seeded component).
 - Milestone 5: freshness, missing-input and oversize behavior is pinned by tests (#26). `scripts/measure_recordings.py` and [LIMITS](LIMITS.md) record small-sample figures from the trimmed recordings. Full NetLens recordings (about 8.8 MB, revision `5188ca6`) were also measured. [LIMITS](LIMITS.md) also records synthetic inputs at the caps: the 50,000-entry array cap binds before 64 MiB for realistic shapes. No real recording near a cap has been measured.
-- `export understand --json` follows the [Understand export contract](contracts/understand-export.md). Its answers and shape choices are provisional until the maintainer decides. It has not been run on full real recordings, and its 4 MiB cap is unmeasured on large ones.
+- `export understand --json` follows the [Understand export contract](contracts/understand-export.md). Its answers and shape choices are provisional until the maintainer decides. The v0.5.1 exporter passed both output modes on full NetLens recordings, and isolated Paseo accepted them. The real sample stayed well below the 4 MiB cap. See [the export measurements](LIMITS.md#understand-export-on-full-netlens-recordings).
 - Re-run the [real-data smoke runner](REAL-DATA-SMOKE.md) after changes to compare CLI results with pinned expectations.
 
 **Subprocess exception for the runner wrappers only.** Each dedicated wrapper
