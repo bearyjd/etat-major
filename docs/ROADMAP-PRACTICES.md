@@ -67,7 +67,8 @@ The System Usability Scale needs real participants, so a brief should offer it o
 
 ## Proposed next steps
 
-1. The maintainer decides whether to amend the goals in [CLAUDE.md](../CLAUDE.md) and the architecture document to put brainstorming and roadmaps first.
-2. Add practices 1, 2, 6 and 8 to the project and feature briefs, with tests first, as a small contract change. The briefs are plain text, so no schema changes.
-3. Update the Paseo plugin to show milestone checkpoints and UX findings, which the exports now carry.
-4. Revisit practices 4 and 7 after real use.
+1. Done (2026-12-12): the goals in [CLAUDE.md](../CLAUDE.md) and the architecture document now state the north star.
+2. Done: the project brief asks for approaches, clarifying questions, a prioritization rationale and the UX checklist (practices 1, 2, 6 and 8). The feature brief is unchanged.
+3. Done in the plugin repository: milestone checkpoints and UX finding labels (plugin PR #61). A plugin release and deployment remain the maintainer's call.
+4. Practice 4 (acceptance items no checkpoint covers): build later, as a read-only list in the planning export with no stored status. Wait for the first real milestone with checkpoints.
+5. Practice 7 (fold finished work into the living record): not planned. It would rewrite records that Git already versions and could blur human decisions with derived data. Reopen only for a concrete need.
