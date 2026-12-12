@@ -227,3 +227,38 @@ def test_briefs_list_the_ux_kind():
     assert "Kind: reddit|github-issue|docs|article|store-review|ux|other" in _TEMPLATE
     contract = Path(__file__).parents[1] / "docs" / "contracts" / "research-answer-format.md"
     assert "store-review|ux|other" in contract.read_text()
+
+
+def _flat(text):
+    return " ".join(text.split())
+
+
+def test_project_brief_asks_for_approaches_questions_and_rationale():
+    from etat_major.research_brief import _PROJECT_QUESTIONS
+
+    text = _flat(_PROJECT_QUESTIONS)
+    assert "## Approaches" in text
+    assert "two or three approaches" in text
+    assert "A person picks one" in text
+    assert "## Clarifying questions" in text
+    assert "at most five" in text
+    assert "not part of the findings" in text
+    assert "prioritization rationale" in text
+    assert "not a stored score" in text
+
+
+def test_project_brief_carries_the_ux_checklist():
+    from etat_major.research_brief import _PROJECT_QUESTIONS
+
+    text = _flat(_PROJECT_QUESTIONS)
+    for needle in (
+        "pass, fail or n/a",
+        "unverified",
+        "feedback on status",
+        "undone or cancelled",
+        "48dp",
+        "4.5:1",
+        "TalkBack",
+        "system font size",
+    ):
+        assert needle in text
