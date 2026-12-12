@@ -67,7 +67,7 @@ Url = Annotated[
     BeforeValidator(_reject_url_controls),
     AfterValidator(_validate_url_host),
 ]
-SourceKind = Literal["reddit", "github-issue", "docs", "article", "store-review", "other"]
+SourceKind = Literal["reddit", "github-issue", "docs", "article", "store-review", "ux", "other"]
 Evidence = Literal["firsthand", "author", "secondhand", "opinion", "unverified"]
 
 

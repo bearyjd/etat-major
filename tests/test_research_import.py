@@ -211,3 +211,19 @@ def test_import_rejects_unsafe_yaml_value_characters(tmp_path, sample, capsys, c
     assert run_import(tmp_path, answer_file(tmp_path, sample)) != 0
     assert "Claim" in capsys.readouterr().err
     assert not (tmp_path / "research").exists()
+
+
+def test_import_accepts_ux_kind(tmp_path, sample):
+    answer = sample.replace("Kind: reddit\nEvidence: firsthand", "Kind: ux\nEvidence: firsthand", 1)
+    assert run_import(tmp_path, answer_file(tmp_path, answer)) == 0
+    (path,) = (tmp_path / "research").glob("0007-*.md")
+    (source,) = load_research(path).sources
+    assert source.kind == "ux"
+
+
+def test_briefs_list_the_ux_kind():
+    from etat_major.research_brief import _TEMPLATE
+
+    assert "Kind: reddit|github-issue|docs|article|store-review|ux|other" in _TEMPLATE
+    contract = Path(__file__).parents[1] / "docs" / "contracts" / "research-answer-format.md"
+    assert "store-review|ux|other" in contract.read_text()
