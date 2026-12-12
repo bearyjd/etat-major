@@ -22,6 +22,10 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 2. A fresh competitor research rehearsal used a disposable copy of the demo-derived NetLens intent. The CLI imported eight unreviewed findings and previewed a Git patch with four proposed features and two new milestones. The patch applied and reversed cleanly, workspace validation passed, and isolated Paseo showed the research and proposals across Now, Next and Later. A narrowed Now-only proposal (Ping gap and recovery evidence) was merged into the NetLens Android repository under `docs/etat-major/` as `proposed` and `unreviewed` (netlens-android #249). Human source review, a real milestone and adoption remain open. See the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later).
 3. Keep Meute Fleet actions behind their separate deployment scope and access checks.
 
+## Proposals
+
+- [Research expansion](RESEARCH-EXPANSION.md): a proposal, not a decision, for feature-comparison, market and UX briefs and milestone checkpoints, all through the manual handoff.
+
 ## Understand and indexing
 
 - The [Understand MVP](UNDERSTAND-MVP.md) is merged. Remaining acceptance: repeat it with a human-reviewed component in the deployed Paseo workflow. Browser checks so far were local (phone and desktop widths, simulated opaque Web Tab, seeded component).
