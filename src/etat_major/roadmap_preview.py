@@ -73,10 +73,10 @@ def _validate_values(path: Path, field: str, value: object, depth: int = 0) -> N
         for item in value:
             _validate_values(path, field, item, depth + 1)
     elif isinstance(value, dict):
-        if depth == 1 and field.endswith(".checkpoints"):
-            if value.keys() != {"id", "title", "proof"}:
+        if field.endswith(".checkpoints"):
+            if depth != 1 or value.keys() != {"id", "title", "proof"}:
                 raise TaskFileError(
-                    path, field, "expected checkpoint entries with id, title and proof"
+                    path, field, "expected a checkpoints array of entries with id, title and proof"
                 )
         elif depth != 1 or not field.endswith(".acceptance") or value.keys() != {"id", "text"}:
             raise TaskFileError(path, field, "expected acceptance entries with id and text")

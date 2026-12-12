@@ -161,8 +161,10 @@ def test_preview_includes_milestone_checkpoints(workspace_dir, tmp_path, capsys,
     ("checkpoints", "message"),
     [
         ([{"id": "c1", "title": "x", "proof": "estimate"}], "invalid value"),
-        ([{"id": "c1", "title": "x", "proof": "pr", "done": "yes"}], "checkpoint entries"),
-        ([{"id": "c1", "title": "x"}], "checkpoint entries"),
+        ([{"id": "c1", "title": "x", "proof": "pr", "done": "yes"}], "checkpoints array"),
+        ([{"id": "c1", "title": "x"}], "checkpoints array"),
+        ({"id": "c1", "title": "x", "proof": "pr"}, "checkpoints array"),
+        ([[{"id": "c1", "title": "x", "proof": "pr"}]], "checkpoints array"),
         (
             [{"id": "c1", "title": "x", "proof": "pr"}, {"id": "c1", "title": "y", "proof": "pr"}],
             "invalid value",
