@@ -4,6 +4,8 @@ Design baseline written 2026-11-21. See [current implementation and open work](N
 
 ## Purpose
 
+**North star (maintainer, 2026-12-12):** État-major is about brainstorming and building roadmaps and milestones. The four questions below are the supporting views; when priorities conflict, brainstorming, roadmaps and milestones come first. Practices adopted from other planning tools are in [ROADMAP-PRACTICES.md](ROADMAP-PRACTICES.md). No non-goal or trust rule changes.
+
 État-major is a self-hosted visual product-development workspace. It answers four connected questions for each project:
 
 1. **Discover (why):** market research, user needs, alternatives, decisions and feature proposals.

@@ -1,10 +1,13 @@
 # État-major (working title)
 
+**North star (maintainer, 2026-12-12): État-major is about brainstorming and building roadmaps and milestones.** Judge priorities by that first; the views below serve it. See [docs/ROADMAP-PRACTICES.md](docs/ROADMAP-PRACTICES.md).
+
 Self-hosted visual product-development workspace with four connected views: Discover (why we build: research, decisions, feature proposals), Understand (what exists: architecture and code maps), Design & Build (what should exist: features, roadmap, planned architecture) and Progress (how we are getting there, with evidence). The central chain is Research → Decision → Feature → Design → Code → Evidence, navigable both ways. It is useful with no agent running. It is not a terminal, a coding-agent runner, a scheduler or a general project-management platform. Public repo, AGPL-3.0, French naming for projects. Owner: the repo maintainer.
 
 Governing documents: [docs/VISUALIZATION-ARCHITECTURE.md](docs/VISUALIZATION-ARCHITECTURE.md) (design, contracts, trust model), [docs/TRACEABILITY.md](docs/TRACEABILITY.md) (research-to-delivery model, ChatGPT handoff), [docs/TOOL-EVALUATION.md](docs/TOOL-EVALUATION.md) (Floorplan, Trail, Understand Anything) and [docs/VISUALIZATION-ROADMAP.md](docs/VISUALIZATION-ROADMAP.md) (phases). They win over [docs/SPEC.md](docs/SPEC.md), whose control-plane, router, runner and phase plans are superseded. If this file and the architecture document disagree, the architecture document wins; tell the maintainer.
 
 ## Product goals (judge every decision against these)
+0. Brainstorm and plan: turn research and decisions into roadmaps, Now/Next/Later horizons and milestones with proof-typed checkpoints, through the manual research handoff. Everything below supports this.
 1. Discover: persistent, attributable research and decisions (including rejected ones) linked to features, so evaluated ideas are not proposed again.
 1b. Understand: a verifiable map of how each repository works, with provenance and coverage limits always visible.
 2. Build: a Git-backed roadmap and board linked to the code it touches.
