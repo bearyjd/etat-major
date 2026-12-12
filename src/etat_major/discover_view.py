@@ -18,6 +18,7 @@ MAX_QUERY = 128
 MAX_RESEARCH = 200
 MAX_DECISIONS = 200
 MAX_FINDINGS = 50
+MAX_UX_FINDINGS = 50
 MAX_ALTERNATIVES = 20
 MAX_CITES = 20
 MAX_FEATURES = 20
@@ -30,6 +31,17 @@ class FindingRow:
     source: str | None
     source_date: date | None
     unsourced: bool
+    kind: str | None = None
+
+
+@dataclass(frozen=True)
+class UxFinding:
+    """A UI, UX or workflow finding with the research and features that carry it."""
+
+    research_id: str
+    research_status: str
+    features: tuple[str, ...]
+    finding: FindingRow
 
 
 @dataclass(frozen=True)
@@ -79,6 +91,7 @@ class DiscoverView:
     briefs: tuple[BriefRow, ...] = ()
     omitted_briefs: int = 0
     project_brief: str | None = None
+    ux_findings: tuple[UxFinding, ...] = ()
 
     @property
     def has_data(self) -> bool:
@@ -103,6 +116,7 @@ def _feature_labels(ws: Workspace, kind: str, record_id: str, direct) -> tuple[s
 
 def _finding(research: ResearchArtifact, finding) -> FindingRow:
     dates = {s.url: s.date for s in research.sources}
+    kinds = {s.url: s.kind for s in research.sources}
     unsourced = research.is_unsourced(finding)
     source = None if finding.source is None else public_source_url(finding.source)
     return FindingRow(
@@ -111,6 +125,7 @@ def _finding(research: ResearchArtifact, finding) -> FindingRow:
         source,
         None if unsourced else dates.get(finding.source),
         unsourced,
+        None if unsourced else kinds.get(finding.source),
     )
 
 
@@ -162,12 +177,20 @@ def _failed_records(ws: Workspace) -> int:
 
 def build_discover(ws: Workspace, filtered_issues: int = 0) -> DiscoverView:
     """``filtered_issues`` counts decision/research issues the project filter moved out of ws."""
+    research = tuple(_research_row(ws, r) for r in ws.research[:MAX_RESEARCH])
+    ux = tuple(
+        UxFinding(row.id, row.status, row.features, finding)
+        for row in research
+        for finding in row.findings
+        if finding.kind == "ux"
+    )[:MAX_UX_FINDINGS]
     return DiscoverView(
-        tuple(_research_row(ws, r) for r in ws.research[:MAX_RESEARCH]),
+        research,
         tuple(_decision_row(ws, d) for d in ws.decisions[:MAX_DECISIONS]),
         max(0, len(ws.research) - MAX_RESEARCH),
         max(0, len(ws.decisions) - MAX_DECISIONS),
         _failed_records(ws) + filtered_issues,
+        ux_findings=ux,
     )
 
 
@@ -225,5 +248,5 @@ def _plain(value):
 def discover_payload(view: DiscoverView) -> dict:
     """The JSON-safe Discover document shared by the CLI export (and any web route)."""
     data = asdict(view)
-    del data["briefs"], data["omitted_briefs"], data["project_brief"]
+    del data["briefs"], data["omitted_briefs"], data["project_brief"], data["ux_findings"]
     return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(data)}

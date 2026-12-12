@@ -126,3 +126,16 @@ def test_planning_view_counts_failed_decision_files_the_project_filter_removes(w
     view = load_planning_view(PlanningInputs(workspace_dir, "netlens"))
     assert view._discover.issue_count == 2
     assert {d.id for d in view._discover.decisions} == {"0012", "0013"}
+
+
+def test_findings_carry_their_source_kind(workspace_dir):
+    [research] = _view(workspace_dir).research
+    kinds = {f.id: f.kind for f in research.findings}
+    assert kinds == {"f1": "reddit", "f2": None}
+
+
+def test_ux_findings_are_grouped_across_research(workspace_dir):
+    path = next((workspace_dir / "research").glob("0007-*.md"))
+    path.write_text(path.read_text().replace("kind: reddit", "kind: ux"))
+    view = _view(workspace_dir)
+    assert [(g.research_id, g.finding.id) for g in view.ux_findings] == [("0007", "f1")]

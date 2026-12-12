@@ -110,6 +110,22 @@ def _decision(row):
     return "".join(parts) + "</article>"
 
 
+def _ux(view):
+    if not view.ux_findings:
+        return ""
+    items = "".join(
+        f'<li><a href="#research-{escape(u.research_id)}">{escape(u.research_id)}</a> '
+        f"({_badges(u.research_status)}) features: "
+        f"{', '.join(map(escape, u.features)) or 'none'}<ul>{_finding(u.finding)}</ul></li>"
+        for u in view.ux_findings
+    )
+    return (
+        "<section><h2>UI and UX findings</h2><p>Findings whose source is a UI, UX or workflow "
+        "review, with the research and features that carry them. They need the same source "
+        f"review as any finding.</p><ul>{items}</ul></section>"
+    )
+
+
 def _banner(view, stale):
     notes = []
     if stale:
@@ -190,7 +206,7 @@ def render(view: DiscoverView, *, stale: bool = False) -> str:
         '<header><nav><a href="./planning">Planning</a></nav><h1>Discover</h1>'
         f"{_banner(view, stale)}</header>"
     )
-    decisions = _decisions(view)
+    decisions = _decisions(view) + _ux(view)
     # Optional parts give way in turn, so they never push the records off the page.
     for review, briefs in ((True, True), (True, False), (False, False), (False, None)):
         research = "".join(_research(row, review=review) for row in view.research)

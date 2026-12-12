@@ -119,7 +119,7 @@ The document is a bare payload with the top-level marker
 built by `discover_view.discover_payload` from the view dataclasses, so keys
 mirror them: `research`, `decisions`, `omitted_research`, `omitted_decisions`,
 `issue_count` and `query` (always empty in an export). Dates (`source_date`,
-`decided_on`) are ISO 8601 strings or `null`. Decision `alternatives` are
+`decided_on`) are ISO 8601 strings or `null`. Each finding's `kind` is its source's kind (`reddit`, `github-issue`, `docs`, `article`, `store-review`, `ux` or `other`), or `null` when the finding has no dated source. Decision `alternatives` are
 `[option, why_not]` pairs. Text is already sanitized for display (see the
 line-break rule under [Stability and input
 handling](#stability-and-input-handling)); Discover also redacts what would read

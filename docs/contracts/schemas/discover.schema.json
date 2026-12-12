@@ -30,13 +30,14 @@
     "finding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "text", "source", "source_date", "unsourced"],
+      "required": ["id", "text", "source", "source_date", "unsourced", "kind"],
       "properties": {
         "id": {"type": "string"},
         "text": {"type": "string"},
         "source": {"$ref": "#/$defs/nullableString"},
         "source_date": {"$ref": "#/$defs/nullableDate"},
-        "unsourced": {"type": "boolean"}
+        "unsourced": {"type": "boolean"},
+        "kind": {"enum": ["reddit", "github-issue", "docs", "article", "store-review", "ux", "other", null]}
       }
     },
     "research": {

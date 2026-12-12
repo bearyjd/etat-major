@@ -20,6 +20,14 @@ MAX_BYTES = 256 * 1024
 
 
 @dataclass(frozen=True)
+class CheckpointRow:
+    id: str
+    title: str
+    proof: Literal["commit", "pr", "check", "release", "acceptance"]
+    state: Literal["unverified"] = "unverified"
+
+
+@dataclass(frozen=True)
 class MilestoneRow:
     id: str
     title: str
@@ -28,6 +36,7 @@ class MilestoneRow:
     target_date: str | None
     task_ids: tuple[str, ...]
     feature_ids: tuple[str, ...]
+    checkpoints: tuple[CheckpointRow, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -173,6 +182,10 @@ def _milestone_row(
         milestone.target_date.isoformat() if milestone.target_date else None,
         _ids(tasks.get(milestone.id, ()), MAX_ITEMS, "references", omitted),
         _ids(features.get(milestone.id, ()), MAX_ITEMS, "references", omitted),
+        tuple(
+            CheckpointRow(planning_text(c.id, limit=32), planning_text(c.title, limit=256), c.proof)
+            for c in milestone.checkpoints
+        ),
     )
 
 
