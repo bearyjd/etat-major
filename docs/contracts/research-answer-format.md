@@ -19,7 +19,10 @@ The JSON uses the two arrays shown below. Use provisional IDs that are free
 in the workspace. The preview assigns the project and the feature status
 `proposed`. Research and milestone links are optional. When linking a finding,
 substitute the real research ID you chose during import. Milestones may have
-an optional ISO `target_date`.
+an optional ISO `target_date` and up to 20 optional `checkpoints`. A checkpoint has an `id`, a
+`title` and a `proof`: one of `commit`, `pr`, `check`, `release` or `acceptance`. It records the
+step and the kind of evidence that would close it. It has no status field, so it stays
+`unverified` until that evidence exists. Planning and the exports do not show checkpoints yet.
 
 ```json
 {
@@ -28,7 +31,11 @@ an optional ISO `target_date`.
       "id": "m4",
       "title": "Explain changes during a scan",
       "horizon": "next",
-      "outcome": "Users can see when a local host stops responding and recovers"
+      "outcome": "Users can see when a local host stops responding and recovers",
+      "checkpoints": [
+        {"id": "c1", "title": "Timeout and recovery rows render in order", "proof": "pr"},
+        {"id": "c2", "title": "Maintainer accepts the timeline on a phone", "proof": "acceptance"}
+      ]
     }
   ],
   "features": [

@@ -20,7 +20,7 @@ from etat_major.text_safety import safe
 from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, load_workspace
 
 _SECTIONS = ("milestones", "features")
-_MILESTONE_FIELDS = frozenset(("id", "title", "horizon", "outcome", "target_date"))
+_MILESTONE_FIELDS = frozenset(("id", "title", "horizon", "outcome", "target_date", "checkpoints"))
 _FEATURE_FIELDS = frozenset(
     ("id", "title", "problem", "outcome", "milestones", "research", "acceptance")
 )
@@ -73,7 +73,12 @@ def _validate_values(path: Path, field: str, value: object, depth: int = 0) -> N
         for item in value:
             _validate_values(path, field, item, depth + 1)
     elif isinstance(value, dict):
-        if depth != 1 or not field.endswith(".acceptance") or value.keys() != {"id", "text"}:
+        if field.endswith(".checkpoints"):
+            if depth != 1 or value.keys() != {"id", "title", "proof"}:
+                raise TaskFileError(
+                    path, field, "expected a checkpoints array of entries with id, title and proof"
+                )
+        elif depth != 1 or not field.endswith(".acceptance") or value.keys() != {"id", "text"}:
             raise TaskFileError(path, field, "expected acceptance entries with id and text")
         for item in value.values():
             _validate_values(path, field, item, depth + 1)

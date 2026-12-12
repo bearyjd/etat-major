@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, StrictStr
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictStr, field_validator
 
 from etat_major.refs import RefError, parse_ref
 from etat_major.taskfile import (
@@ -32,12 +32,32 @@ def _diagram_path(value: str) -> str:
     raise ValueError("expected a workspace-relative diagrams/*.mmd path")
 
 
+class Checkpoint(BaseModel):
+    """A step inside a milestone and the kind of proof that would close it.
+
+    The record stores no status. A checkpoint stays unverified until that proof exists.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    id: Annotated[StrictStr, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")]
+    title: Text
+    proof: Literal["commit", "pr", "check", "release", "acceptance"]
+
+
 class Milestone(MarkdownRecord):
     id: MilestoneId
     title: Text
     target_date: CalendarDate | None = None
     horizon: Literal["now", "next", "later"]
     outcome: Text
+    checkpoints: Annotated[tuple[Checkpoint, ...], Field(max_length=20)] = ()
+
+    @field_validator("checkpoints")
+    @classmethod
+    def _unique_checkpoint_ids(cls, value: tuple[Checkpoint, ...]) -> tuple[Checkpoint, ...]:
+        if len({item.id for item in value}) != len(value):
+            raise ValueError("checkpoint ids must be unique")
+        return value
 
 
 class Vision(MarkdownRecord):
