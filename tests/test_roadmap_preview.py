@@ -139,3 +139,57 @@ def test_preview_checks_project_collection_capacity(workspace_dir, tmp_path, cap
     result = capsys.readouterr()
     assert not result.out
     assert "features" in result.err and "entry limit" in result.err
+
+
+CHECKPOINTS = [
+    {"id": "c1", "title": "Timeout rows render", "proof": "pr"},
+    {"id": "c2", "title": "Recovery marker accepted", "proof": "acceptance"},
+]
+
+
+def test_preview_includes_milestone_checkpoints(workspace_dir, tmp_path, capsys, proposal):
+    proposal["milestones"][0]["checkpoints"] = CHECKPOINTS
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) == 0
+    patch = capsys.readouterr().out
+    assert "+checkpoints:" in patch
+    assert "+  title: Timeout rows render" in patch
+    assert "+  proof: acceptance" in patch
+    assert "status" not in patch.split("+++ b/features")[0]
+
+
+@pytest.mark.parametrize(
+    ("checkpoints", "message"),
+    [
+        ([{"id": "c1", "title": "x", "proof": "estimate"}], "invalid value"),
+        ([{"id": "c1", "title": "x", "proof": "pr", "done": "yes"}], "checkpoint entries"),
+        ([{"id": "c1", "title": "x"}], "checkpoint entries"),
+        (
+            [{"id": "c1", "title": "x", "proof": "pr"}, {"id": "c1", "title": "y", "proof": "pr"}],
+            "invalid value",
+        ),
+        ([{"id": "c1", "title": "Read /srv/private", "proof": "pr"}], "sensitive content"),
+    ],
+)
+def test_preview_rejects_invalid_checkpoints(
+    workspace_dir, tmp_path, capsys, proposal, checkpoints, message
+):
+    proposal["milestones"][0]["checkpoints"] = checkpoints
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) != 0
+    result = capsys.readouterr()
+    assert not result.out
+    assert "milestones.0.checkpoints" in result.err and message in result.err
+
+
+def test_milestone_without_checkpoints_still_loads(workspace_dir):
+    from etat_major.planning import parse_milestone
+
+    path = next((workspace_dir / "milestones" / "netlens").glob("m3-*.md"))
+    assert parse_milestone(path).checkpoints == ()
+
+
+def test_project_brief_asks_for_checkpoints():
+    from etat_major.research_brief import _PROJECT_QUESTIONS
+
+    assert "checkpoints" in _PROJECT_QUESTIONS
+    text = " ".join(_PROJECT_QUESTIONS.split())
+    assert "proof is one of commit, pr, check, release or acceptance" in text

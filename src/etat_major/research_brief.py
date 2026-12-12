@@ -212,11 +212,14 @@ Keep the following in a separate section so only findings are pasted into the im
   For each, state the user problem, expected outcome, supporting finding numbers or
   hypothesis, and dependencies. Check existing features and earlier decisions first.
 - Draft Now, Next, and Later milestones. Assign proposed features to each milestone,
-  state a measurable outcome and acceptance checks, and explain the sequencing.
+  state a measurable outcome, acceptance checks and checkpoints, and explain the sequencing.
   Identify open decisions and assumptions. Avoid inventing dates or commitments.
 - Return one separate JSON object with exactly two arrays, "milestones" and "features".
   A milestone has id (lowercase letters and digits), title, horizon (now, next, or later),
-  and outcome. Omit target_date unless a date is provided. A feature has id (four digits
+  and outcome, plus optional checkpoints: objects with id, title and proof, where proof
+  is one of commit, pr, check, release or acceptance. A checkpoint names the step and the
+  kind of evidence that would close it, never a status or an estimate. Omit target_date
+  unless a date is provided. A feature has id (four digits
   in quotes), title, problem, outcome, milestones (references like milestone:PROJECT/m4),
   and acceptance (objects with id and text). Use unique provisional IDs.
   Leave out the project, status, and any human approval fields. The maintainer can
