@@ -34,7 +34,7 @@
     "roadmapMilestone": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "horizon", "outcome", "target_date", "task_ids", "feature_ids"],
+      "required": ["id", "title", "horizon", "outcome", "target_date", "task_ids", "feature_ids", "checkpoints"],
       "properties": {
         "id": {"$ref": "#/$defs/roadmapId"},
         "title": {"type": "string"},
@@ -42,7 +42,19 @@
         "outcome": {"type": "string"},
         "target_date": {"type": ["string", "null"], "format": "date"},
         "task_ids": {"$ref": "#/$defs/roadmapIds"},
-        "feature_ids": {"$ref": "#/$defs/roadmapIds"}
+        "feature_ids": {"$ref": "#/$defs/roadmapIds"},
+        "checkpoints": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/roadmapCheckpoint"}}
+      }
+    },
+    "roadmapCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "proof", "state"],
+      "properties": {
+        "id": {"type": "string", "maxLength": 32},
+        "title": {"type": "string"},
+        "proof": {"enum": ["commit", "pr", "check", "release", "acceptance"]},
+        "state": {"const": "unverified"}
       }
     },
     "roadmapId": {"type": "string", "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9_-]*/[a-z0-9]+$"},

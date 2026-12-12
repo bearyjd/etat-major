@@ -136,3 +136,21 @@ def test_oversized_page_is_replaced_by_a_notice(planning_workspace, client_for, 
 def test_host_is_checked(planning_workspace, client_for, path):
     with client_for(planning_workspace) as client:
         assert client.get(path, headers={"Host": "outside.invalid"}).status_code == 400
+
+
+def test_ux_findings_have_their_own_group(planning_workspace, client_for):
+    research = next((planning_workspace / "research").glob("0007-*.md"))
+    research.write_text(research.read_text().replace("kind: reddit", "kind: ux"))
+    with client_for(planning_workspace) as client:
+        text = client.get("/discover").text
+    start = text.index("UI and UX findings")
+    group = text[start : text.index("<h2>Research</h2>")]
+    assert "Users report slow scans on large subnets." in group
+    assert "0007" in group and "https://example.org/thread/123" in group
+    assert "Some users find competing UIs dated." not in group
+
+
+def test_no_ux_group_without_ux_findings(planning_workspace, client_for):
+    with client_for(planning_workspace) as client:
+        text = client.get("/discover").text
+    assert "UI and UX findings" not in text

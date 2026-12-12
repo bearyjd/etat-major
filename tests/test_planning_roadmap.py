@@ -43,6 +43,7 @@ def test_planning_exports_milestone_membership_and_authored_acceptance(workspace
             "target_date": "2027-03-01",
             "task_ids": ["netlens/0041", "netlens/0042"],
             "feature_ids": ["netlens/0031"],
+            "checkpoints": [],
         }
     ]
     tasks = {row["id"]: row for row in roadmap["task_details"]}
@@ -86,3 +87,27 @@ def test_partial_roadmap_preserves_legacy_planning_on_size_limit(
         "complete": False,
         "omitted": {"milestones": 1, "task_details": 2, "feature_details": 1},
     }
+
+
+def test_planning_exports_checkpoints_as_unverified(workspace_dir, capsys):
+    milestone = next((workspace_dir / "milestones/netlens").glob("m3-*.md"))
+    milestone.write_text(
+        milestone.read_text().replace(
+            "outcome:",
+            "checkpoints:\n"
+            "  - {id: c1, title: Rows render, proof: pr}\n"
+            "  - {id: c2, title: Maintainer accepts it, proof: acceptance}\n"
+            "outcome:",
+        )
+    )
+    payload = _export(workspace_dir, capsys)
+    [row] = payload["roadmap"]["milestones"]
+    assert row["checkpoints"] == [
+        {"id": "c1", "title": "Rows render", "proof": "pr", "state": "unverified"},
+        {
+            "id": "c2",
+            "title": "Maintainer accepts it",
+            "proof": "acceptance",
+            "state": "unverified",
+        },
+    ]
