@@ -92,6 +92,7 @@ class DiscoverView:
     omitted_briefs: int = 0
     project_brief: str | None = None
     ux_findings: tuple[UxFinding, ...] = ()
+    omitted_ux: int = 0
 
     @property
     def has_data(self) -> bool:
@@ -178,12 +179,13 @@ def _failed_records(ws: Workspace) -> int:
 def build_discover(ws: Workspace, filtered_issues: int = 0) -> DiscoverView:
     """``filtered_issues`` counts decision/research issues the project filter moved out of ws."""
     research = tuple(_research_row(ws, r) for r in ws.research[:MAX_RESEARCH])
-    ux = tuple(
+    all_ux = tuple(
         UxFinding(row.id, row.status, row.features, finding)
         for row in research
         for finding in row.findings
         if finding.kind == "ux"
-    )[:MAX_UX_FINDINGS]
+    )
+    ux = all_ux[:MAX_UX_FINDINGS]
     return DiscoverView(
         research,
         tuple(_decision_row(ws, d) for d in ws.decisions[:MAX_DECISIONS]),
@@ -191,6 +193,7 @@ def build_discover(ws: Workspace, filtered_issues: int = 0) -> DiscoverView:
         max(0, len(ws.decisions) - MAX_DECISIONS),
         _failed_records(ws) + filtered_issues,
         ux_findings=ux,
+        omitted_ux=len(all_ux) - len(ux),
     )
 
 
@@ -248,5 +251,6 @@ def _plain(value):
 def discover_payload(view: DiscoverView) -> dict:
     """The JSON-safe Discover document shared by the CLI export (and any web route)."""
     data = asdict(view)
-    del data["briefs"], data["omitted_briefs"], data["project_brief"], data["ux_findings"]
+    for page_only in ("briefs", "omitted_briefs", "project_brief", "ux_findings", "omitted_ux"):
+        del data[page_only]
     return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(data)}

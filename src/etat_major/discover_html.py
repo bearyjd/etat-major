@@ -122,7 +122,8 @@ def _ux(view):
     return (
         "<section><h2>UI and UX findings</h2><p>Findings whose source is a UI, UX or workflow "
         "review, with the research and features that carry them. They need the same source "
-        f"review as any finding.</p><ul>{items}</ul></section>"
+        f"review as any finding.</p><ul>{items}</ul>"
+        f"{_omitted(view.omitted_ux, 'UX findings')}</section>"
     )
 
 
@@ -206,12 +207,13 @@ def render(view: DiscoverView, *, stale: bool = False) -> str:
         '<header><nav><a href="./planning">Planning</a></nav><h1>Discover</h1>'
         f"{_banner(view, stale)}</header>"
     )
-    decisions = _decisions(view) + _ux(view)
+    decisions = _decisions(view)
     # Optional parts give way in turn, so they never push the records off the page.
-    for review, briefs in ((True, True), (True, False), (False, False), (False, None)):
+    steps = ((True, True, True), (True, False, True), (False, False, True), (False, None, False))
+    for review, briefs, ux in steps:
         research = "".join(_research(row, review=review) for row in view.research)
         html = (
-            f"{head}<main>{decisions}<section><h2>Research</h2>"
+            f"{head}<main>{decisions}{_ux(view) if ux else ''}<section><h2>Research</h2>"
             f"{research or '<p>No research recorded.</p>'}"
             f"{_omitted(view.omitted_research, 'research')}</section>"
             f"{'' if briefs is None else _briefs(view, shown=briefs)}</main></body></html>"
