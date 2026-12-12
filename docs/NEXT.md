@@ -25,6 +25,7 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 ## Proposals
 
 - [Research expansion](RESEARCH-EXPANSION.md): a proposal, not a decision, for feature-comparison, market and UX briefs and milestone checkpoints, all through the manual handoff.
+- [Roadmap practices](ROADMAP-PRACTICES.md): a proposal, not a decision, that records the north star (brainstorming and building roadmaps and milestones) and the verified practices from popular planning skills.
 
 ## Understand and indexing
 
