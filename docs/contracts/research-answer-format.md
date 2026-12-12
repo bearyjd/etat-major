@@ -67,7 +67,7 @@ without an introduction or code fences.
 Claim:
 Source URL:
 Date:
-Kind: reddit|github-issue|docs|article|store-review|other
+Kind: reddit|github-issue|docs|article|store-review|ux|other
 Evidence: firsthand|author|secondhand|opinion|unverified
 Conflicts:
 Not verified:

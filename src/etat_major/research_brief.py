@@ -58,7 +58,7 @@ Use one line per field. Return the blocks without an introduction or code fences
 Claim:
 Source URL:
 Date:
-Kind: reddit|github-issue|docs|article|store-review|other
+Kind: reddit|github-issue|docs|article|store-review|ux|other
 Evidence: firsthand|author|secondhand|opinion|unverified
 Conflicts:
 Not verified:
@@ -194,6 +194,14 @@ release notes, public roadmaps, issue trackers, and user discussions. Explain wh
 product is comparable. Prefix claims with Shipped, Publicly announced, User requested,
 or Inferred. Treat an inferred competitor roadmap as a hypothesis. Cite the evidence
 behind it and state what could disprove it. Do not infer absence from a missing mention.
+
+## UI, UX and workflow review
+
+Compare how the same products handle the core flows and screens. Prefer platform design
+guidelines, accessibility standards and published usability research. Use Kind: ux for these
+findings. Name the screen or flow, what works, what breaks and who reports it. Label each
+claim Shipped, Publicly announced, User requested or Inferred. Do not present a style
+preference as a best practice without a source.
 
 ## Feature and roadmap proposals
 

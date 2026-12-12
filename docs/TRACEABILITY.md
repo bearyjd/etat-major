@@ -47,7 +47,7 @@ collected_on: 2026-11-21
 sources:
   - url: https://example.org/thread/123
     date: 2026-09-14
-    kind: reddit            # reddit | github-issue | docs | article | store-review | other
+    kind: reddit            # reddit | github-issue | docs | article | store-review | ux | other
     evidence: firsthand     # firsthand | author | secondhand | opinion | unverified
 findings:
   - id: f1
