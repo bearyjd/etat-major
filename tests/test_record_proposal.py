@@ -1,0 +1,196 @@
+"""Propose changes to one task or feature as a patch; never as a write."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from etat_major.cli import main
+from etat_major.frontmatter_edit import edit_frontmatter
+from etat_major.record_proposal import record_revision
+from etat_major.records import load_feature
+from etat_major.taskfile import TaskFileError, parse_task
+
+
+def _task_rev(workspace, name="0042"):
+    return record_revision(parse_task(next((workspace / "tasks/netlens").glob(f"{name}-*.md"))))
+
+
+def _feature_rev(workspace):
+    return record_revision(load_feature(next((workspace / "features/netlens").glob("0031-*.md"))))
+
+
+def _run(workspace, tmp_path, kind, record, base, changes, *, project="netlens"):
+    path = tmp_path / "proposal.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema": "etat-major/record-proposal@1",
+                "kind": kind,
+                "record": record,
+                "base": base,
+                "set": changes,
+            }
+        )
+    )
+    return main(
+        ["record", "propose", str(path), "--project", project, "--workspace", str(workspace)]
+    )
+
+
+def _snapshot(root):
+    return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def test_task_acceptance_change_is_a_minimal_patch_and_writes_nothing(
+    workspace_dir, tmp_path, capsys
+):
+    before = _snapshot(workspace_dir)
+    changes = {"acceptance": ["Graph updates at least once per second", "Readable on a phone"]}
+    assert _run(workspace_dir, tmp_path, "task", "0042", _task_rev(workspace_dir), changes) == 0
+    patch = capsys.readouterr().out
+    assert "+++ b/tasks/netlens/0042-show-latency.md" in patch
+    assert "+  - Readable on a phone" in patch
+    assert "id:" not in patch and "depends_on" not in patch
+    assert _snapshot(workspace_dir) == before
+
+
+def test_blockers_are_the_dependencies_and_a_stored_status(workspace_dir, tmp_path, capsys):
+    changes = {"depends_on": ["0041"], "status": "blocked"}
+    assert _run(workspace_dir, tmp_path, "task", "0042", _task_rev(workspace_dir), changes) == 0
+    patch = capsys.readouterr().out
+    assert "-status: ready" in patch and "+status: blocked" in patch
+
+
+def test_feature_acceptance_can_be_replaced(workspace_dir, tmp_path, capsys):
+    items = [{"id": "a1", "text": "Graph updates at least once per second."}]
+    items.append({"id": "a3", "text": "Works on a phone."})
+    assert (
+        _run(
+            workspace_dir,
+            tmp_path,
+            "feature",
+            "0031",
+            _feature_rev(workspace_dir),
+            {"acceptance": items},
+        )
+        == 0
+    )
+    patch = capsys.readouterr().out
+    assert "+++ b/features/netlens/0031-latency-graph.md" in patch and "Works on a phone." in patch
+
+
+def test_a_changed_record_is_stale(workspace_dir, tmp_path, capsys):
+    rev = _task_rev(workspace_dir)
+    file = next((workspace_dir / "tasks/netlens").glob("0042-*.md"))
+    file.write_text(file.read_text().replace("status: ready", "status: draft"))
+    assert _run(workspace_dir, tmp_path, "task", "0042", rev, {"status": "blocked"}) == 1
+    result = capsys.readouterr()
+    assert not result.out and "stale" in result.err
+
+
+@pytest.mark.parametrize(
+    ("kind", "record", "changes", "message"),
+    [
+        ("task", "0042", {"status": "done"}, "draft, ready or blocked"),
+        ("task", "0042", {"accepted_by": "me"}, "unsupported field"),
+        ("task", "0042", {"title": "x"}, "unsupported field"),
+        ("task", "0042", {"depends_on": ["0042"]}, "depend on itself"),
+        ("task", "0042", {"depends_on": ["9999"]}, "does not resolve"),
+        ("task", "0041", {"status": "blocked"}, "records human acceptance"),
+        ("task", "0042", {"acceptance": ["Read /srv/private"]}, "sensitive content"),
+        ("task", "0042", {"status": "ready"}, "does not change"),
+        ("feature", "0031", {"depends_on": ["1"]}, "unsupported field"),
+        ("feature", "0031", {"acceptance": [{"id": "a1"}]}, "acceptance entries"),
+        ("task", "0099", {"status": "blocked"}, "does not resolve"),
+    ],
+)
+def test_invalid_or_forbidden_proposals_are_usage_errors(
+    workspace_dir, tmp_path, capsys, kind, record, changes, message
+):
+    rev = (
+        _task_rev(workspace_dir, record)
+        if kind == "task" and record in ("0041", "0042")
+        else "0" * 16
+    )
+    assert _run(workspace_dir, tmp_path, kind, record, rev, changes) == 2
+    result = capsys.readouterr()
+    assert not result.out and message in result.err
+
+
+def test_a_dependency_cycle_is_refused(workspace_dir, tmp_path, capsys):
+    file = next((workspace_dir / "tasks/netlens").glob("0041-*.md"))
+    file.write_text(
+        file.read_text()
+        .replace("status: done", "status: ready")
+        .replace("accepted_by: maintainer\naccepted_on: 2026-11-21\n", "")
+        .replace("milestone: m3\n", "milestone: m3\ndepends_on: [0042]\n")
+    )
+    assert (
+        _run(
+            workspace_dir,
+            tmp_path,
+            "task",
+            "0042",
+            _task_rev(workspace_dir),
+            {"depends_on": ["0041"]},
+        )
+        == 2
+    )
+    assert "cycle" in capsys.readouterr().err
+
+
+def test_an_accepted_feature_is_refused(workspace_dir, tmp_path, capsys):
+    file = next((workspace_dir / "features/netlens").glob("0031-*.md"))
+    file.write_text(
+        file.read_text().replace(
+            "status: planned\n", "status: planned\naccepted_by: m\naccepted_on: 2026-11-21\n"
+        )
+    )
+    items = [{"id": "a1", "text": "x"}]
+    assert (
+        _run(
+            workspace_dir,
+            tmp_path,
+            "feature",
+            "0031",
+            _feature_rev(workspace_dir),
+            {"acceptance": items},
+        )
+        == 2
+    )
+    assert "human acceptance" in capsys.readouterr().err
+
+
+def test_the_export_revisions_match_the_command(workspace_dir, capsys):
+    assert (
+        main(
+            [
+                "export",
+                "planning",
+                "--json",
+                "--workspace",
+                str(workspace_dir),
+                "--project",
+                "netlens",
+            ]
+        )
+        == 0
+    )
+    roadmap = json.loads(capsys.readouterr().out)["roadmap"]
+    tasks = {row["id"]: row["revision"] for row in roadmap["task_details"]}
+    features = {row["id"]: row["revision"] for row in roadmap["feature_details"]}
+    assert tasks["netlens/0042"] == _task_rev(workspace_dir)
+    assert features["netlens/0031"] == _feature_rev(workspace_dir)
+
+
+def test_the_editor_keeps_comments_and_other_lines_and_refuses_an_unsafe_rewrite():
+    text = "---\nid: 7  # keep\ntags: [a, b]\nacceptance:\n  - one\nz: 1\n---\nbody\n"
+    out = edit_frontmatter(text, Path("x.md"), {"acceptance": ["one", "two"], "extra": "v"})
+    assert out == (
+        "---\nid: 7  # keep\ntags: [a, b]\nacceptance:\n  - one\n  - two\n"
+        "z: 1\nextra: v\n---\nbody\n"
+    )
+    assert edit_frontmatter(text, Path("x.md"), {"z": None}).count("z:") == 0
+    with pytest.raises(TaskFileError):
+        edit_frontmatter("no frontmatter\n", Path("x.md"), {"a": 1})

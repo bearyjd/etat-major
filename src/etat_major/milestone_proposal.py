@@ -11,9 +11,9 @@ from datetime import date
 from difflib import unified_diff
 from pathlib import Path
 
-import yaml
 from pydantic import ValidationError
 
+from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.localfiles import directory_names, open_directory, read_text, read_text_kib
 from etat_major.planning import Milestone, parse_milestone
 from etat_major.refs import PROJECT_ID
@@ -122,18 +122,18 @@ def milestone_patch(path: Path, workspace: Path, project: str) -> str:
             "export again and review the current record",
         )
     meta, body = split_frontmatter(text, path)
-    updated = {**meta}
+    changes: dict = {}
     for field, value in data["set"].items():
-        if field == "target_date" and value is None:
-            updated.pop("target_date", None)
-        elif field == "target_date":
+        if field == "target_date":
             # Keep it a YAML date, like the existing records, rather than a quoted string.
             try:
-                updated[field] = date.fromisoformat(value)
+                changes[field] = None if value is None else date.fromisoformat(value)
             except (TypeError, ValueError):
                 raise TaskFileError(path, "set.target_date", "invalid value") from None
         else:
-            updated[field] = value
+            changes[field] = value
+    updated = {**meta, **changes}
+    updated = {k: v for k, v in updated.items() if v is not None}
     try:
         Milestone.model_validate({**updated, "body": body})
     except ValidationError as exc:
@@ -142,8 +142,7 @@ def milestone_patch(path: Path, workspace: Path, project: str) -> str:
         raise TaskFileError(path, f"set.{field}", "invalid value") from None
     if {k: updated.get(k) for k in _SETTABLE} == {k: meta.get(k) for k in _SETTABLE}:
         raise TaskFileError(path, "set", "the proposal does not change the milestone")
-    frontmatter = yaml.safe_dump(updated, sort_keys=False, allow_unicode=False, width=2**20)
-    after = f"---\n{frontmatter}---\n{body}"
+    after = edit_frontmatter(text, path, changes)
     target = f"milestones/{project}/{name}"
     lines = unified_diff(
         text.splitlines(keepends=True),

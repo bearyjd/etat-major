@@ -7,8 +7,8 @@ snapshots can omit it. The existing task states and evidence remain authoritativ
 | Field | Meaning |
 | --- | --- |
 | `milestones` | Project-scoped milestone IDs, titles, horizons (`now`, `next`, `later`), outcomes and optional ISO target dates. `task_ids` comes from direct task assignments. `feature_ids` comes from feature milestone references. `checkpoints` lists up to 20 authored steps, each with an `id`, a `title`, a `proof` kind (`commit`, `pr`, `check`, `release` or `acceptance`) and `state`, which is always `unverified`. An empty list means the milestone has no checkpoints. The export never marks a checkpoint closed. `revision` is a 16-character digest of the milestone's authored fields and body. Send it back as `base` in a milestone proposal so a change made after the export is refused as stale. |
-| `task_details` | Planning task IDs, authored acceptance checklist text, whether the task was explicitly marked blocked, and unresolved dependency IDs when its derived lane is blocked. A dependency can be open, missing, or unavailable when a record has no derived state. |
-| `feature_details` | Planning feature IDs and authored acceptance item IDs and text. Individual feature checklist items are `unverified`. A task's acceptance is separate and uses its existing `evidence.accepted` field. |
+| `task_details` | Planning task IDs, authored acceptance checklist text, whether the task was explicitly marked blocked, and unresolved dependency IDs when its derived lane is blocked, plus a `revision` digest of the task record. A dependency can be open, missing, or unavailable when a record has no derived state. |
+| `feature_details` | Planning feature IDs and authored acceptance item IDs and text, plus a `revision` digest of the feature record. Individual feature checklist items are `unverified`. A task's acceptance is separate and uses its existing `evidence.accepted` field. |
 | `complete` | False when the scoped intent has blocking issues, references to missing milestones, or data was omitted. An empty complete milestone list means the project has no milestones. An absent or incomplete section cannot establish that. |
 | `omitted` | Counts of capped rows, references or acceptance items. Missing counters mean zero. |
 
@@ -44,3 +44,21 @@ proposal types.
 
 A client detects newer records by calling the command, or by comparing a fresh
 export's `revision` with the one it holds.
+
+## Task and feature proposals
+
+`etat-major record propose FILE --project P --workspace D` accepts
+`etat-major/record-proposal@1`: `schema`, `kind` (`task` or `feature`), `record` (the ID
+inside the project), `base` (the `revision` from `task_details` or `feature_details`) and
+`set`.
+
+| Kind | Settable keys |
+| --- | --- |
+| `task` | `acceptance` (up to 20 strings), `depends_on` (task IDs in the project: they must exist, not be the task itself and not form a cycle) and `status` (`draft`, `ready` or `blocked`) |
+| `feature` | `acceptance` (up to 20 `{id, text}` items with unique IDs) |
+
+Blockers are the dependencies plus a stored `blocked` status, which is how Planning
+derives them. A done task and an accepted feature are refused, and `done` and the
+`accepted_*` keys are not settable, so only a human records acceptance. A stale `base`
+exits 1 with a message starting `stale`. The patch rewrites only the changed keys, and
+nothing is written.

@@ -12,6 +12,12 @@ All notable changes to État-major are listed here. The format follows
 - `milestone propose` turns a bounded `etat-major/milestone-proposal@1` file into a
   Git patch for one existing milestone (horizon, outcome, target date, checkpoints).
   It writes nothing and refuses a stale `base` with exit 1.
+- `record propose` does the same for one task or feature: a task's acceptance items,
+  dependencies (its blockers) and a stored status of draft, ready or blocked, and a
+  feature's acceptance items. It refuses a done task and an accepted feature, never sets
+  `done` or acceptance fields, and patches only the changed keys so other lines and
+  comments stay as written.
+- Task and feature details in the Planning export carry `revision`, sent back as `base`.
 - Planning export milestones carry `revision`, a digest clients send back as `base`.
 
 ## [0.5.1] - 2026-12-07

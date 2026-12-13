@@ -10,6 +10,7 @@ from etat_major.evidence import ProgressReport
 from etat_major.milestone_proposal import milestone_revision
 from etat_major.planning import Milestone
 from etat_major.planning_issues import planning_text
+from etat_major.record_proposal import record_revision
 from etat_major.records import Feature
 from etat_major.taskfile import Task
 from etat_major.workspace import Workspace
@@ -53,6 +54,7 @@ class TaskDetail:
     explicitly_blocked: bool
     blockers: tuple[Blocker, ...]
     acceptance: tuple[str, ...]
+    revision: str = ""
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,7 @@ class AcceptanceItem:
 class FeatureDetail:
     id: str
     acceptance: tuple[AcceptanceItem, ...]
+    revision: str = ""
 
 
 @dataclass(frozen=True)
@@ -115,7 +118,13 @@ def _task_detail(
         for id_ in dependencies
     )
     acceptance = _limit(task.acceptance, MAX_ITEMS, "acceptance_items", omitted)
-    return TaskDetail(key, task.status == "blocked", blockers, tuple(map(_prose, acceptance)))
+    return TaskDetail(
+        key,
+        task.status == "blocked",
+        blockers,
+        tuple(map(_prose, acceptance)),
+        record_revision(task),
+    )
 
 
 def build_roadmap(ws: Workspace, project: str, report: ProgressReport) -> Roadmap:
@@ -197,4 +206,5 @@ def _feature_detail(key: str, feature: Feature, omitted: Counter[str]) -> Featur
     return FeatureDetail(
         key,
         tuple(AcceptanceItem(planning_text(i.id, limit=128), _prose(i.text)) for i in items),
+        record_revision(feature),
     )
