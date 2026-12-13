@@ -1,0 +1,110 @@
+"""Propose a change to an existing milestone as a patch, never as a write."""
+
+import json
+
+import pytest
+
+from etat_major.cli import main
+from etat_major.milestone_proposal import milestone_revision
+from etat_major.planning import parse_milestone
+
+BASE = "28792dccb53a3d68"
+
+
+def _run(workspace, tmp_path, proposal, *, project="netlens"):
+    path = tmp_path / "proposal.json"
+    path.write_text(json.dumps(proposal))
+    return main(
+        ["milestone", "propose", str(path), "--project", project, "--workspace", str(workspace)]
+    )
+
+
+def _proposal(**changes):
+    return {
+        "schema": "etat-major/milestone-proposal@1",
+        "milestone": "m3",
+        "base": BASE,
+        "set": changes or {"horizon": "next"},
+    }
+
+
+def _snapshot(root):
+    return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def test_revision_matches_the_planning_export(workspace_dir):
+    record = parse_milestone(next((workspace_dir / "milestones/netlens").glob("m3-*.md")))
+    assert milestone_revision(record) == BASE
+
+
+def test_horizon_change_is_a_patch_and_writes_nothing(workspace_dir, tmp_path, capsys):
+    before = _snapshot(workspace_dir)
+    assert _run(workspace_dir, tmp_path, _proposal()) == 0
+    patch = capsys.readouterr().out
+    assert "+++ b/milestones/netlens/m3-latency.md" in patch
+    assert "-horizon: now" in patch and "+horizon: next" in patch
+    assert _snapshot(workspace_dir) == before
+
+
+def test_outcome_target_date_and_checkpoints_can_change(workspace_dir, tmp_path, capsys):
+    changes = {
+        "outcome": "Users see recent round-trip times",
+        "target_date": None,
+        "checkpoints": [{"id": "c1", "title": "Samples shown", "proof": "check"}],
+    }
+    assert _run(workspace_dir, tmp_path, _proposal(**changes)) == 0
+    patch = capsys.readouterr().out
+    assert "-target_date: 2027-03-01" in patch
+    assert "+- id: c1" in patch and "+  proof: check" in patch
+
+
+def test_a_changed_milestone_is_stale(workspace_dir, tmp_path, capsys):
+    file = workspace_dir / "milestones/netlens/m3-latency.md"
+    file.write_text(file.read_text().replace("horizon: now", "horizon: later"))
+    assert _run(workspace_dir, tmp_path, _proposal()) == 1
+    result = capsys.readouterr()
+    assert not result.out and "stale" in result.err
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda p: p["set"].update(horizon="soon"), "invalid value"),
+        (lambda p: p["set"].update(status="done"), "unsupported field"),
+        (lambda p: p["set"].update(outcome="Read /srv/private"), "sensitive content"),
+        (lambda p: p.update(schema="other@1"), "etat-major/milestone-proposal@1"),
+        (lambda p: p.update(base="short"), "16-character"),
+        (lambda p: p.update(milestone="m99"), "does not resolve"),
+        (lambda p: p.update(set={}), "at least one field"),
+        (lambda p: p["set"].update(horizon="now"), "does not change"),
+        (lambda p: p.update(extra=1), "expected schema, milestone, base and set"),
+    ],
+)
+def test_invalid_proposals_are_usage_errors(workspace_dir, tmp_path, capsys, mutate, message):
+    proposal = _proposal()
+    mutate(proposal)
+    assert _run(workspace_dir, tmp_path, proposal) == 2
+    result = capsys.readouterr()
+    assert not result.out and message in result.err
+
+
+def test_unsafe_project_is_rejected(workspace_dir, tmp_path, capsys):
+    assert _run(workspace_dir, tmp_path, _proposal(), project="../x") == 2
+    assert "safe project identifier" in capsys.readouterr().err
+
+
+def test_duplicate_json_keys_are_rejected(workspace_dir, tmp_path, capsys):
+    path = tmp_path / "p.json"
+    path.write_text('{"schema":"a","schema":"b"}')
+    code = main(
+        [
+            "milestone",
+            "propose",
+            str(path),
+            "--project",
+            "netlens",
+            "--workspace",
+            str(workspace_dir),
+        ]
+    )
+    assert code == 2

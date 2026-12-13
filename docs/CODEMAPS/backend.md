@@ -13,6 +13,7 @@ progress               cli._progress         evidence.load_progress -> derive_pr
 workspace validate     cli._workspace_validate  load_workspace(validate_all=True)
 research brief|import|roadmap-preview
                        cli._research          research_brief | research_import | roadmap_preview
+milestone propose      cli._milestone         milestone_proposal.milestone_patch (revision check, patch only)
 export planning|discover|understand --json
                        export_cli.run_export  versioned local exports without the web extra
 gradle deps|drift      gradle_cli.run_gradle gradle.load_dependencies; drift: floorplan.load_graph(architecture=True),

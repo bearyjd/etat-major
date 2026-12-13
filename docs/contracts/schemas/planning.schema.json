@@ -43,6 +43,7 @@
         "target_date": {"type": ["string", "null"], "format": "date"},
         "task_ids": {"$ref": "#/$defs/roadmapIds"},
         "feature_ids": {"$ref": "#/$defs/roadmapIds"},
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
         "checkpoints": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/roadmapCheckpoint"}}
       }
     },

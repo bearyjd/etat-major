@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 
 from etat_major.evidence import ProgressReport
+from etat_major.milestone_proposal import milestone_revision
 from etat_major.planning import Milestone
 from etat_major.planning_issues import planning_text
 from etat_major.records import Feature
@@ -37,6 +38,7 @@ class MilestoneRow:
     task_ids: tuple[str, ...]
     feature_ids: tuple[str, ...]
     checkpoints: tuple[CheckpointRow, ...] = ()
+    revision: str = ""
 
 
 @dataclass(frozen=True)
@@ -186,6 +188,7 @@ def _milestone_row(
             CheckpointRow(planning_text(c.id, limit=32), planning_text(c.title, limit=256), c.proof)
             for c in milestone.checkpoints
         ),
+        milestone_revision(milestone),
     )
 
 
