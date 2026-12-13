@@ -135,7 +135,7 @@ def milestone_patch(path: Path, workspace: Path, project: str) -> str:
         raise TaskFileError(path, f"set.{field}", "invalid value") from None
     if {k: updated.get(k) for k in _SETTABLE} == {k: meta.get(k) for k in _SETTABLE}:
         raise TaskFileError(path, "set", "the proposal does not change the milestone")
-    frontmatter = yaml.safe_dump(updated, sort_keys=False, allow_unicode=False)
+    frontmatter = yaml.safe_dump(updated, sort_keys=False, allow_unicode=False, width=2**20)
     after = f"---\n{frontmatter}---\n{body}"
     target = f"milestones/{project}/{name}"
     lines = unified_diff(

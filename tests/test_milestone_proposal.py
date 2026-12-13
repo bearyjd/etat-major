@@ -108,3 +108,17 @@ def test_duplicate_json_keys_are_rejected(workspace_dir, tmp_path, capsys):
         ]
     )
     assert code == 2
+
+
+def test_a_long_line_is_not_rewrapped(workspace_dir, tmp_path, capsys):
+    file = workspace_dir / "milestones/netlens/m3-latency.md"
+    long = "Users can see recent round-trip times for a host " * 4
+    file.write_text(
+        file.read_text().replace("Users can see recent round-trip times for a host", long.strip())
+    )
+    record = parse_milestone(file)
+    proposal = _proposal(horizon="next")
+    proposal["base"] = milestone_revision(record)
+    assert _run(workspace_dir, tmp_path, proposal) == 0
+    patch = capsys.readouterr().out
+    assert patch.count("outcome:") == 1 and "\n+  " not in patch
