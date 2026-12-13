@@ -122,3 +122,14 @@ def test_a_long_line_is_not_rewrapped(workspace_dir, tmp_path, capsys):
     assert _run(workspace_dir, tmp_path, proposal) == 0
     patch = capsys.readouterr().out
     assert patch.count("outcome:") == 1 and "\n+  " not in patch
+
+
+def test_a_new_target_date_stays_an_unquoted_yaml_date(workspace_dir, tmp_path, capsys):
+    assert _run(workspace_dir, tmp_path, _proposal(target_date="2027-04-02")) == 0
+    patch = capsys.readouterr().out
+    assert "+target_date: 2027-04-02" in patch and "'2027" not in patch
+
+
+def test_an_impossible_date_is_a_usage_error(workspace_dir, tmp_path, capsys):
+    assert _run(workspace_dir, tmp_path, _proposal(target_date="2027-02-31")) == 2
+    assert "set.target_date" in capsys.readouterr().err

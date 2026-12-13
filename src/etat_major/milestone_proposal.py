@@ -7,6 +7,7 @@ and the command refuses with a stale error when the record has changed since.
 import hashlib
 import json
 import re
+from datetime import date
 from difflib import unified_diff
 from pathlib import Path
 
@@ -125,6 +126,12 @@ def milestone_patch(path: Path, workspace: Path, project: str) -> str:
     for field, value in data["set"].items():
         if field == "target_date" and value is None:
             updated.pop("target_date", None)
+        elif field == "target_date":
+            # Keep it a YAML date, like the existing records, rather than a quoted string.
+            try:
+                updated[field] = date.fromisoformat(value)
+            except (TypeError, ValueError):
+                raise TaskFileError(path, "set.target_date", "invalid value") from None
         else:
             updated[field] = value
     try:
