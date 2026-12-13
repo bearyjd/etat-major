@@ -1,0 +1,6 @@
+{
+  "schema": "etat-major/milestone-proposal@1",
+  "milestone": "m3",
+  "base": "28792dccb53a3d68",
+  "set": {"horizon": "next"}
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "etat-major/record-proposal@1",
+  "kind": "task",
+  "record": "0042",
+  "base": "78a5ba3123962908",
+  "set": {"acceptance": ["Graph updates at least once per second", "Recent latency is readable on a phone"]}
+}

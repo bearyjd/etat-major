@@ -21,6 +21,8 @@ PYTHONPATH=src python scripts/real_data_smoke.py "$BASELINE" \
   --graph "$GRAPH" --trail "$WIRING" --prs "$PRS" --releases "$RELEASES" \
   --project "$PROJECT" --feature "$FEATURE_REF" --path "$OWNED_PATH" \
   --answer "$RESEARCH_ANSWER" --proposal docs/examples/netlens-roadmap-proposal.json \
+  --milestone-proposal docs/examples/netlens-milestone-proposal.json \
+  --record-proposal docs/examples/netlens-record-proposal.json \
   --as-of "$AS_OF" \
   --source "$PINNED_FLOORPLAN_SOURCE" --copy "$DISPOSABLE_COPY"
 ```
@@ -32,6 +34,8 @@ Baseline keys are the operation names printed by the script. Each contains a man
 | research brief | `data.written` |
 | research import | `data.status`, `data.provenance`, `data.findings.#` |
 | research roadmap-preview | `data.lines` |
+| milestone propose | `data.lines` |
+| record propose | `data.lines` |
 | serve | `data.planning`, `data.fleet` (HTTP statuses), fields below `data.project` from GET /project.json |
 | floorplan scan, build, refresh | `data.lines.0` for the recorded artifact, `data.lines.1` for refresh retention |
 

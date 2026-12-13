@@ -44,6 +44,7 @@ def test_planning_exports_milestone_membership_and_authored_acceptance(workspace
             "task_ids": ["netlens/0041", "netlens/0042"],
             "feature_ids": ["netlens/0031"],
             "checkpoints": [],
+            "revision": "28792dccb53a3d68",
         }
     ]
     tasks = {row["id"]: row for row in roadmap["task_details"]}

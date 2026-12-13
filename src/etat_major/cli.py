@@ -30,6 +30,8 @@ from etat_major.export_cli import export_parser, run_export
 from etat_major.floorplan import load_graph
 from etat_major.floorplan_runner import floorplan_parser, run_floorplan_cli
 from etat_major.gradle_cli import run_gradle
+from etat_major.milestone_proposal import StaleMilestone, milestone_patch
+from etat_major.record_proposal import record_patch
 from etat_major.refs import RefError, parse_ref
 from etat_major.render import render_trace
 from etat_major.repo_index import load_repo_index
@@ -99,6 +101,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     dlist.add_argument("--workspace", type=Path, required=True)
     _research_parser(sub.add_parser("research", help="prepare and import manual research"))
+    _milestone_parser(sub.add_parser("milestone", help="propose a change to an existing milestone"))
+    _record_parser(sub.add_parser("record", help="propose a change to an existing task or feature"))
     _gradle_parser(sub.add_parser("gradle", help="inspect recorded Gradle dependencies"))
     components_parser(sub.add_parser("components", help="inspect and seed component models"))
     floorplan_parser(sub.add_parser("floorplan", help="run a pinned deterministic Floorplan step"))
@@ -137,6 +141,26 @@ def _research_parser(parser: argparse.ArgumentParser) -> None:
     preview.add_argument("file", type=Path)
     preview.add_argument("--project", required=True)
     preview.add_argument("--workspace", type=Path, required=True)
+
+
+def _milestone_parser(parser: argparse.ArgumentParser) -> None:
+    actions = parser.add_subparsers(dest="action", required=True)
+    propose = actions.add_parser(
+        "propose", help="validate a milestone proposal and print a patch; nothing is written"
+    )
+    propose.add_argument("file", type=Path)
+    propose.add_argument("--project", required=True)
+    propose.add_argument("--workspace", type=Path, required=True)
+
+
+def _record_parser(parser: argparse.ArgumentParser) -> None:
+    actions = parser.add_subparsers(dest="action", required=True)
+    propose = actions.add_parser(
+        "propose", help="validate a task or feature proposal and print a patch; nothing is written"
+    )
+    propose.add_argument("file", type=Path)
+    propose.add_argument("--project", required=True)
+    propose.add_argument("--workspace", type=Path, required=True)
 
 
 def _gradle_parser(parser: argparse.ArgumentParser) -> None:
@@ -284,6 +308,30 @@ def _index(args: argparse.Namespace) -> int:
     return OK
 
 
+def _milestone(args: argparse.Namespace) -> int:
+    try:
+        sys.stdout.write(milestone_patch(args.file, args.workspace, args.project))
+    except StaleMilestone as exc:
+        _err(str(exc))
+        return PROBLEMS
+    except TaskFileError as exc:
+        _err(str(exc))
+        return USAGE
+    return OK
+
+
+def _record(args: argparse.Namespace) -> int:
+    try:
+        sys.stdout.write(record_patch(args.file, args.workspace, args.project))
+    except StaleMilestone as exc:
+        _err(str(exc))
+        return PROBLEMS
+    except TaskFileError as exc:
+        _err(str(exc))
+        return USAGE
+    return OK
+
+
 def _research(args: argparse.Namespace) -> int:
     try:
         if args.action == "brief":
@@ -350,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
         "decisions": _decisions_list,
         "index": _index,
         "research": _research,
+        "milestone": _milestone,
+        "record": _record,
         "progress": _progress,
         "workspace": _workspace_validate,
         "gradle": run_gradle,

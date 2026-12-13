@@ -7,8 +7,10 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 
 from etat_major.evidence import ProgressReport
+from etat_major.milestone_proposal import milestone_revision
 from etat_major.planning import Milestone
 from etat_major.planning_issues import planning_text
+from etat_major.record_proposal import record_revision
 from etat_major.records import Feature
 from etat_major.taskfile import Task
 from etat_major.workspace import Workspace
@@ -37,6 +39,7 @@ class MilestoneRow:
     task_ids: tuple[str, ...]
     feature_ids: tuple[str, ...]
     checkpoints: tuple[CheckpointRow, ...] = ()
+    revision: str = ""
 
 
 @dataclass(frozen=True)
@@ -51,6 +54,8 @@ class TaskDetail:
     explicitly_blocked: bool
     blockers: tuple[Blocker, ...]
     acceptance: tuple[str, ...]
+    revision: str = ""
+    depends_on: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,7 @@ class AcceptanceItem:
 class FeatureDetail:
     id: str
     acceptance: tuple[AcceptanceItem, ...]
+    revision: str = ""
 
 
 @dataclass(frozen=True)
@@ -113,7 +119,19 @@ def _task_detail(
         for id_ in dependencies
     )
     acceptance = _limit(task.acceptance, MAX_ITEMS, "acceptance_items", omitted)
-    return TaskDetail(key, task.status == "blocked", blockers, tuple(map(_prose, acceptance)))
+    return TaskDetail(
+        key,
+        task.status == "blocked",
+        blockers,
+        tuple(map(_prose, acceptance)),
+        record_revision(task),
+        _ids(
+            (f"{task.project}/{id_}" for id_ in task.depends_on),
+            MAX_ITEMS,
+            "references",
+            omitted,
+        ),
+    )
 
 
 def build_roadmap(ws: Workspace, project: str, report: ProgressReport) -> Roadmap:
@@ -186,6 +204,7 @@ def _milestone_row(
             CheckpointRow(planning_text(c.id, limit=32), planning_text(c.title, limit=256), c.proof)
             for c in milestone.checkpoints
         ),
+        milestone_revision(milestone),
     )
 
 
@@ -194,4 +213,5 @@ def _feature_detail(key: str, feature: Feature, omitted: Counter[str]) -> Featur
     return FeatureDetail(
         key,
         tuple(AcceptanceItem(planning_text(i.id, limit=128), _prose(i.text)) for i in items),
+        record_revision(feature),
     )

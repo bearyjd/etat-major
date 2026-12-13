@@ -43,6 +43,7 @@
         "target_date": {"type": ["string", "null"], "format": "date"},
         "task_ids": {"$ref": "#/$defs/roadmapIds"},
         "feature_ids": {"$ref": "#/$defs/roadmapIds"},
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
         "checkpoints": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/roadmapCheckpoint"}}
       }
     },
@@ -64,6 +65,8 @@
       "additionalProperties": false,
       "required": ["id", "explicitly_blocked", "blockers", "acceptance"],
       "properties": {
+        "depends_on": {"$ref": "#/$defs/roadmapIds"},
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
         "id": {"$ref": "#/$defs/roadmapId"},
         "explicitly_blocked": {"type": "boolean"},
         "blockers": {"type": "array", "maxItems": 20, "items": {"type": "object", "additionalProperties": false, "required": ["id", "status"], "properties": {"id": {"$ref": "#/$defs/roadmapId"}, "status": {"enum": ["open", "missing", "unavailable"]}}}},
@@ -75,6 +78,7 @@
       "additionalProperties": false,
       "required": ["id", "acceptance"],
       "properties": {
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
         "id": {"$ref": "#/$defs/roadmapId"},
         "acceptance": {"type": "array", "maxItems": 20, "items": {"type": "object", "additionalProperties": false, "required": ["id", "text", "state"], "properties": {"id": {"type": "string"}, "text": {"type": "string"}, "state": {"const": "unverified"}}}}
       }

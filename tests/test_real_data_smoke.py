@@ -83,9 +83,13 @@ def test_full_baseline_tracks_public_cli_leaves():
             assert parsed.action == name.split()[1]
         for spec in operations[name].split():
             field = spec.lstrip("$?")
-            dest = {"feature": "ref", "answer": "file", "proposal": "file"}.get(
-                field, field.replace("-", "_")
-            )
+            dest = {
+                "feature": "ref",
+                "answer": "file",
+                "proposal": "file",
+                "milestone-proposal": "file",
+                "record-proposal": "file",
+            }.get(field, field.replace("-", "_"))
             assert str(getattr(parsed, dest)) == field
 
 
