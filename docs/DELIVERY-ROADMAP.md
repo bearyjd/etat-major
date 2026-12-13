@@ -1,6 +1,6 @@
 # Delivery roadmap
 
-Updated 2026-12-07. The [visualization roadmap](VISUALIZATION-ROADMAP.md) describes the product phases. This page records the current delivery work and the evidence needed to close it. See the [handoff](NEXT.md) for implementation status and the [Paseo plugin roadmap](https://github.com/bearyjd/paseo-etat-major/blob/main/ROADMAP.md) for native client milestones.
+Updated 2026-12-13. The [visualization roadmap](VISUALIZATION-ROADMAP.md) describes the product phases. This page records the current delivery work and the evidence needed to close it. See the [handoff](NEXT.md) for implementation status and the [Paseo plugin roadmap](https://github.com/bearyjd/paseo-etat-major/blob/main/ROADMAP.md) for native client milestones.
 
 ## Released and checked
 
@@ -15,9 +15,14 @@ Updated 2026-12-07. The [visualization roadmap](VISUALIZATION-ROADMAP.md) descri
 | Horizon | Milestone | Exit evidence |
 | --- | --- | --- |
 | Now | Complete client verification for the restored NetLens Paseo installation. | Planning, Discover, Milestones and refresh are verified on the phone's authenticated client (2026-12-12). Still open: the brief on that client, and an existing linked session and return to the exact task, which needs a session labelled for a handoff. Use the [rollout and rollback instructions](PLANNING.md#open-planning-in-paseo). |
+| Now | Make the brainstorm-to-roadmap loop usable end to end (north star, see [ROADMAP-PRACTICES](ROADMAP-PRACTICES.md)). | Maintainer decides on an État-major release that includes checkpoints (after v0.5.1). Tag and deploy [plugin v0.9.6](https://github.com/bearyjd/paseo-etat-major/pull/63). Re-run the full NetLens real-data smoke run. Run one real loop: project brief, manual ChatGPT handoff, import, roadmap preview, human adoption. |
+| Now | Write the first real NetLens milestone with proof-typed checkpoints from the 0091 research. | The maintainer accepts it in Git. Every checkpoint names the proof that would close it, and none is shown as done without that proof. |
 | Next | Complete the research-to-roadmap pilot with maintainer review. | Have a maintainer verify citations and record their review, decide which proposed work to adopt, and review the selected patch in Git. Refresh Discover and Planning after the reviewed change reaches the configured workspace. |
 | Next | Complete Understand acceptance with a human-reviewed component and finish the two-reviewer trace pilot. | In the [local inspector](UNDERSTAND-MVP.md), drill from a component to a file, symbol, callers and callees, checking provenance, coverage and reflow. In Paseo, verify the component and recorded Understand evidence from the task trace. Collect the [pilot timing and evidence results](https://github.com/bearyjd/paseo-etat-major/blob/main/docs/TRACE-PILOT.md). |
+| Next | Bring approaches, clarifying questions and the UX checklist into the feature brief, and show checkpoint progress as recorded proofs. | Tests first. The brief and exports match their contracts, and progress is never a percentage or an agent's estimate. |
+| Next | List acceptance items that no checkpoint covers (read-only, no stored status). | Build only after real milestones with checkpoints exist. A reviewer finds a real gap with it. |
 | Later | Improve navigation, missing-evidence messages and large-repository handling based on the pilots. | Reproduce a real reviewer problem or recording limit, make a bounded change, and repeat the same check. Decide whether the provisional [Understand export](contracts/understand-export.md) shape meets the real consumer's needs. |
+| Later | A guided brainstorm page in the web view. | It walks approaches, questions and rationale, then produces a Git patch for the maintainer to apply. It makes no model calls and the handoff stays manual. |
 | Later | Consider a separately approved Fleet action and wider deployment. | Verify that Meute authenticates and authorizes an explicit action on an approved test item and owns its state. Verify credential isolation and account eligibility before adding a second user. |
 
 The core remains useful without Paseo or Meute. Research search and source review use the manual handoff. Git review governs adoption. The optional Fleet action and wider rollout have separate scope and acceptance gates.

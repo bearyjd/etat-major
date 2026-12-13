@@ -1,6 +1,6 @@
 # Handoff for current work
 
-Updated 2026-12-07. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
+Updated 2026-12-13. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
 
 ## State
 
@@ -25,6 +25,7 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 ## Proposals
 
 - [Research expansion](RESEARCH-EXPANSION.md): a proposal, not a decision, for feature-comparison, market and UX briefs and milestone checkpoints, all through the manual handoff.
+- The north-star work (brainstorming and building roadmaps and milestones) is scheduled in the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later). Next actions: release decision, plugin v0.9.6 tag and deploy, the first real NetLens milestone.
 - [Roadmap practices](ROADMAP-PRACTICES.md): a proposal, not a decision, that records the north star (brainstorming and building roadmaps and milestones) and the verified practices from popular planning skills.
 
 ## Understand and indexing
