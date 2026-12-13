@@ -26,7 +26,7 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 ## Proposals
 
 - [Research expansion](RESEARCH-EXPANSION.md): a proposal, not a decision, for feature-comparison, market and UX briefs and milestone checkpoints, all through the manual handoff.
-- The north-star work (brainstorming and building roadmaps and milestones) is scheduled in the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later). Next actions: deploy plugin v0.10.0 with exporter v0.6.0 and check it on the phone, accept the m4 tasks drafted in [netlens-android#268](https://github.com/bearyjd/netlens-android/pull/268), and run the full real-data smoke (11 of 21 operations passed on 2026-12-13; the rest need full Floorplan and Trail recordings).
+- The north-star work (brainstorming and building roadmaps and milestones) is scheduled in the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later). Next actions: deploy plugin v0.10.0 with exporter v0.6.0 and check it on the phone, work the five m4 tasks accepted as drafts in [netlens-android#268](https://github.com/bearyjd/netlens-android/pull/268), and run the full real-data smoke (11 of 21 operations passed on 2026-12-13; the rest need full Floorplan and Trail recordings).
 - [Roadmap practices](ROADMAP-PRACTICES.md): a proposal, not a decision, that records the north star (brainstorming and building roadmaps and milestones) and the verified practices from popular planning skills.
 
 ## Understand and indexing
