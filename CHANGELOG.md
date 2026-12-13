@@ -5,7 +5,7 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy). Dates are GitHub publication dates in UTC.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-13
 
 ### Added
 
@@ -19,6 +19,7 @@ All notable changes to État-major are listed here. The format follows
   comments stay as written.
 - Task details in the Planning export carry `revision` and `depends_on`, and feature details carry `revision`; `revision` is sent back as `base`.
 - Planning export milestones carry `revision`, a digest clients send back as `base`.
+  Clients that gate on exporter versions must accept 0.6.x.
 
 ## [0.5.1] - 2026-12-07
 
