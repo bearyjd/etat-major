@@ -55,6 +55,7 @@ class TaskDetail:
     blockers: tuple[Blocker, ...]
     acceptance: tuple[str, ...]
     revision: str = ""
+    depends_on: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -124,6 +125,12 @@ def _task_detail(
         blockers,
         tuple(map(_prose, acceptance)),
         record_revision(task),
+        _ids(
+            (f"{task.project}/{id_}" for id_ in task.depends_on),
+            MAX_ITEMS,
+            "references",
+            omitted,
+        ),
     )
 
 

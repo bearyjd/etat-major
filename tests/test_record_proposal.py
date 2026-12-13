@@ -181,6 +181,8 @@ def test_the_export_revisions_match_the_command(workspace_dir, capsys):
     tasks = {row["id"]: row["revision"] for row in roadmap["task_details"]}
     features = {row["id"]: row["revision"] for row in roadmap["feature_details"]}
     assert tasks["netlens/0042"] == _task_rev(workspace_dir)
+    details = {row["id"]: row for row in roadmap["task_details"]}
+    assert details["netlens/0042"]["depends_on"] == ["netlens/0041"]
     assert features["netlens/0031"] == _feature_rev(workspace_dir)
 
 

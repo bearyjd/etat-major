@@ -17,7 +17,7 @@ All notable changes to État-major are listed here. The format follows
   feature's acceptance items. It refuses a done task and an accepted feature, never sets
   `done` or acceptance fields, and patches only the changed keys so other lines and
   comments stay as written.
-- Task and feature details in the Planning export carry `revision`, sent back as `base`.
+- Task details in the Planning export carry `revision` and `depends_on`, and feature details carry `revision`; `revision` is sent back as `base`.
 - Planning export milestones carry `revision`, a digest clients send back as `base`.
 
 ## [0.5.1] - 2026-12-07

@@ -65,6 +65,7 @@
       "additionalProperties": false,
       "required": ["id", "explicitly_blocked", "blockers", "acceptance"],
       "properties": {
+        "depends_on": {"$ref": "#/$defs/roadmapIds"},
         "revision": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
         "id": {"$ref": "#/$defs/roadmapId"},
         "explicitly_blocked": {"type": "boolean"},
