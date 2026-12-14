@@ -230,3 +230,33 @@ def test_project_brief_excludes_other_project_decision_backlinks(
     with client_for(planning_workspace) as client:
         html = client.get("/discover").text
     assert "Other project question" not in _shown_brief(html, "Project competitor research brief")
+
+
+def test_the_demo_feature_brief_fits_the_cap(workspace_dir):
+    (row,), _ = build_briefs(_features(workspace_dir), "netlens")
+    assert row.refused is None and len(row.text) < MAX_BRIEF_CHARS
+
+
+def test_a_source_the_added_sections_push_over_the_cap_is_refused_for_size(workspace_dir):
+    # About 3,500 characters of plain words: no secret-like value, and small enough
+    # that the brief fits the cap only without the planning sections.
+    _set_outcome(workspace_dir, ("word " * 700).strip())
+    (row,), _ = build_briefs(_features(workspace_dir), "netlens")
+    assert row.text is None and row.refused == "size"
+
+
+def test_a_source_just_under_the_cap_is_briefed(workspace_dir):
+    _set_outcome(workspace_dir, ("word " * 500).strip())
+    (row,), _ = build_briefs(_features(workspace_dir), "netlens")
+    assert row.refused is None and 7000 < len(row.text) <= MAX_BRIEF_CHARS
+
+
+def test_a_page_of_full_size_briefs_is_rendered_not_dropped(workspace_dir):
+    (feature,) = _features(workspace_dir)
+    big = feature.model_copy(update={"outcome": ("word " * 500).strip()})
+    (best,), _ = build_briefs((big,), "netlens")
+    assert best.text is not None
+    rows = tuple(replace(best, feature=f"netlens/{n:04d}") for n in range(MAX_BRIEFS))
+    html = render(DiscoverView((), (), briefs=rows, omitted_briefs=0))
+    assert "Briefs left out" not in html
+    assert html.count("<textarea") == MAX_BRIEFS

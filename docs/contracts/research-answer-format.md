@@ -4,6 +4,10 @@
 a Markdown prompt for human review. It includes the Feature's project, title,
 problem, desired outcome, and optional `research_questions` list. If the list is
 empty, the prompt asks about the problem and outcome or falls back to the title.
+It then asks for two or three approaches with trade-offs, at most five clarifying
+questions (their own section, not findings, never imported) and the UI, UX and
+workflow checklist for the feature's screens or flows (Kind: ux). The checklist is the
+same text the project brief uses. The feature brief carries no roadmap JSON.
 
 For competitor research across a project, run
 `etat-major research brief project:PROJECT --workspace D --out FILE` or copy

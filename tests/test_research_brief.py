@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from etat_major.research_brief import write_brief
+import etat_major
+from etat_major.brief_sections import UX_CHECKLIST
+from etat_major.research_brief import _TEMPLATE, project_brief_text, write_brief
 from etat_major.taskfile import TaskFileError
 
 REF = "feature:netlens/0031"
@@ -169,3 +171,37 @@ def test_brief_rejects_unicode_disguised_sensitive_values(workspace_dir, tmp_pat
         write_brief(REF, workspace_dir, out)
     assert masked not in str(error.value)
     assert not out.exists()
+
+
+def _feature_brief(workspace_dir, tmp_path):
+    out = tmp_path / "brief.md"
+    write_brief(REF, workspace_dir, out)
+    return out.read_text()
+
+
+def test_feature_brief_has_the_planning_sections_in_order(workspace_dir, tmp_path):
+    brief = _feature_brief(workspace_dir, tmp_path)
+    headings = ["## Questions", "## Approaches", "## Clarifying questions"]
+    headings += ["## UI, UX and workflow checklist", "## Sources", "## Answer format"]
+    positions = [brief.index(f"{h}\n") for h in headings]
+    assert positions == sorted(positions)
+    assert brief.endswith(_TEMPLATE.split("## Answer format", 1)[1])
+    assert "Kind: ux" in brief.split("## UI, UX and workflow checklist", 1)[1]
+    assert "milestones" not in brief.split("## Approaches", 1)[1]
+    lead = brief.split("## Approaches", 1)[1].split("Offer two", 1)[0]
+    assert "only the\nfindings are pasted into the importer" in lead
+    assert "own sections" in lead
+
+
+def test_checklist_is_single_sourced_in_both_briefs(workspace_dir, tmp_path):
+    feature = _feature_brief(workspace_dir, tmp_path)
+    project = project_brief_text(workspace_dir, "netlens")
+    assert UX_CHECKLIST in feature and UX_CHECKLIST in project
+    line = "Touch targets are at least 48dp"
+    sources = Path(etat_major.__file__).parent.glob("*.py")
+    assert sum(p.read_text().count(line) for p in sources) == 1
+
+
+def test_project_brief_is_unchanged_for_the_demo_workspace(workspace_dir):
+    golden = Path(__file__).parent / "fixtures" / "project_brief_demo.md"
+    assert project_brief_text(workspace_dir, "netlens") == golden.read_text()
