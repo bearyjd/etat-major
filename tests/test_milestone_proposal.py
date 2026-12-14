@@ -133,3 +133,16 @@ def test_a_new_target_date_stays_an_unquoted_yaml_date(workspace_dir, tmp_path, 
 def test_an_impossible_date_is_a_usage_error(workspace_dir, tmp_path, capsys):
     assert _run(workspace_dir, tmp_path, _proposal(target_date="2027-02-31")) == 2
     assert "set.target_date" in capsys.readouterr().err
+
+
+def test_a_hostile_milestone_file_name_is_refused_before_a_patch_header(tmp_path, capsys):
+    from etat_major.milestone_proposal import _find
+
+    root = tmp_path / "ws"
+    folder = root / "milestones" / "netlens"
+    folder.mkdir(parents=True)
+    (folder / "m1-a b.md").write_text("---\nid: m1\ntitle: T\nhorizon: now\noutcome: O\n---\n")
+    from etat_major.taskfile import TaskFileError
+
+    with pytest.raises(TaskFileError, match="file name"):
+        _find(root, "netlens", "m1", tmp_path / "p.json")
