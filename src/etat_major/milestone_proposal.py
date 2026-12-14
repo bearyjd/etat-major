@@ -94,6 +94,8 @@ def _find(
             if len(matches) != 1:
                 raise TaskFileError(source, "milestone", "milestone does not resolve to one file")
             name = matches[0]
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+                raise TaskFileError(source, "milestone", "file name has unsupported characters")
             milestone = parse_milestone(Path(project) / name, dir_fd=fd)
             text = read_text(Path(name), 1, dir_fd=fd)
     except TaskFileError:
