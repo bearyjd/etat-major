@@ -335,15 +335,29 @@ def _read_markdown(path: Path, dir_fd: int | None) -> str:
         return read_text(path, 1, dir_fd=fd)
 
 
-def validate_markdown_model[T: BaseModel](
-    text: str,
+def load_frontmatter_model[T: BaseModel](
     path: Path,
     model: type[T],
     *,
     filename_prefix: bool = False,
     include_body: bool = False,
+    dir_fd: int | None = None,
+    text: str | None = None,
 ) -> T:
-    """Validate already-read record text, so a caller can parse and diff the same bytes."""
+    """Validate a bounded Markdown record, read from the file unless `text` already holds it."""
+    if include_body and "drafts" in path.parts:
+        raise TaskFileError(
+            path,
+            "file",
+            "files in a 'drafts' folder are native Backlog.md drafts, "
+            "not task files; set status: draft on a normal task instead",
+        )
+    try:
+        text = _read_markdown(path, dir_fd) if text is None else text
+    except (OSError, ValueError) as exc:
+        detail = exc.strerror if isinstance(exc, OSError) else str(exc)
+        message = f"cannot read file: {_brief(detail or 'I/O error')}"
+        raise TaskFileError(path, None, message) from None
     meta, body = split_frontmatter(text, path)
     if include_body:
         meta = {**meta, "body": body, "warnings": scan_markup(body)}
@@ -360,34 +374,6 @@ def validate_markdown_model[T: BaseModel](
                 f"id {bounded_repr(ident)} does not match filename prefix {bounded_repr(prefix)}",
             )
     return record
-
-
-def load_frontmatter_model[T: BaseModel](
-    path: Path,
-    model: type[T],
-    *,
-    filename_prefix: bool = False,
-    include_body: bool = False,
-    dir_fd: int | None = None,
-) -> T:
-    """Read and validate a bounded Markdown record with optional filename and body checks."""
-    if include_body and "drafts" in path.parts:
-        raise TaskFileError(
-            path,
-            "file",
-            "files in a 'drafts' folder are native Backlog.md drafts, "
-            "not task files; set status: draft on a normal task instead",
-        )
-    try:
-        text = _read_markdown(path, dir_fd)
-    except (OSError, ValueError) as exc:
-        detail = exc.strerror if isinstance(exc, OSError) else str(exc)
-        raise TaskFileError(
-            path, None, f"cannot read file: {_brief(detail or 'I/O error')}"
-        ) from None
-    return validate_markdown_model(
-        text, path, model, filename_prefix=filename_prefix, include_body=include_body
-    )
 
 
 def _require_stem(path: Path, value: str, label: str) -> None:

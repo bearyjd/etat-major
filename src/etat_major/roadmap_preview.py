@@ -6,9 +6,7 @@ from collections import Counter
 from difflib import unified_diff
 from pathlib import Path
 from typing import Literal
-from unicodedata import category, normalize
 
-import yaml
 from pydantic import ValidationError
 
 from etat_major.localfiles import directory_names, open_directory, read_text_kib
@@ -17,8 +15,9 @@ from etat_major.records import Feature
 from etat_major.refs import PROJECT_ID, Ref
 from etat_major.research_brief import _contains_sensitive
 from etat_major.taskfile import TaskFileError
-from etat_major.text_safety import is_invisible, safe
+from etat_major.text_safety import safe
 from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, load_workspace
+from etat_major.yaml_text import dump_readable
 
 _SECTIONS = ("milestones", "features")
 _MILESTONE_FIELDS = frozenset(("id", "title", "horizon", "outcome", "target_date", "checkpoints"))
@@ -29,17 +28,8 @@ _MAX_RECORDS = 20
 Section = Literal["milestones", "features"]
 
 
-def _plain_spaces(value: object) -> object:
-    """Turn NBSP, narrow NBSP and other Zs separators into plain spaces (French typography)."""
-    if isinstance(value, str):
-        return "".join(" " if category(c) == "Zs" else c for c in value)
-    if isinstance(value, list):
-        return [_plain_spaces(item) for item in value]
-    return value
-
-
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result = {key: _plain_spaces(value) for key, value in pairs}
+    result = dict(pairs)
     if len(result) != len(pairs):
         raise ValueError("duplicate JSON key")
     return result
@@ -74,10 +64,6 @@ def _validate_values(path: Path, field: str, value: object, depth: int = 0) -> N
     if isinstance(value, str):
         if len(value) > 1000 or not value.strip() or safe(value) != value:
             raise TaskFileError(path, field, "expected single-line text up to 1000 characters")
-        if any(is_invisible(char) for char in value):
-            raise TaskFileError(path, field, "contains an invisible character; remove it")
-        if normalize("NFC", value) != value:
-            raise TaskFileError(path, field, "text is not in NFC form; recompose accents")
         prose = not field.endswith((".research", ".milestones"))
         if _contains_sensitive(value, prose=prose):
             raise TaskFileError(path, field, "redaction check found sensitive content")
@@ -222,7 +208,7 @@ def _patch(section: Section, project: str, record: Feature | Milestone) -> str:
             research=[str(ref) for ref in record.research],
             milestones=[str(ref) for ref in record.milestones],
         )
-    frontmatter = yaml.safe_dump(fields, sort_keys=False, allow_unicode=True)
+    frontmatter = dump_readable(fields)
     target = f"{section}/{project}/{record.id}-roadmap.md"
     lines = unified_diff(
         [], f"---\n{frontmatter}---\n".splitlines(keepends=True), "/dev/null", f"b/{target}"

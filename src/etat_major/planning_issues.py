@@ -36,6 +36,11 @@ def planning_text(
     return safe_field(public, multiline=multiline, limit=limit)
 
 
+def export_prose(value: str) -> str:
+    """Return free text as the roadmap export shows it: redacted, escaped, cut at 256."""
+    return planning_text(value, limit=256, multiline=True, match_escaped=True)
+
+
 def planning_path(value: str) -> str:
     try:
         component_file_path(normalize("NFKC", value).translate(_PATH_PUNCTUATION))

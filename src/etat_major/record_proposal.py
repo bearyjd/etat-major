@@ -19,16 +19,17 @@ from pydantic import BaseModel, ValidationError
 from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.localfiles import directory_names, open_directory, read_text, read_text_kib
 from etat_major.milestone_proposal import StaleMilestone
-from etat_major.records import Feature
+from etat_major.planning_issues import export_prose, planning_text
+from etat_major.records import Acceptance, Feature
 from etat_major.refs import PROJECT_ID
 from etat_major.research_brief import _contains_sensitive
 from etat_major.roadmap_preview import _unique_object, _validate_values
 from etat_major.taskfile import (
     Task,
     TaskFileError,
+    load_frontmatter_model,
     parse_task,
     split_frontmatter,
-    validate_markdown_model,
 )
 from etat_major.workspace import _DIRECTORY_LIMIT
 
@@ -42,6 +43,7 @@ _RECORD_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}")
 _BASE = re.compile(r"[0-9a-f]{16}")
 _STATUSES = ("draft", "ready", "blocked")
 _MAX_ITEMS = 20
+_MAX_ID_LENGTH = 128
 Kind = Literal["task", "feature"]
 
 
@@ -54,6 +56,11 @@ def record_revision(record: BaseModel) -> str:
     content = record.model_dump(mode="json", exclude={"warnings"})
     text = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def exported_acceptance(entry: Acceptance) -> tuple[str, str]:
+    """Return a feature acceptance entry's id and text as the roadmap export shows them."""
+    return planning_text(entry.id, limit=128), export_prose(entry.text)
 
 
 def _read(path: Path) -> dict:
@@ -117,12 +124,12 @@ def _find(workspace: Path, kind: Kind, project: str, record_id: str, source: Pat
             if not _SAFE_NAME.fullmatch(name):
                 raise TaskFileError(source, "record", "file name has unsupported characters")
             text = read_text(Path(name), 1, dir_fd=fd)
-            record = validate_markdown_model(
-                text,
+            record = load_frontmatter_model(
                 Path(project) / name,
                 Task if kind == "task" else Feature,
                 filename_prefix=True,
                 include_body=kind == "task",
+                text=text,
             )
             others = _dependency_graph(fd, names, name) if kind == "task" else {}
     except TaskFileError:
@@ -166,24 +173,55 @@ def _check_dependencies(path: Path, own: str, wanted: list, graph: dict) -> None
         stack.extend(proposed.get(node, ()))
 
 
+def _shown_as_stored(entry: str | Acceptance) -> bool:
+    if isinstance(entry, str):
+        return export_prose(entry) == entry
+    return exported_acceptance(entry) == (entry.id, entry.text)
+
+
+def _export_gap(current: BaseModel, field: str) -> str | None:
+    """Say what the roadmap export leaves out of the record's list, if anything.
+
+    The export lists each dependency once as `project/id`, drops such an ID over 128
+    characters and stops after 20 entries. It cuts, redacts and escapes acceptance text.
+    """
+    entries = getattr(current, field)
+    if field == "depends_on":
+        entries = {f"{current.project}/{entry}" for entry in entries}
+        if any(len(entry) > _MAX_ID_LENGTH for entry in entries):
+            return "the export leaves out an existing ID that is too long"
+    if len(entries) > _MAX_ITEMS:
+        return f"the record has more than {_MAX_ITEMS} entries, which the export cuts off"
+    if field == "acceptance" and not all(map(_shown_as_stored, entries)):
+        return (
+            "the export does not show an existing entry as stored (it is cut, redacted or escaped)"
+        )
+    return None
+
+
+def _repeats(entries: object) -> bool:
+    """Whether a proposed list names the same string, or the same entry id, twice."""
+    if not isinstance(entries, list):
+        return False
+    keys = [entry.get("id") if isinstance(entry, dict) else entry for entry in entries]
+    keys = [key for key in keys if isinstance(key, str)]
+    return len(set(keys)) != len(keys)
+
+
 def _check_lists(path: Path, current: BaseModel, changes: dict) -> None:
-    """Refuse proposals the export cannot represent faithfully or that repeat an entry."""
+    """Refuse a list the export did not show in full, and a list that repeats an entry.
+
+    A proposal replaces the whole list and is built from the export, so replacing a list
+    the export shows only in part would drop or shorten entries nobody chose to change.
+    """
     for field in ("acceptance", "depends_on"):
-        if field in changes and len(getattr(current, field, ())) > _MAX_ITEMS:
-            raise TaskFileError(
-                path,
-                f"set.{field}",
-                f"the record has more than {_MAX_ITEMS} entries, which the export cuts off; "
-                "edit the file in Git instead",
-            )
-    wanted = changes.get("acceptance")
-    if isinstance(wanted, list):
-        keys = [i.get("id") if isinstance(i, dict) else i for i in wanted]
-        if any(isinstance(k, (str, int)) and keys.count(k) > 1 for k in keys):
-            raise TaskFileError(path, "set.acceptance", "duplicate acceptance entry")
-    deps = changes.get("depends_on")
-    if isinstance(deps, list) and any(isinstance(d, str) and deps.count(d) > 1 for d in deps):
-        raise TaskFileError(path, "set.depends_on", "duplicate task id")
+        if field not in changes:
+            continue
+        gap = _export_gap(current, field)
+        if gap:
+            raise TaskFileError(path, f"set.{field}", f"{gap}; edit the file in Git instead")
+        if _repeats(changes[field]):
+            raise TaskFileError(path, f"set.{field}", "duplicate entry")
 
 
 def record_patch(path: Path, workspace: Path, project: str) -> str:

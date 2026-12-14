@@ -7,10 +7,10 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 
 from etat_major.evidence import ProgressReport
-from etat_major.milestone_proposal import milestone_revision
+from etat_major.milestone_proposal import exported_checkpoint, milestone_revision
 from etat_major.planning import Milestone
-from etat_major.planning_issues import planning_text
-from etat_major.record_proposal import record_revision
+from etat_major.planning_issues import export_prose, planning_text
+from etat_major.record_proposal import exported_acceptance, record_revision
 from etat_major.records import Feature
 from etat_major.taskfile import Task
 from etat_major.workspace import Workspace
@@ -95,10 +95,6 @@ def _ids(ids: Iterable[str], cap: int, kind: str, omitted: Counter[str]) -> tupl
     return _limit(bounded, cap, kind, omitted)
 
 
-def _prose(value: str) -> str:
-    return planning_text(value, limit=256, multiline=True, match_escaped=True)
-
-
 def _task_detail(
     key: str, task: Task, states: dict[str, str], ids: set[str], omitted: Counter[str]
 ) -> TaskDetail:
@@ -123,7 +119,7 @@ def _task_detail(
         key,
         task.status == "blocked",
         blockers,
-        tuple(map(_prose, acceptance)),
+        tuple(map(export_prose, acceptance)),
         record_revision(task),
         _ids(
             (f"{task.project}/{id_}" for id_ in task.depends_on),
@@ -196,14 +192,11 @@ def _milestone_row(
         key,
         planning_text(milestone.title, limit=256),
         milestone.horizon,
-        _prose(milestone.outcome),
+        export_prose(milestone.outcome),
         milestone.target_date.isoformat() if milestone.target_date else None,
         _ids(tasks.get(milestone.id, ()), MAX_ITEMS, "references", omitted),
         _ids(features.get(milestone.id, ()), MAX_ITEMS, "references", omitted),
-        tuple(
-            CheckpointRow(planning_text(c.id, limit=32), planning_text(c.title, limit=256), c.proof)
-            for c in milestone.checkpoints
-        ),
+        tuple(CheckpointRow(*exported_checkpoint(c), c.proof) for c in milestone.checkpoints),
         milestone_revision(milestone),
     )
 
@@ -212,6 +205,6 @@ def _feature_detail(key: str, feature: Feature, omitted: Counter[str]) -> Featur
     items = _limit(feature.acceptance, MAX_ITEMS, "acceptance_items", omitted)
     return FeatureDetail(
         key,
-        tuple(AcceptanceItem(planning_text(i.id, limit=128), _prose(i.text)) for i in items),
+        tuple(AcceptanceItem(*exported_acceptance(item)) for item in items),
         record_revision(feature),
     )

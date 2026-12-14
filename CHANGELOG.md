@@ -9,8 +9,20 @@ All notable changes to État-major are listed here. The format follows
 
 ### Fixed
 
-- `record propose` and `milestone propose` read the record once, so the revision check and the patch rest on the same text. They refuse repeated `depends_on` IDs, repeated acceptance entries and replacement of an acceptance or `depends_on` list that the export truncates (over 20 entries), and they write accented text as readable Unicode instead of `\xE0` escapes. `research roadmap-preview` does the same.
-- Proposals and roadmap drafts refuse invisible lookalike characters (combining grapheme joiner, Hangul and braille fillers, variation selectors) and text that is not in NFC form, each with its own message, which the readable-Unicode patch would otherwise show as ordinary text. No-break, narrow no-break and other space separators are accepted and written as plain spaces, so French text with a space before `:` or `?` still round-trips.
+- `record propose` and `milestone propose` read the record once, so the revision check
+  and the patch rest on the same text.
+- `record propose` refuses a repeated `depends_on` ID and a repeated acceptance entry
+  (exit 2). Existing records that repeat an entry stay valid.
+- `record propose` refuses to replace an `acceptance` or `depends_on` list that the export
+  does not show in full: more than 20 entries, a dependency ID the export leaves out, or
+  an acceptance entry the export cuts, redacts or escapes. `milestone propose` does the
+  same for `checkpoints`. Such a proposal used to drop or shorten entries nobody chose to
+  change. Edit these lists in Git.
+- `record propose`, `milestone propose` and `research roadmap-preview` write accented text
+  as readable Unicode instead of `\xE9` escapes. Characters that may not show as
+  themselves (no-break spaces, combining marks, variation selectors, blank fillers,
+  right-to-left letters) keep their escapes, and the stored values are unchanged. No text
+  that was accepted before is refused.
 
 ## [0.6.1] - 2026-12-14
 

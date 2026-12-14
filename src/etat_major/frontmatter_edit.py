@@ -9,19 +9,15 @@ import re
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from etat_major.taskfile import TaskFileError, split_frontmatter
+from etat_major.yaml_text import dump_readable
 
 _OPEN = re.compile(r"\A---[ \t]*\n")
 _CLOSE = re.compile(r"^---[ \t]*(?:\n|\Z)", re.MULTILINE)
 
 
 def _block(key: str, value: Any) -> list[str]:
-    dumped = yaml.safe_dump(
-        {key: value}, sort_keys=False, allow_unicode=True, width=2**20, default_flow_style=False
-    )
-    return dumped.splitlines(keepends=True)
+    return dump_readable({key: value}, width=2**20).splitlines(keepends=True)
 
 
 def _continues(lines: list[str], index: int) -> bool:

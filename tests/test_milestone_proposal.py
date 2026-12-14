@@ -149,12 +149,16 @@ def test_a_hostile_milestone_file_name_is_refused_before_a_patch_header(tmp_path
         _find(root, "netlens", "m1", tmp_path / "p.json")
 
 
+def _milestone_file(workspace):
+    return next((workspace / "milestones/netlens").glob("m3-*.md"))
+
+
 def test_the_record_is_read_once_and_the_patch_rests_on_that_text(
     workspace_dir, tmp_path, capsys, monkeypatch
 ):
     from etat_major import milestone_proposal, taskfile
 
-    file = next((workspace_dir / "milestones/netlens").glob("m3-*.md"))
+    file = _milestone_file(workspace_dir)
     original = file.read_text()
     real = taskfile.read_text
     reads = []
@@ -163,6 +167,7 @@ def test_the_record_is_read_once_and_the_patch_rests_on_that_text(
         text = real(path, *args, **kwargs)
         if Path(path).name == file.name:
             reads.append(1)
+            # Another writer changes the record right after it is read.
             file.write_text(text.replace("horizon: now", "horizon: later"))
         return text
 
@@ -172,15 +177,61 @@ def test_the_record_is_read_once_and_the_patch_rests_on_that_text(
     patch = capsys.readouterr().out
     assert len(reads) == 1
     assert "-horizon: now" in patch
-    assert all(
-        ln[1:] + "\n" in original
-        for ln in patch.splitlines()
-        if ln.startswith("-") and not ln.startswith("---")
-    )
+    removed = [
+        line[1:] for line in patch.splitlines() if line.startswith("-") and line[:3] != "---"
+    ]
+    assert removed and all(line + "\n" in original for line in removed)
 
 
-def test_accented_outcome_stays_readable(workspace_dir, tmp_path, capsys):
-    outcome = "Latence visible à l'état — prêt"
-    assert _run(workspace_dir, tmp_path, _proposal(outcome=outcome)) == 0
+def test_accents_are_readable_and_unclear_characters_stay_escaped(workspace_dir, tmp_path, capsys):
+    changes = {
+        "outcome": "Latence visible à l'état — prêt",
+        "checkpoints": [{"id": "c1", "title": "Prête\u00a0?", "proof": "check"}],
+    }
+    assert _run(workspace_dir, tmp_path, _proposal(**changes)) == 0
     patch = capsys.readouterr().out
-    assert outcome in patch and "\\x" not in patch and "\\u" not in patch
+    assert "+outcome: Latence visible à l'état — prêt\n" in patch
+    assert '+  title: "Prête\\_?"\n' in patch
+
+
+@pytest.mark.parametrize(
+    ("whole", "partly"),
+    [
+        ("x" * 256, "x" * 257),
+        ("The health route returns 200", "GET /health returns 200"),
+    ],
+    ids=["length", "redacted"],
+)
+def test_checkpoints_are_replaced_only_when_the_export_shows_them_as_stored(
+    workspace_dir, tmp_path, capsys, whole, partly
+):
+    def stored_and_exported():
+        capsys.readouterr()
+        args = ["export", "planning", "--json", "--project", "netlens"]
+        assert main([*args, "--workspace", str(workspace_dir)]) == 0
+        (row,) = json.loads(capsys.readouterr().out)["roadmap"]["milestones"]
+        stored = parse_milestone(file).checkpoints
+        return [item.title for item in stored], [item["title"] for item in row["checkpoints"]]
+
+    def propose(**changes):
+        base = milestone_revision(parse_milestone(file))
+        return _run(workspace_dir, tmp_path, {**_proposal(**changes), "base": base})
+
+    file = _milestone_file(workspace_dir)
+    new = [{"id": "c2", "title": "Samples shown", "proof": "check"}]
+    block = "checkpoints:\n  - id: c1\n    title: {}\n    proof: check\n---\n"
+    file.write_text(file.read_text().removesuffix("---\n") + block.format(whole))
+    stored, exported = stored_and_exported()
+    assert exported == stored
+    assert propose(checkpoints=new) == 0
+    assert capsys.readouterr().out
+
+    file.write_text(file.read_text().replace(whole, partly))
+    stored, exported = stored_and_exported()
+    assert exported != stored
+    assert propose(checkpoints=new) == 2
+    result = capsys.readouterr()
+    assert not result.out and "set.checkpoints" in result.err
+    assert "as stored" in result.err and "edit the file in Git instead" in result.err
+    # The rest of the record can still change.
+    assert propose(horizon="next") == 0
