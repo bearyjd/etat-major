@@ -24,6 +24,15 @@ def _block(key: str, value: Any) -> list[str]:
     return dumped.splitlines(keepends=True)
 
 
+def _continues(lines: list[str], index: int) -> bool:
+    """Whether the next line after a column-zero comment still belongs to the block."""
+    for line in lines[index + 1 :]:
+        if line.strip() == "" or line.startswith("#"):
+            continue
+        return line[0] in " \t" or line.startswith("- ")
+    return False
+
+
 def _span(lines: list[str], key: str) -> tuple[int, int] | None:
     """Return the line range of a top-level key and its nested lines."""
     start = next(
@@ -32,10 +41,14 @@ def _span(lines: list[str], key: str) -> tuple[int, int] | None:
     if start is None:
         return None
     end = start + 1
-    while end < len(lines) and (
-        lines[end].strip() == "" or lines[end][0] in " \t#" or lines[end].startswith("- ")
-    ):
-        end += 1
+    while end < len(lines):
+        line = lines[end]
+        if line.strip() == "" or line[0] in " \t" or line.startswith("- "):
+            end += 1
+        elif line.startswith("#") and _continues(lines, end):
+            end += 1
+        else:
+            break
     # Blank lines after the block belong to what follows it.
     while end > start + 1 and lines[end - 1].strip() == "":
         end -= 1

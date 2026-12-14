@@ -5,6 +5,16 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy). Dates are GitHub publication dates in UTC.
 
+## [Unreleased]
+
+### Fixed
+
+- `record propose` and `milestone propose` refuse a non-string `kind` or dependency as a
+  usage error (exit 2) instead of failing with a traceback and exit 1, keep a column-zero
+  comment that follows a replaced block, refuse file names outside `[A-Za-z0-9._-]`
+  before building a patch header, and no longer let one malformed sibling task block a
+  task proposal. (#89)
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
@@ -20,6 +30,23 @@ All notable changes to État-major are listed here. The format follows
 - Task details in the Planning export carry `revision` and `depends_on`, and feature details carry `revision`; `revision` is sent back as `base`.
 - Planning export milestones carry `revision`, a digest clients send back as `base`.
   Clients that gate on exporter versions must accept 0.6.x.
+- Milestones carry optional `checkpoints`: a step and the kind of proof that would close it
+  (commit, pr, check, release or acceptance), never a status. Records, `research
+  roadmap-preview` and the Planning export (`roadmap.milestones[].checkpoints`, always
+  `unverified`) accept them. The `planning` schema requires the key. (#77, #79)
+- Research sources may have kind `ux`. The Discover export carries each finding's `kind`
+  (required, or null) and the Discover page shows a "UI and UX findings" group. (#76, #79)
+
+### Changed
+
+- The project research brief asks for two or three approaches, at most five clarifying
+  questions kept out of the importable findings, a prioritization rationale, and a UI, UX
+  and workflow checklist with optional milestone checkpoints. (#76, #77, #82)
+
+### Documentation
+
+- Record the brainstorming and roadmap north star and the practices adopted from existing
+  planning tools. (#80, #81, #83, #84)
 
 ## [0.5.1] - 2026-12-07
 

@@ -196,3 +196,46 @@ def test_the_editor_keeps_comments_and_other_lines_and_refuses_an_unsafe_rewrite
     assert edit_frontmatter(text, Path("x.md"), {"z": None}).count("z:") == 0
     with pytest.raises(TaskFileError):
         edit_frontmatter("no frontmatter\n", Path("x.md"), {"a": 1})
+
+
+@pytest.mark.parametrize(
+    "kind, changes",
+    [
+        (["task"], {"status": "blocked"}),
+        ({"a": 1}, {"status": "blocked"}),
+        ("task", {"depends_on": [["0041"]]}),
+        ("task", {"depends_on": [{"id": "0041"}]}),
+        ("task", {"depends_on": [41]}),
+    ],
+)
+def test_wrong_json_types_are_usage_errors_not_crashes(
+    workspace_dir, tmp_path, capsys, kind, changes
+):
+    assert _run(workspace_dir, tmp_path, kind, "0042", _task_rev(workspace_dir), changes) == 2
+    result = capsys.readouterr()
+    assert not result.out and "Traceback" not in result.err
+
+
+def test_the_editor_keeps_a_column_zero_comment_after_a_replaced_block():
+    text = "---\nid: 7\nacceptance:\n  - one\n# about z\nz: 1\n---\nbody\n"
+    out = edit_frontmatter(text, Path("x.md"), {"acceptance": ["x"]})
+    assert "# about z\nz: 1" in out and "  - x\n" in out
+    nested = "---\nid: 7\nacceptance:\n  - one\n  # inner note\n  - two\nz: 1\n---\nbody\n"
+    assert "inner note" not in edit_frontmatter(nested, Path("x.md"), {"acceptance": ["x"]})
+
+
+def test_a_hostile_file_name_is_refused_before_a_patch_header(workspace_dir, tmp_path, capsys):
+    tasks = workspace_dir / "tasks/netlens"
+    source = next(tasks.glob("0042-*.md"))
+    rev = _task_rev(workspace_dir)
+    source.rename(tasks / "0042-a b.md")
+    assert _run(workspace_dir, tmp_path, "task", "0042", rev, {"status": "blocked"}) == 2
+    result = capsys.readouterr()
+    assert not result.out and "file name" in result.err
+
+
+def test_a_malformed_sibling_task_does_not_block_a_proposal(workspace_dir, tmp_path, capsys):
+    (workspace_dir / "tasks/netlens/0099-broken.md").write_text("not a task\n")
+    changes = {"status": "blocked"}
+    assert _run(workspace_dir, tmp_path, "task", "0042", _task_rev(workspace_dir), changes) == 0
+    assert "+status: blocked" in capsys.readouterr().out
