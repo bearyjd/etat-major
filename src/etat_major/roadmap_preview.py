@@ -6,6 +6,7 @@ from collections import Counter
 from difflib import unified_diff
 from pathlib import Path
 from typing import Literal
+from unicodedata import normalize
 
 import yaml
 from pydantic import ValidationError
@@ -67,6 +68,7 @@ def _validate_values(path: Path, field: str, value: object, depth: int = 0) -> N
             or not value.strip()
             or safe(value) != value
             or any(is_invisible(char) for char in value)
+            or normalize("NFC", value) != value
         ):
             raise TaskFileError(path, field, "expected single-line text up to 1000 characters")
         prose = not field.endswith((".research", ".milestones"))

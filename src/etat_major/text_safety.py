@@ -28,6 +28,8 @@ _INVISIBLE_RANGES = (
 
 def is_invisible(char: str) -> bool:
     """Whether a character renders as nothing yet is not escaped by ``safe``."""
+    if char != " " and category(char) == "Zs":
+        return True  # NBSP, en/em spaces, ideographic space and the like
     codepoint = ord(char)
     return any(low <= codepoint <= high for low, high in _INVISIBLE_RANGES)
 

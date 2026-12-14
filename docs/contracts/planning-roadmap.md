@@ -71,4 +71,7 @@ IDs, and a proposal replaces the whole list, so a proposal that sets `acceptance
 file in Git instead. Exported text is cut at 256 characters and redacted, so such text
 must not be sent back as a replacement. Existing records with repeated entries stay
 valid; only proposals are checked. Text is written as readable Unicode, while control and
-bidirectional characters stay refused.
+bidirectional characters stay refused. So do invisible fillers and variation selectors,
+space separators other than the plain space (no-break, en, em, ideographic and similar),
+and text that is not in Unicode NFC form (decomposed accents), because the patch would show
+them as ordinary text.
