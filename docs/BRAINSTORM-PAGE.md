@@ -1,0 +1,150 @@
+# Proposal: a guided brainstorm page that produces a Git patch
+
+**Status: proposal for maintainer review. Nothing in this document is built.** There is no brainstorm page, route, module or test today. This design changes no code and no rule. The maintainer must choose an option below before any implementation starts.
+
+## 1. Goal
+
+[CLAUDE.md](../CLAUDE.md) states the north star: État-major is about brainstorming and building roadmaps and milestones. Today the loop works from the command line: `research brief`, a manual ChatGPT handoff, `research import`, `research roadmap-preview`, and a human applying the patch in Git. The Later row of the [delivery roadmap](DELIVERY-ROADMAP.md) asks for a guided page in the web view over the same loop.
+
+The page would help a person think, then hand them a patch. It would serve three of the [roadmap practices](ROADMAP-PRACTICES.md):
+
+- Practice 1: approaches with trade-offs, and a person picks one.
+- Practice 2: a capped list of clarifying questions, with the answers kept.
+- Practice 6: Now/Next/Later horizons and a stated prioritization rationale, which is prose and not a stored score.
+
+Success means a maintainer can go from a blank idea to a reviewable patch of draft milestones and proposed features on a phone, without hand-writing JSON, and with no new authority for the tool.
+
+## 2. The walk
+
+Each step is a form section. The page keeps the steps in the browser only until the patch is shown.
+
+1. **Project context.** Project ID, vision, current state, constraints. Prefilled read-only from the workspace (existing features, milestones, decisions, research).
+2. **Approaches.** Two or three approaches, each with a name, a summary and trade-offs. The person marks one as chosen. These can be typed or pasted from a reviewed ChatGPT answer.
+3. **Clarifying questions.** At most five questions with the person's answers. Unanswered ones stay visible as open.
+4. **Prioritization rationale.** Free text naming the method used (for example MoSCoW or ICE) and why. It is not a score.
+5. **Draft horizons.** Milestones in Now, Next and Later, each with checkpoints that have a proof type (commit, PR, check, release or human acceptance), and proposed features linked to milestones and research.
+6. **Patch.** A unified diff of new files. The person copies it, reviews it and applies it with Git.
+
+The page never skips the check against `decisions/`: step 1 lists existing decisions, including rejected and postponed ones, so evaluated ideas are not proposed again.
+
+## 3. What it reuses and what would be new
+
+Reused as is:
+
+| Piece | Module or command | Use |
+| --- | --- | --- |
+| Project brief text | `research_brief.py`, `etat-major research brief project:<id>` | Shown for the manual handoff, so step 2 can be filled from a reviewed answer |
+| Research import | `research_import.py`, `etat-major research import` | Run by the person on the CLI. The page links to it and writes nothing |
+| Proposal format and patch builder | `roadmap_preview.py` (`roadmap_preview(path, workspace, project)`), at most 20 records, 64 KiB | Validates and renders the patch for milestones and features |
+| Milestone and record proposals | `milestone_proposal.py`, `record_proposal.py` | Later changes to existing records after adoption |
+| Sanitizing | `text_safety.py` (`safe`, `safe_field`, `public_text`) | All typed and repo text |
+| Workspace reading | `workspace.py`, `planning_view.py` | Context and ID collision checks |
+
+New, in any option:
+
+- A form that assembles the roadmap-proposal JSON that `roadmap_preview` already accepts.
+- Fields for approaches, questions, answers and rationale. The proposal format has no place for them today, so this is a contract question (section 6).
+- Page layout, step state and copy-to-clipboard.
+
+`roadmap_preview` reads a file path today. Options B and C need a variant that takes validated data in memory. That refactor is the only change to existing code any option would need.
+
+## 4. Options
+
+### A. Assemble the JSON, run the existing CLI
+
+A static page, served by the existing loopback web view, builds the roadmap-proposal JSON in the browser. The person copies it to a file and runs `etat-major research roadmap-preview FILE --project P --workspace W`.
+
+- Calls: no new server module beyond a read-only page like those registered in `discover_html.py`; the CLI path calls `roadmap_preview.py` unchanged.
+- For: the server stays read-only with no new input route, so no CSRF surface. Smallest change. Works with no session host.
+- Against: the person still runs a command and moves a file, which is poor on a phone. Validation errors arrive late, after the form is gone.
+
+### B. Loopback endpoint that returns the patch in memory
+
+The page POSTs its form to a loopback route. The route validates the data with the existing builder and returns the patch text. Nothing is stored or written.
+
+- Calls: `web.py` (`create_app`, the `_Snapshots.permits` nonce check), `roadmap_preview.py` (refactored to accept parsed data), `text_safety.py`, `workspace.py`.
+- For: one step to a patch, immediate validation errors, usable on a phone.
+- Against: the first route in this app that takes input. Today every route is a GET and only `/refresh` and `/fleet-refresh` take the nonce. A POST route needs its own stated protection (section 5, rule 8) and a body size cap. It enlarges the attack surface of a server that is read-only by design.
+
+### C. Build it in the Paseo plugin
+
+The plugin hosts the page, as the best fit for the phone. See `docs/PRODUCT-SPLIT.md` in the plugin repo.
+
+- Calls: the plugin's existing export consumers and the État-major CLI exports. The patch builder would have to run on the État-major side, because the split says the plugin should not grow its own authoring logic.
+- For: the plugin is already the phone interface and already previews patches and copies them.
+- Against: the split puts authoring in État-major, so a plugin-only page either duplicates the validator or needs État-major to expose a builder, which is option B again. It also ties the feature to one session host, and hard constraint 5 says the core must work without one.
+
+## 5. Rules the page must keep
+
+| # | Rule | Source |
+| --- | --- | --- |
+| 1 | No model call. The page runs no model, no agent and no background research. | Hard constraint 4, 5c |
+| 2 | No network call. The page makes no outbound request, loads no remote script, font or image, and holds no token. | Hard constraint 5c, 5d |
+| 3 | The ChatGPT handoff stays manual. The page may show the brief text. The person pastes it and brings the answer back. Nothing is sent or scraped. | Hard constraint 5c |
+| 4 | Nothing is written to the workspace. The output is patch text. The human applies it in Git. | Hard constraint 2 |
+| 5 | Proposed records only. Features are `proposed`, milestones are drafts, imported research is `unreviewed` and `ai-generated`. The page never produces a Decision, a human acceptance, a feature status past `proposed`, or a task status of `done`. | Hard constraints 2, 3, 5b |
+| 6 | All typed and repo text is sanitized for rendering and for the patch, and capped in size and count (20 records, 64 KiB, five questions). Provenance labels show on every imported item. | Hard constraint 7 |
+| 7 | Useful with no session host, no Meute and no running agent. | Hard constraint 5 |
+| 8 | Input-taking route, if any (option B). Bind to loopback only, keep the trusted-host check, accept POST only with a per-process nonce delivered in the page like the refresh token, compare it in constant time, reject cross-origin requests by Origin header, return no CORS headers, and set `no-store`. The route holds no state and logs no body. | Hard constraints 5, 7; trust model |
+| 9 | No credential field of any kind. Config refers to secrets by pointer, and this page needs none. | Hard constraint 1 |
+| 10 | Public repo hygiene. The patch builder redacts local paths and hostnames as `roadmap_preview` does today. | Hard constraint 8 |
+
+Rules 1 to 3 are also why the page has no "ask the model" button, however convenient.
+
+## 6. Where the answers to clarifying questions live in Git
+
+The answers are human intent and should not be lost with the browser tab. Two candidates, both included in the patch:
+
+1. **Inside the research artifact body.** A "Clarifying questions and answers" section in the new `research/NNNN-*.md` draft, with the approaches considered and the rationale. This reuses an existing record type and its `unreviewed` label.
+2. **A new record type** such as `brainstorms/`. Cleaner, but it is a new contract: schema, `docs/contracts`, the smoke baseline and the plugin export would all change.
+
+Recommended: option 1 first. Answers typed by a person are not AI findings, so the maintainer must confirm what provenance label the artifact carries. This design does not invent a new value for it. The brief for the next ChatGPT round would include earlier answers so nobody is asked twice (checklist item 12).
+
+## 7. Phone-width behaviour
+
+The first reader is a maintainer on a phone, so the page is designed at that width first.
+
+- One step per screen, a visible step counter, back and next, and no horizontal scroll.
+- Touch targets of at least 48dp; labels in the user's words; state never shown by color alone.
+- Text stays readable at larger system font sizes.
+- Drafts survive a reload through browser storage on the same device only, never sent anywhere, with a visible "clear draft" control. Whether to keep this is an open question.
+- Every message names the problem and the fix, for example "Milestone ID already exists, pick another".
+- The patch screen offers copy and a plain scrollable view. No drag or swipe is required anywhere.
+
+## 8. Exit evidence and first tests
+
+A reviewer can check, without trusting any agent:
+
+1. The diff of an implementation PR adds no write to the workspace: a test runs the page against a copy of the demo workspace and compares a tree hash before and after.
+2. A test patches the output onto a clean copy with `git apply`, then `etat-major validate` passes on the result and the reverse patch restores the tree.
+3. Grep and test checks show no `http`/`https` fetch in the page, no new dependency, and no model SDK import.
+4. A phone-width screenshot of every step, and a manual walk-through on a real phone by the maintainer (human acceptance; no agent can record it).
+
+Tests an implementation would start with, written before the code:
+
+- The builder accepts the same proposal JSON in memory and from a file and returns identical patches.
+- Records over 20, a body over 64 KiB, more than five questions, control characters and path or host text in any field are rejected or redacted.
+- Output records are only `proposed` or draft, never a Decision or acceptance, and a proposal naming a `done` status is rejected.
+- For option B: no nonce, a wrong nonce, a foreign Origin and a non-loopback Host each return 403; GET on the route is refused; the response has no CORS headers.
+- The page renders with no network available and with no session host configured.
+- Contract changes (if the proposal format gains fields) update the JSON Schema, `docs/contracts`, the smoke baseline pin and the Unreleased changelog.
+
+## 9. Out of scope
+
+- Roadmap Phase 6 click-to-run hand-off, and any start of agent work.
+- Any background or automatic research, and any automatic sending to or reading from ChatGPT.
+- Recording Decisions, acceptance or feature statuses past `proposed`.
+- Writing files into the workspace, or opening a PR on the person's behalf.
+- Editing existing records. That stays with `milestone propose` and `record propose`.
+
+## 10. Recommendation and questions for the maintainer
+
+**Recommended: option A first, then B only if A proves too awkward on a phone.** A adds no input route and so no CSRF question, and it proves the form and the contract fields. If the copy-to-file step is the real pain, B is a small step, because it adds one nonce-gated route over the same builder. C is not recommended now because it splits authoring from État-major.
+
+Questions:
+
+1. Is a read-only server with no input route a hard line, or may option B add one POST route under the rule 8 protections?
+2. Where should clarifying answers live: the research artifact body (recommended) or a new `brainstorms/` record type? What provenance label should a human-typed answer carry?
+3. May the proposal format gain optional fields for approaches, questions and rationale, or must they stay prose in the artifact?
+4. Should the draft survive a reload in browser storage, or is a draft that disappears safer?
+5. Should the page live in the core web view, or should the plugin offer the same walk over an État-major-built patch (a later step after B)?
