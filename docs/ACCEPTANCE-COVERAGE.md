@@ -20,9 +20,9 @@ stored status.
 - A feature's acceptance items are `Acceptance` records with `id` and `text`
   (`src/etat_major/records.py`, classes `Acceptance` and `Feature`).
 - Feature acceptance ids are free text and not unique in stored records: `Acceptance.id` is a
-  non-empty string with no pattern (`records.py`), and only draft imports reject a duplicate
-  (`roadmap_preview.py`). The `CHANGELOG.md` line "Existing records that repeat an entry stay
-  valid" keeps stored duplicates legal. So an id may repeat, or be one a fragment cannot spell
+  non-empty string with no pattern (`records.py`). Draft imports (`roadmap_preview.py`) and
+  `record propose` (`record_proposal.py`, `_check_lists`) reject a duplicate, while stored
+  records that repeat an entry stay valid (`CHANGELOG.md`, Unreleased/Fixed). So an id may repeat, or be one a fragment cannot spell
   (for example `A 1` or `x#y`). Checkpoint ids differ: they have a pattern and must be unique
   (`planning.py`, `Checkpoint.id` and `_unique_checkpoint_ids`).
 - A task's acceptance items are plain strings with no id (`src/etat_major/taskfile.py`,
@@ -163,9 +163,14 @@ that no checkpoint names. Rules:
   every dump and change every milestone revision. The example proposals
   (`docs/examples/netlens-milestone-proposal.json`, `docs/examples/netlens-record-proposal.json`,
   and `tests/test_milestone_proposal.py`, `tests/test_planning_roadmap.py`) base on
-  `28792dccb53a3d68` and `78a5ba3123962908`, which must keep matching. So empty values must be
-  left out of the digest (for A, dump checkpoints with `exclude_defaults` or an equivalent).
-  Option B has the same issue for feature revisions (`record_revision`).
+  `28792dccb53a3d68` (a milestone revision, pinned in `tests/test_planning_roadmap.py`) and
+  `78a5ba3123962908` (a task revision, record 0042, which neither option touches). Only the
+  milestone base guards option A, so it must keep matching: empty values must be left out of
+  the digest (dump checkpoints with `exclude_defaults` or an equivalent). Option B has the same
+  issue for feature revisions: `record_revision` in `record_proposal.py` dumps the whole model,
+  and `exported_acceptance` (same file) pins the entry shape. For B, a pinned feature revision
+  must stay unchanged, for example NetLens demo feature 0031 as used in
+  `tests/test_record_proposal.py`, or the `feature_details` revisions in the planning export.
 - Proposal validation: `_validate_values` in `roadmap_preview.py` accepts checkpoint entries
   with exactly `id`, `title` and `proof`, and acceptance entries with exactly `id` and `text`.
   `milestone propose` and `roadmap-preview` need the optional key allowed, with its values
@@ -177,6 +182,13 @@ that no checkpoint names. Rules:
   be 0.7.0. The plugin's exporter gate is `>=0.1.0 <0.7.0` (paseo-etat-major README), so
   v0.10.0 of the plugin rejects a 0.7.0 exporter until its gate is widened and released.
   This applies to A and B. Option C needs no exporter change, so no 0.7.0 and no gate bump.
+- Data loss under A: `milestone propose` replaces the whole checkpoints list
+  (`docs/contracts/planning-roadmap.md`), and the plugin builds that list from the export with a
+  checkpoint type limited to `id`, `title` and `proof` (`server/milestone-patch.ts` and
+  `shared/milestone-contract.ts` in paseo-etat-major); zod objects strip unknown keys. If the
+  gate is widened without round-tripping `covers`, editing m4's checkpoints in Edit details
+  sends a list without `covers`, and the patch silently deletes the authored links. The core's
+  stale check compares only `id` and `title` (`exported_checkpoint`), so nothing refuses it.
 
 ## 7. Recommendation and conditions
 
@@ -191,14 +203,19 @@ Implementation is additive only if all of these hold:
 1. New optional keys only; no key is removed, renamed or retyped.
 2. The marker stays `etat-major/planning@1`, with the schema and `docs/contracts` updated.
 3. No stored status and no percentage anywhere; covered never means verified.
-4. Revisions of existing records are unchanged (empty values omitted from the digest; the two
-   example bases still match).
+4. Revisions of existing records are unchanged (empty values omitted from the digest; the
+   milestone base `28792dccb53a3d68` still matches for A, and a pinned feature revision stays
+   unchanged for B).
+4b. A checkpoints replacement never drops an authored `covers` it was not sent: either
+   `milestone propose` refuses it (exit 2, edit in Git), or the plugin round-trips `covers`
+   before its gate accepts 0.7.0.
 5. Validated workspace results are unchanged: existing NetLens and demo records validate with
    identical output.
 
 Tests an implementation must start with:
 
-- the two example base revisions still match, and a checkpoint with `covers` gets a different
+- the milestone base revision `28792dccb53a3d68` still matches (A), or a pinned feature
+  revision still matches (B), and a checkpoint with `covers` gets a different
   revision from one without;
 - a checkpoint without the key round-trips identically through `milestone propose` and
   `roadmap-preview`; one with the key is accepted, and malformed or unknown references are
@@ -211,6 +228,8 @@ Tests an implementation must start with:
   milestone is not reported;
 - schema and `docs/contracts` match the output, and the smoke baseline pin
   (`test_full_baseline_tracks_public_cli_leaves`) is updated if a CLI leaf changes;
+- for A, a checkpoints replacement that omits an existing `covers` value is refused with exit 2
+  (or the plugin round-trips it);
 - for A or B, the `CHANGELOG.md` Unreleased entry names the 0.7.0 gate consequence.
 
 Open questions for the maintainer:
@@ -221,7 +240,8 @@ Open questions for the maintainer:
 3. Should a checkpoint naming an item of a feature that does not point at its milestone be a
    warning or an error?
 4. How should the plugin word the list ("not named by any checkpoint" rather than "uncovered"),
-   and, for A or B, is a plugin gate bump to accept 0.7.0 wanted with it? (Option C needs
-   neither.)
+   and, for A or B, is a plugin gate bump to accept 0.7.0 wanted with it, and must it round-trip
+   `covers` first, or should `milestone propose` refuse a replacement that drops it? (Option C
+   needs neither.)
 5. For A or B, is it acceptable to bump to 0.7.0 for this alone, or should it ship with other export
    additions?
