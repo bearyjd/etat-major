@@ -230,3 +230,32 @@ def test_project_brief_excludes_other_project_decision_backlinks(
     with client_for(planning_workspace) as client:
         html = client.get("/discover").text
     assert "Other project question" not in _shown_brief(html, "Project competitor research brief")
+
+
+def test_the_demo_feature_brief_fits_the_cap(workspace_dir):
+    (row,), _ = build_briefs(_features(workspace_dir), "netlens")
+    assert row.refused is None and len(row.text) < MAX_BRIEF_CHARS
+
+
+def test_a_source_just_under_the_cap_is_refused_for_size(workspace_dir):
+    _set_outcome(workspace_dir, "w" * (MAX_BRIEF_CHARS - 1500))
+    (row,), _ = build_briefs(_features(workspace_dir), "netlens")
+    assert row.text is None and row.refused in {"size", "outcome"}
+
+
+def test_a_page_of_full_size_briefs_stays_within_the_limit(workspace_dir):
+    from etat_major.discover_html import LIMIT
+
+    (feature,) = _features(workspace_dir)
+    # The largest source that is still briefed: grow the outcome until refused.
+    size, best = 100, None
+    while size < MAX_BRIEF_CHARS:
+        big = feature.model_copy(update={"outcome": ("word " * size).strip()})
+        (row,), _ = build_briefs((big,), "netlens")
+        if row.text is None:
+            break
+        best, size = row, size + 100
+    assert best is not None
+    rows = tuple(replace(best, feature=f"netlens/{n:04d}") for n in range(MAX_BRIEFS))
+    html = render(DiscoverView((), (), briefs=rows, omitted_briefs=0))
+    assert len(html.encode()) < LIMIT or "Briefs left out" in html

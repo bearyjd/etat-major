@@ -131,8 +131,8 @@ for research import and the `research roadmap-preview` command, which validates
 the proposed records and prints a patch for review.
 
 The page also shows a research brief for each feature of the served project, up
-to 20, in a read-only text box. It is the text `research brief` writes, with the
-same redaction check; a refused field is named, and neither the brief nor the
+to 20, in a read-only text box. It is the text `research brief` writes (findings questions, approaches, clarifying
+questions and the UX checklist), with the same redaction check; a refused field is named, and neither the brief nor the
 title is shown. A duplicated feature ID gets no brief. A feature whose text or
 brief is over 8,192 characters is left to the CLI. When the page would be too
 large, briefs are dropped first, then the review checklists. The page runs no script, so select and copy the text yourself, and

@@ -9,6 +9,9 @@ All notable changes to État-major are listed here. The format follows
 
 ### Changed
 
+- The feature research brief now also asks for two or three approaches, at most five clarifying
+  questions (not imported) and the UI, UX and workflow checklist, matching the project brief.
+  The checklist text is single-sourced in `brief_sections.py`; the project brief is unchanged.
 - The planning JSON Schema now requires `revision` on roadmap milestones, `task_details` and
   `feature_details` rows. This tightens the schema to match the output since 0.6.0; the
   exporter is unchanged and the marker stays `etat-major/planning@1`.

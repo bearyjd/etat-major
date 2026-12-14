@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from unicodedata import category, normalize
 
+from etat_major.brief_sections import FEATURE_PLANNING, UX_CHECKLIST
 from etat_major.localfiles import directory_names, open_directory, write_new_text
 from etat_major.planning import Vision, parse_vision
 from etat_major.records import Feature, load_feature
@@ -179,7 +180,7 @@ def _render(path: Path, feature: Feature) -> str:
     if not questions:
         questions.append(f"What approaches exist for {feature.title}?")
     bullets = [f"- {_checked(path, 'research_questions', q)}" for q in questions]
-    return "\n".join([*context, "", "## Questions", "", *bullets, "", _TEMPLATE])
+    return "\n".join([*context, "", "## Questions", "", *bullets, "", FEATURE_PLANNING, _TEMPLATE])
 
 
 def brief_text(feature: Feature) -> str:
@@ -187,7 +188,7 @@ def brief_text(feature: Feature) -> str:
     return _render(_DIAGNOSTIC, feature)
 
 
-_PROJECT_QUESTIONS = """## Competitor research
+_PROJECT_QUESTIONS = f"""## Competitor research
 
 Compare products serving the same users or jobs. Search official product documentation,
 release notes, public roadmaps, issue trackers, and user discussions. Explain why each
@@ -203,21 +204,7 @@ findings. Name the screen or flow, what works, what breaks and who reports it. L
 claim Shipped, Publicly announced, User requested or Inferred. Do not present a style
 preference as a best practice without a source.
 
-For each named screen or flow, apply this checklist and give pass, fail or n/a with
-evidence. Anything not tested on a real device is unverified.
-- State the user, the task, and the start and end. At each step ask whether the user
-  will try the right goal, notice the control, understand its label and see progress.
-- Is there feedback on status after every action: loading, saved, failed or stale?
-- Do labels use the user's words? Can an action be undone or cancelled, and are risky
-  actions confirmed? Do error messages say how to recover?
-- Is everything needed for a decision on the screen, with no competing content?
-- Touch targets are at least 48dp on Android. Text contrast is at least 4.5:1 (3:1 for
-  large text), and state is never shown by color alone.
-- Every drag, swipe or long-press has a tap or accessibility-action alternative.
-- Raise the system font size and rotate the device: text stays readable, nothing clips.
-- With TalkBack on, every control is reachable with a short, unique label.
-- Data already given is not asked for again, and help sits in a consistent place.
-
+{UX_CHECKLIST}
 ## Approaches
 
 Before proposing features, offer two or three approaches to the roadmap, each with its
