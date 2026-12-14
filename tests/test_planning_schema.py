@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -76,3 +77,41 @@ def test_every_derived_board_column_validates(workspace_dir, capsys, state):
     payload = json.loads(capsys.readouterr().out)
     sample = {**payload, "tasks": [{**payload["tasks"][0], "state": state}]}
     assert _errors(sample) == []
+
+
+def _demo_payload(workspace_dir, capsys):
+    args = ["export", "planning", "--json", "--workspace", str(workspace_dir)]
+    assert main([*args, "--project", "netlens"]) == 0
+    return json.loads(capsys.readouterr().out)
+
+
+def _rows(payload):
+    roadmap = payload["roadmap"]
+    return [*roadmap["milestones"], *roadmap["task_details"], *roadmap["feature_details"]]
+
+
+@pytest.mark.parametrize("section", ["milestones", "task_details", "feature_details"])
+def test_schema_requires_revision_on_every_roadmap_row(workspace_dir, capsys, section):
+    payload = _demo_payload(workspace_dir, capsys)
+    rows = payload["roadmap"][section]
+    assert rows
+    del rows[0]["revision"]
+    assert any("revision" in e for e in _errors(payload))
+
+
+def test_demo_export_roadmap_rows_all_have_a_revision(workspace_dir, capsys):
+    payload = _demo_payload(workspace_dir, capsys)
+    rows = _rows(payload)
+    assert rows
+    assert all(re.fullmatch(r"[0-9a-f]{16}", r["revision"]) for r in rows)
+    assert _errors(payload) == []
+
+
+def test_project_json_roadmap_rows_all_have_a_revision(planning_workspace, client_for):
+    pytest.importorskip("fastapi")
+    with client_for(planning_workspace) as client:
+        payload = client.get("/project.json").json()
+    rows = _rows(payload)
+    assert rows
+    assert all(re.fullmatch(r"[0-9a-f]{16}", r["revision"]) for r in rows)
+    assert _errors(payload) == []

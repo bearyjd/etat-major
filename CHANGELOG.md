@@ -7,6 +7,12 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The planning JSON Schema now requires `revision` on roadmap milestones, `task_details` and
+  `feature_details` rows. This tightens the schema to match the output since 0.6.0; the
+  exporter is unchanged and the marker stays `etat-major/planning@1`.
+
 ### Fixed
 
 - `record propose` and `milestone propose` read the record once, so the revision check
