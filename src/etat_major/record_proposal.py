@@ -19,11 +19,18 @@ from pydantic import BaseModel, ValidationError
 from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.localfiles import directory_names, open_directory, read_text, read_text_kib
 from etat_major.milestone_proposal import StaleMilestone
-from etat_major.records import Feature, load_feature
+from etat_major.planning_issues import export_prose, planning_text
+from etat_major.records import Acceptance, Feature
 from etat_major.refs import PROJECT_ID
 from etat_major.research_brief import _contains_sensitive
 from etat_major.roadmap_preview import _unique_object, _validate_values
-from etat_major.taskfile import Task, TaskFileError, parse_task, split_frontmatter
+from etat_major.taskfile import (
+    Task,
+    TaskFileError,
+    load_frontmatter_model,
+    parse_task,
+    split_frontmatter,
+)
 from etat_major.workspace import _DIRECTORY_LIMIT
 
 SCHEMA = "etat-major/record-proposal@1"
@@ -36,6 +43,7 @@ _RECORD_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}")
 _BASE = re.compile(r"[0-9a-f]{16}")
 _STATUSES = ("draft", "ready", "blocked")
 _MAX_ITEMS = 20
+_MAX_ID_LENGTH = 128
 Kind = Literal["task", "feature"]
 
 
@@ -48,6 +56,11 @@ def record_revision(record: BaseModel) -> str:
     content = record.model_dump(mode="json", exclude={"warnings"})
     text = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def exported_acceptance(entry: Acceptance) -> tuple[str, str]:
+    """Return a feature acceptance entry's id and text as the roadmap export shows them."""
+    return planning_text(entry.id, limit=128), export_prose(entry.text)
 
 
 def _read(path: Path) -> dict:
@@ -110,10 +123,15 @@ def _find(workspace: Path, kind: Kind, project: str, record_id: str, source: Pat
             name = matches[0]
             if not _SAFE_NAME.fullmatch(name):
                 raise TaskFileError(source, "record", "file name has unsupported characters")
-            parse = parse_task if kind == "task" else load_feature
-            record = parse(Path(project) / name, dir_fd=fd)
             text = read_text(Path(name), 1, dir_fd=fd)
-            others = _dependency_graph(fd, names, source) if kind == "task" else {}
+            record = load_frontmatter_model(
+                Path(project) / name,
+                Task if kind == "task" else Feature,
+                filename_prefix=True,
+                include_body=kind == "task",
+                text=text,
+            )
+            others = _dependency_graph(fd, names, name) if kind == "task" else {}
     except TaskFileError:
         raise
     except (OSError, ValueError):
@@ -121,10 +139,10 @@ def _find(workspace: Path, kind: Kind, project: str, record_id: str, source: Pat
     return name, text, record, others
 
 
-def _dependency_graph(fd: int, names: list[str], source: Path) -> dict[str, tuple[str, ...]]:
+def _dependency_graph(fd: int, names: list[str], own: str) -> dict[str, tuple[str, ...]]:
     graph: dict[str, tuple[str, ...]] = {}
     for name in names:
-        if name.endswith(".md"):
+        if name.endswith(".md") and name != own:
             try:
                 task = parse_task(Path(name), dir_fd=fd)
             except (TaskFileError, OSError, ValueError):
@@ -155,6 +173,57 @@ def _check_dependencies(path: Path, own: str, wanted: list, graph: dict) -> None
         stack.extend(proposed.get(node, ()))
 
 
+def _shown_as_stored(entry: str | Acceptance) -> bool:
+    if isinstance(entry, str):
+        return export_prose(entry) == entry
+    return exported_acceptance(entry) == (entry.id, entry.text)
+
+
+def _export_gap(current: BaseModel, field: str) -> str | None:
+    """Say what the roadmap export leaves out of the record's list, if anything.
+
+    The export lists each dependency once as `project/id`, drops such an ID over 128
+    characters and stops after 20 entries. It cuts, redacts and escapes acceptance text.
+    """
+    entries = getattr(current, field)
+    if field == "depends_on":
+        entries = {f"{current.project}/{entry}" for entry in entries}
+        if any(len(entry) > _MAX_ID_LENGTH for entry in entries):
+            return "the export leaves out an existing ID that is too long"
+    if len(entries) > _MAX_ITEMS:
+        return f"the record has more than {_MAX_ITEMS} entries, which the export cuts off"
+    if field == "acceptance" and not all(map(_shown_as_stored, entries)):
+        return (
+            "the export does not show an existing entry as stored (it is cut, redacted or escaped)"
+        )
+    return None
+
+
+def _repeats(entries: object) -> bool:
+    """Whether a proposed list names the same string, or the same entry id, twice."""
+    if not isinstance(entries, list):
+        return False
+    keys = [entry.get("id") if isinstance(entry, dict) else entry for entry in entries]
+    keys = [key for key in keys if isinstance(key, str)]
+    return len(set(keys)) != len(keys)
+
+
+def _check_lists(path: Path, current: BaseModel, changes: dict) -> None:
+    """Refuse a list the export did not show in full, and a list that repeats an entry.
+
+    A proposal replaces the whole list and is built from the export, so replacing a list
+    the export shows only in part would drop or shorten entries nobody chose to change.
+    """
+    for field in ("acceptance", "depends_on"):
+        if field not in changes:
+            continue
+        gap = _export_gap(current, field)
+        if gap:
+            raise TaskFileError(path, f"set.{field}", f"{gap}; edit the file in Git instead")
+        if _repeats(changes[field]):
+            raise TaskFileError(path, f"set.{field}", "duplicate entry")
+
+
 def record_patch(path: Path, workspace: Path, project: str) -> str:
     """Return a patch that applies the proposal, or raise without writing anything."""
     if (
@@ -179,6 +248,7 @@ def record_patch(path: Path, workspace: Path, project: str) -> str:
     if isinstance(current, Feature) and current.accepted_by is not None:
         raise TaskFileError(path, "record", "an accepted feature records human acceptance")
     changes = data["set"]
+    _check_lists(path, current, changes)
     if "depends_on" in changes:
         _check_dependencies(path, current.id, changes["depends_on"], graph)
     meta, body = split_frontmatter(text, path)

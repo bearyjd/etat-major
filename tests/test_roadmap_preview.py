@@ -195,3 +195,14 @@ def test_project_brief_asks_for_checkpoints():
     assert "checkpoints" in _PROJECT_QUESTIONS
     text = " ".join(_PROJECT_QUESTIONS.split())
     assert "proof is one of commit, pr, check, release or acceptance" in text
+
+
+def test_accents_are_readable_and_unclear_characters_stay_escaped(
+    workspace_dir, tmp_path, capsys, proposal
+):
+    proposal["features"][0]["title"] = "Chronologie des événements à l'état"
+    proposal["features"][0]["problem"] = "Latence visible\u00a0: prête\u202f?"
+    assert _run(workspace_dir, tmp_path / "p.json", proposal) == 0
+    patch = capsys.readouterr().out
+    assert "+title: Chronologie des événements à l'état\n" in patch
+    assert '+problem: "Latence visible\\_: prête\\u202F?"\n' in patch

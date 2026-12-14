@@ -9,7 +9,7 @@ from etat_major.cli import main
 from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.record_proposal import record_revision
 from etat_major.records import load_feature
-from etat_major.taskfile import TaskFileError, parse_task
+from etat_major.taskfile import TaskFileError, parse_task, split_frontmatter
 
 
 def _task_rev(workspace, name="0042"):
@@ -239,3 +239,237 @@ def test_a_malformed_sibling_task_does_not_block_a_proposal(workspace_dir, tmp_p
     changes = {"status": "blocked"}
     assert _run(workspace_dir, tmp_path, "task", "0042", _task_rev(workspace_dir), changes) == 0
     assert "+status: blocked" in capsys.readouterr().out
+
+
+_TASK_ITEM = "  - Graph updates at least once per second\n"
+_FEATURE_ITEMS = (
+    "  - id: a1\n    text: Graph updates at least once per second.\n"
+    "  - id: a2\n    text: Graph is covered by an automated test.\n"
+)
+_NEW_ITEMS = {
+    "task": ["New one"],
+    "feature": [{"id": "n1", "text": "New one."}],
+}
+
+
+def _record_file(workspace, kind):
+    return next(
+        (workspace / f"{kind}s/netlens").glob("0042-*.md" if kind == "task" else "0031-*.md")
+    )
+
+
+def _rewrite(workspace, kind, old, new):
+    file = _record_file(workspace, kind)
+    text = file.read_text()
+    assert old in text
+    file.write_text(text.replace(old, new))
+
+
+def _propose(workspace, tmp_path, kind, changes):
+    rev = _task_rev(workspace) if kind == "task" else _feature_rev(workspace)
+    return _run(workspace, tmp_path, kind, "0042" if kind == "task" else "0031", rev, changes)
+
+
+def _stored_and_exported(workspace, capsys, kind, field):
+    """Return the record's list and the list the planning export shows for it."""
+    capsys.readouterr()
+    args = ["export", "planning", "--json", "--project", "netlens", "--workspace", str(workspace)]
+    assert main(args) == 0
+    roadmap = json.loads(capsys.readouterr().out)["roadmap"]
+    if kind == "feature":
+        stored = [
+            {"id": item.id, "text": item.text}
+            for item in load_feature(_record_file(workspace, kind)).acceptance
+        ]
+        (row,) = (row for row in roadmap["feature_details"] if row["id"] == "netlens/0031")
+        return stored, [{"id": item["id"], "text": item["text"]} for item in row["acceptance"]]
+    task = parse_task(_record_file(workspace, kind))
+    (row,) = (row for row in roadmap["task_details"] if row["id"] == "netlens/0042")
+    if field == "depends_on":
+        return sorted({f"netlens/{dep}" for dep in task.depends_on}), row["depends_on"]
+    return list(task.acceptance), row["acceptance"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "changes", "repeated"),
+    [
+        ("task", {"depends_on": ["0041"]}, {"depends_on": ["0041", "0041"]}),
+        ("task", {"acceptance": ["Same", "Other"]}, {"acceptance": ["Same", "Same"]}),
+        (
+            "feature",
+            {"acceptance": [{"id": "a1", "text": "One."}, {"id": "a2", "text": "Two."}]},
+            {"acceptance": [{"id": "a1", "text": "One."}, {"id": "a1", "text": "Two."}]},
+        ),
+    ],
+    ids=["depends_on", "task-acceptance", "feature-acceptance"],
+)
+def test_a_repeated_entry_is_a_usage_error(
+    workspace_dir, tmp_path, capsys, kind, changes, repeated
+):
+    if "depends_on" in changes:
+        _rewrite(workspace_dir, kind, "depends_on: [0041]\n", "")
+    assert _propose(workspace_dir, tmp_path, kind, changes) == 0
+    capsys.readouterr()
+    assert _propose(workspace_dir, tmp_path, kind, repeated) == 2
+    result = capsys.readouterr()
+    (field,) = repeated
+    assert not result.out and f"set.{field}" in result.err and "duplicate entry" in result.err
+    # A value that is not a list is refused for what it is, not as a repeat.
+    assert _propose(workspace_dir, tmp_path, kind, {field: "aa"}) == 2
+    assert "duplicate" not in capsys.readouterr().err
+
+
+def _task_items(count):
+    return "".join(f"  - Item {index}\n" for index in range(count))
+
+
+def _feature_items(count):
+    return "".join(f"  - id: i{index}\n    text: Item {index}.\n" for index in range(count))
+
+
+def _ids(*ids):
+    return "depends_on: [" + ", ".join(f'"{id_}"' for id_ in ids) + "]\n"
+
+
+@pytest.mark.parametrize(
+    ("kind", "field", "old", "whole", "partly", "reason"),
+    [
+        ("task", "acceptance", _TASK_ITEM, _task_items(20), _task_items(21), "more than 20"),
+        ("task", "acceptance", _TASK_ITEM, f"  - {'x' * 256}\n", f"  - {'x' * 257}\n", "as stored"),
+        (
+            "task",
+            "acceptance",
+            _TASK_ITEM,
+            "  - The health route returns 200\n",
+            "  - GET /health returns 200\n",
+            "as stored",
+        ),
+        (
+            "task",
+            "depends_on",
+            "depends_on: [0041]\n",
+            _ids(*["0041"] * 21),
+            _ids(*(f"{index:04}" for index in range(41, 62))),
+            "more than 20",
+        ),
+        (
+            "task",
+            "depends_on",
+            "depends_on: [0041]\n",
+            _ids("0041", "1" * 120),
+            _ids("0041", "1" * 121),
+            "too long",
+        ),
+        (
+            "feature",
+            "acceptance",
+            _FEATURE_ITEMS,
+            _feature_items(20),
+            _feature_items(21),
+            "more than 20",
+        ),
+        (
+            "feature",
+            "acceptance",
+            _FEATURE_ITEMS,
+            f"  - id: a1\n    text: {'x' * 256}\n",
+            f"  - id: a1\n    text: {'x' * 257}\n",
+            "as stored",
+        ),
+        (
+            "feature",
+            "acceptance",
+            _FEATURE_ITEMS,
+            f"  - id: {'i' * 128}\n    text: One.\n",
+            f"  - id: {'i' * 129}\n    text: One.\n",
+            "as stored",
+        ),
+    ],
+    ids=[
+        "task-acceptance-count",
+        "task-acceptance-length",
+        "task-acceptance-redacted",
+        "task-depends_on-count",
+        "task-depends_on-id-length",
+        "feature-acceptance-count",
+        "feature-acceptance-length",
+        "feature-acceptance-id-length",
+    ],
+)
+def test_a_list_is_replaced_only_when_the_export_shows_all_of_it(
+    workspace_dir, tmp_path, capsys, kind, field, old, whole, partly, reason
+):
+    changes = {field: ["0041"] if field == "depends_on" else _NEW_ITEMS[kind]}
+    _rewrite(workspace_dir, kind, old, whole)
+    stored, exported = _stored_and_exported(workspace_dir, capsys, kind, field)
+    assert exported == stored
+    assert _propose(workspace_dir, tmp_path, kind, changes) == 0
+    assert capsys.readouterr().out
+
+    _rewrite(workspace_dir, kind, whole, partly)
+    stored, exported = _stored_and_exported(workspace_dir, capsys, kind, field)
+    assert exported != stored
+    assert _propose(workspace_dir, tmp_path, kind, changes) == 2
+    result = capsys.readouterr()
+    assert not result.out and f"set.{field}" in result.err
+    assert reason in result.err and "edit the file in Git instead" in result.err
+    if kind == "task":
+        # The rest of the record can still change.
+        assert _propose(workspace_dir, tmp_path, kind, {"status": "blocked"}) == 0
+
+
+@pytest.mark.parametrize("kind", ["task", "feature"])
+def test_the_record_is_read_once_and_the_patch_rests_on_that_text(
+    workspace_dir, tmp_path, capsys, monkeypatch, kind
+):
+    from etat_major import record_proposal, taskfile
+
+    file = _record_file(workspace_dir, kind)
+    original = file.read_text()
+    rev = _task_rev(workspace_dir) if kind == "task" else _feature_rev(workspace_dir)
+    real = taskfile.read_text
+    reads = []
+
+    def reader(path, *args, **kwargs):
+        text = real(path, *args, **kwargs)
+        if Path(path).name == file.name:
+            reads.append(1)
+            # Another writer changes the record right after it is read.
+            file.write_text(text.replace("acceptance:", "acceptance:\n  - Intruder", 1))
+        return text
+
+    monkeypatch.setattr(record_proposal, "read_text", reader)
+    monkeypatch.setattr(taskfile, "read_text", reader)
+    record = "0042" if kind == "task" else "0031"
+    assert _run(workspace_dir, tmp_path, kind, record, rev, {"acceptance": _NEW_ITEMS[kind]}) == 0
+    patch = capsys.readouterr().out
+    assert len(reads) == 1
+    assert "Intruder" not in patch
+    removed = [
+        line[1:] for line in patch.splitlines() if line.startswith("-") and line[:3] != "---"
+    ]
+    assert removed and all(line + "\n" in original for line in removed)
+
+
+def test_accents_are_readable_and_unclear_characters_stay_escaped(workspace_dir, tmp_path, capsys):
+    entries = [
+        "Latence visible à l'état — prêt",
+        "Latence visible\u00a0: prête\u202f?",
+        "Same",
+        "Same\u00a0",
+        "Sa\u034fme",
+        "e\u0301te\u0301",
+    ]
+    assert _propose(workspace_dir, tmp_path, "task", {"acceptance": entries}) == 0
+    added = [line[1:] for line in capsys.readouterr().out.splitlines() if line.startswith("+ ")]
+    assert added == [
+        "  - Latence visible à l'état — prêt",
+        '  - "Latence visible\\_: prête\\u202F?"',
+        "  - Same",
+        '  - "Same\\_"',
+        '  - "Sa\\u034Fme"',
+        '  - "e\\u0301te\\u0301"',
+    ]
+    block = "---\nacceptance:\n" + "\n".join(added) + "\n---\n"
+    file = _record_file(workspace_dir, "task")
+    assert split_frontmatter(block, file)[0]["acceptance"] == entries

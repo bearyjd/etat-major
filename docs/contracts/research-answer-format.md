@@ -56,6 +56,9 @@ Run `etat-major research roadmap-preview PROPOSALS.json --project netlens --work
 The command accepts up to 20 proposals per array in a JSON file of up to 64 KiB.
 It validates the proposed records, checks for ID collisions and unresolved or
 ambiguous links, and prints a patch containing new files relative to the workspace root.
+Accented text is written as readable Unicode, and characters that may not show as
+themselves keep their escapes; see
+[How patches show text](planning-roadmap.md#how-patches-show-text).
 The preview itself leaves the workspace untouched. Generate it against the
 workspace revision where you intend to apply it, and rerun the preview if that
 workspace changes. Review and apply the selected changes from the workspace

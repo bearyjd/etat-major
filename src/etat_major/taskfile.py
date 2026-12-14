@@ -342,8 +342,9 @@ def load_frontmatter_model[T: BaseModel](
     filename_prefix: bool = False,
     include_body: bool = False,
     dir_fd: int | None = None,
+    text: str | None = None,
 ) -> T:
-    """Read and validate a bounded Markdown record with optional filename and body checks."""
+    """Validate a bounded Markdown record, read from the file unless `text` already holds it."""
     if include_body and "drafts" in path.parts:
         raise TaskFileError(
             path,
@@ -352,12 +353,11 @@ def load_frontmatter_model[T: BaseModel](
             "not task files; set status: draft on a normal task instead",
         )
     try:
-        text = _read_markdown(path, dir_fd)
+        text = _read_markdown(path, dir_fd) if text is None else text
     except (OSError, ValueError) as exc:
         detail = exc.strerror if isinstance(exc, OSError) else str(exc)
-        raise TaskFileError(
-            path, None, f"cannot read file: {_brief(detail or 'I/O error')}"
-        ) from None
+        message = f"cannot read file: {_brief(detail or 'I/O error')}"
+        raise TaskFileError(path, None, message) from None
     meta, body = split_frontmatter(text, path)
     if include_body:
         meta = {**meta, "body": body, "warnings": scan_markup(body)}

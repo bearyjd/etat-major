@@ -42,6 +42,12 @@ have no blocker or acceptance fields: blockers derive from task dependencies,
 and acceptance items live on features and tasks, so those edits need their own
 proposal types.
 
+A proposal replaces the whole `checkpoints` list and is built from the export. When the
+export shows an existing checkpoint differently from the record (a title cut at 256
+characters, redacted or escaped), setting `checkpoints` is refused with exit 2: edit the
+file in Git instead. The other keys can still change. Patch text follows
+[How patches show text](#how-patches-show-text).
+
 A client detects newer records by calling the command, or by comparing a fresh
 export's `revision` with the one it holds.
 
@@ -62,3 +68,40 @@ derives them. A done task and an accepted feature are refused, and `done` and th
 `accepted_*` keys are not settable, so only a human records acceptance. A stale `base`
 exits 1 with a message starting `stale`. The patch rewrites only the changed keys, and
 nothing is written.
+
+Usage errors (exit 2, empty stdout) also cover a repeated entry: the same ID twice in
+`depends_on`, the same string twice in a task's `acceptance`, or the same `id` twice in a
+feature's `acceptance`. Only the proposal is checked. A record that already repeats an
+entry stays valid.
+
+A proposal replaces the whole list and is built from the export. So `record propose`
+refuses to set a list that the export does not show in full, and the answer is to edit
+the file in Git instead. This applies when:
+
+- the record's `acceptance` has more than 20 entries, or its `depends_on` has more than
+  20 different IDs (the export lists each ID once);
+- the export leaves out a `depends_on` ID because its scoped form is over 128 characters;
+- the export shows an existing acceptance entry differently from the record, because it
+  cuts it (text at 256 characters, a feature item `id` at 128), redacts it or escapes it.
+
+Only the list being set is checked. A proposal that leaves that list alone is not
+affected, so a task with 21 acceptance items can still change its `status`.
+
+## How patches show text
+
+`milestone propose`, `record propose` and `research roadmap-preview` write text as
+readable Unicode: `é`, `—` and `«` appear as themselves, not as `\xE9` escapes. A
+character is written as itself only when it is sure to show as itself. That means a
+left-to-right letter, digit, punctuation mark or symbol, in text that is in Unicode NFC
+form. Everything else stays a YAML escape in a double-quoted string, as before:
+
+- no-break and other special spaces (`\_`, `\u202F`);
+- combining marks, decomposed accents and variation selectors;
+- blank fillers such as the Hangul fillers and the braille blank;
+- right-to-left letters.
+
+The stored value is the same either way, so French spacing before `:` and `?` survives
+the round trip, and two entries that differ only by such a character still look
+different in the patch. Control and bidirectional formatting characters are refused, as
+before. Letters of another script that look like Latin letters (Cyrillic `а` for `a`)
+are not detected.

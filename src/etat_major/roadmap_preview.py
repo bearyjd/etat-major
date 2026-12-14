@@ -7,7 +7,6 @@ from difflib import unified_diff
 from pathlib import Path
 from typing import Literal
 
-import yaml
 from pydantic import ValidationError
 
 from etat_major.localfiles import directory_names, open_directory, read_text_kib
@@ -18,6 +17,7 @@ from etat_major.research_brief import _contains_sensitive
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe
 from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, load_workspace
+from etat_major.yaml_text import dump_readable
 
 _SECTIONS = ("milestones", "features")
 _MILESTONE_FIELDS = frozenset(("id", "title", "horizon", "outcome", "target_date", "checkpoints"))
@@ -208,7 +208,7 @@ def _patch(section: Section, project: str, record: Feature | Milestone) -> str:
             research=[str(ref) for ref in record.research],
             milestones=[str(ref) for ref in record.milestones],
         )
-    frontmatter = yaml.safe_dump(fields, sort_keys=False, allow_unicode=False)
+    frontmatter = dump_readable(fields)
     target = f"{section}/{project}/{record.id}-roadmap.md"
     lines = unified_diff(
         [], f"---\n{frontmatter}---\n".splitlines(keepends=True), "/dev/null", f"b/{target}"
