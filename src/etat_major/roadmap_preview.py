@@ -6,7 +6,7 @@ from collections import Counter
 from difflib import unified_diff
 from pathlib import Path
 from typing import Literal
-from unicodedata import normalize
+from unicodedata import category, normalize
 
 import yaml
 from pydantic import ValidationError
@@ -29,8 +29,17 @@ _MAX_RECORDS = 20
 Section = Literal["milestones", "features"]
 
 
+def _plain_spaces(value: object) -> object:
+    """Turn NBSP, narrow NBSP and other Zs separators into plain spaces (French typography)."""
+    if isinstance(value, str):
+        return "".join(" " if category(c) == "Zs" else c for c in value)
+    if isinstance(value, list):
+        return [_plain_spaces(item) for item in value]
+    return value
+
+
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result = dict(pairs)
+    result = {key: _plain_spaces(value) for key, value in pairs}
     if len(result) != len(pairs):
         raise ValueError("duplicate JSON key")
     return result
@@ -63,14 +72,12 @@ def _validate_values(path: Path, field: str, value: object, depth: int = 0) -> N
     if depth > 3:
         raise TaskFileError(path, field, "unexpected nesting")
     if isinstance(value, str):
-        if (
-            len(value) > 1000
-            or not value.strip()
-            or safe(value) != value
-            or any(is_invisible(char) for char in value)
-            or normalize("NFC", value) != value
-        ):
+        if len(value) > 1000 or not value.strip() or safe(value) != value:
             raise TaskFileError(path, field, "expected single-line text up to 1000 characters")
+        if any(is_invisible(char) for char in value):
+            raise TaskFileError(path, field, "contains an invisible character; remove it")
+        if normalize("NFC", value) != value:
+            raise TaskFileError(path, field, "text is not in NFC form; recompose accents")
         prose = not field.endswith((".research", ".milestones"))
         if _contains_sensitive(value, prose=prose):
             raise TaskFileError(path, field, "redaction check found sensitive content")

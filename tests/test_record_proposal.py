@@ -380,13 +380,25 @@ def test_bidi_controls_are_still_refused(workspace_dir, tmp_path, capsys):
 
 @pytest.mark.parametrize(
     "char",
-    ["͏", "ᅟ", "ᅠ", "ㅤ", "ﾠ", "⠀", "︀", "\U000e0100", "឴", "\u00a0", "\u2003", "\u202f", "\u3000"],
+    ["͏", "ᅟ", "ᅠ", "ㅤ", "ﾠ", "⠀", "︀", "\U000e0100", "឴"],
 )
 def test_invisible_lookalike_characters_are_refused(workspace_dir, tmp_path, capsys, char):
     rev = _task_rev(workspace_dir)
     changes = {"acceptance": ["Same", f"Sa{char}me"]}
     assert _run(workspace_dir, tmp_path, "task", "0042", rev, changes) == 2
-    assert not capsys.readouterr().out
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "invisible character" in captured.err
+
+
+@pytest.mark.parametrize("char", ["\u00a0", "\u202f", "\u2003", "\u3000"])
+def test_non_plain_spaces_are_written_as_plain_spaces(workspace_dir, tmp_path, capsys, char):
+    rev = _task_rev(workspace_dir)
+    changes = {"acceptance": [f"Latence visible{char}: pr\u00eate{char}?"]}
+    assert _run(workspace_dir, tmp_path, "task", "0042", rev, changes) == 0
+    patch = capsys.readouterr().out
+    assert "Latence visible : pr\u00eate ?" in patch
+    assert char not in patch
 
 
 def test_decomposed_text_that_looks_like_precomposed_text_is_refused(
@@ -395,4 +407,6 @@ def test_decomposed_text_that_looks_like_precomposed_text_is_refused(
     rev = _task_rev(workspace_dir)
     changes = {"acceptance": ["\u00e9t\u00e9", "e\u0301te\u0301"]}
     assert _run(workspace_dir, tmp_path, "task", "0042", rev, changes) == 2
-    assert not capsys.readouterr().out
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "NFC" in captured.err
