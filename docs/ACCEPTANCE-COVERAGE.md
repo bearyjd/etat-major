@@ -26,9 +26,12 @@ stored status.
 - Nothing links a checkpoint to an acceptance item. The reference grammar accepts a `#fragment`
   only on research references (`src/etat_major/refs.py`, `parse_ref`), so a feature item cannot
   be named by a reference today.
-- The planning export lists a milestone's checkpoints as id and title
-  (`exported_checkpoint` in `src/etat_major/milestone_proposal.py`, rows in
-  `src/etat_major/planning_roadmap.py`).
+- The planning export lists each checkpoint's id, title, proof and a derived state that is
+  always `unverified` (`CheckpointRow` in `src/etat_major/planning_roadmap.py` and
+  `docs/contracts/schemas/planning.schema.json`).
+- The export already lists each milestone's `feature_ids` (`MilestoneRow`) and each feature's
+  acceptance items with state `unverified` (`Roadmap.feature_details[].acceptance`,
+  `FeatureDetail` and `AcceptanceItem`). The data option C needs is therefore already exported.
 
 ## 3. Worked example: public NetLens records, as they are
 
@@ -111,19 +114,20 @@ which shows a link is a human judgement, not something to infer. Whether any ite
   `exported_acceptance` already pin to exactly `id` and `text`, and feature revisions change
   for features that use it.
 
-### C. No stored link, coarse derived list per milestone
+### C. No stored link, consumer-side comparison list (plugin only)
 
-No new keys. The export derives, for each milestone, the acceptance items of every feature that
-points at it, and lists them beside the milestone's checkpoints so a person compares by eye.
+No new keys and no core change. The planning export already carries, for each milestone, its
+`feature_ids` and its checkpoints, and for each feature its acceptance items (state
+`unverified`). A consumer such as the plugin can list the acceptance items of every feature
+that points at a milestone beside that milestone's checkpoints, so a person compares by eye.
 
-- Record keys touched: none.
+- Record keys touched: none. Export keys added: none.
 - Reference grammar: unchanged.
-- Planning export would add: a per-milestone list of "acceptance items of linked features",
-  read-only.
-- Author: nobody; derived.
-- Trade-off: nothing to maintain and no contract change beyond one export key, but it cannot
-  say an item is uncovered, only that it needs reading. For m4 it would list a1 to a3 next to
-  c1 and c2 and leave the judgement to the reader.
+- Author: nobody; derived by the consumer from the existing export.
+- Release: no exporter change, so the exporter version and the plugin gate stay as they are.
+- Trade-off: nothing to maintain and no core contract change, but it cannot say an item is
+  uncovered, only that it needs reading. For m4 the export already has `feature_ids` with
+  feature 0092 and its a1 to a3 next to checkpoints c1 and c2; the reader judges the match.
 
 ## 5. Derived output
 
@@ -159,7 +163,7 @@ that no checkpoint names. Rules:
 - Release number: a new export key is a feature, so under the 0.x rule the next release would
   be 0.7.0. The plugin's exporter gate is `>=0.1.0 <0.7.0` (paseo-etat-major README), so
   v0.10.0 of the plugin rejects a 0.7.0 exporter until its gate is widened and released.
-  Option C also adds an export key and has the same consequence.
+  This applies to A and B. Option C needs no exporter change, so no 0.7.0 and no gate bump.
 
 ## 7. Recommendation and conditions
 
@@ -167,7 +171,7 @@ Recommendation: wait, as practice 4 already says, for the first real milestone w
 checkpoints are authored after the handoff. If the maintainer proceeds, prefer option A: the
 milestone author is already writing checkpoints, the link is one list in one place, and
 feature records and their revisions stay untouched. Option C is the cheapest first step if a
-stored link feels premature.
+stored link feels premature: it is plugin-only and needs no core release.
 
 Implementation is additive only if all of these hold:
 
@@ -191,7 +195,7 @@ Tests an implementation must start with:
   milestone is not reported;
 - schema and `docs/contracts` match the output, and the smoke baseline pin
   (`test_full_baseline_tracks_public_cli_leaves`) is updated if a CLI leaf changes;
-- the `CHANGELOG.md` Unreleased entry names the 0.7.0 gate consequence.
+- for A or B, the `CHANGELOG.md` Unreleased entry names the 0.7.0 gate consequence.
 
 Open questions for the maintainer:
 
@@ -201,6 +205,7 @@ Open questions for the maintainer:
 3. Should a checkpoint naming an item of a feature that does not point at its milestone be a
    warning or an error?
 4. How should the plugin word the list ("not named by any checkpoint" rather than "uncovered"),
-   and is a plugin gate bump to accept 0.7.0 wanted with it?
-5. Is it acceptable to bump to 0.7.0 for this alone, or should it ship with other export
+   and, for A or B, is a plugin gate bump to accept 0.7.0 wanted with it? (Option C needs
+   neither.)
+5. For A or B, is it acceptable to bump to 0.7.0 for this alone, or should it ship with other export
    additions?
