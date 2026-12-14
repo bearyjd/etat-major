@@ -19,6 +19,12 @@ stored status.
   (`src/etat_major/planning.py`, class `Checkpoint`). It stores no status.
 - A feature's acceptance items are `Acceptance` records with `id` and `text`
   (`src/etat_major/records.py`, classes `Acceptance` and `Feature`).
+- Feature acceptance ids are free text and not unique in stored records: `Acceptance.id` is a
+  non-empty string with no pattern (`records.py`), and only draft imports reject a duplicate
+  (`roadmap_preview.py`). The `CHANGELOG.md` line "Existing records that repeat an entry stay
+  valid" keeps stored duplicates legal. So an id may repeat, or be one a fragment cannot spell
+  (for example `A 1` or `x#y`). Checkpoint ids differ: they have a pattern and must be unique
+  (`planning.py`, `Checkpoint.id` and `_unique_checkpoint_ids`).
 - A task's acceptance items are plain strings with no id (`src/etat_major/taskfile.py`,
   field `acceptance: tuple[Text, ...]`).
 - A feature points at many milestones (`Feature.milestones`, `records.py`). A task points at
@@ -87,12 +93,19 @@ which shows a link is a human judgement, not something to infer. Whether any ite
 
 - Record keys touched: `Checkpoint` (new optional `covers`); milestone records only.
 - Reference grammar: needs a feature fragment `feature:P/ID#aN`, so `parse_ref` allows a
-  fragment on feature references with an acceptance-id pattern. Today only research takes one.
+  fragment on feature references. Today only research takes one. There is no acceptance-id
+  pattern to reuse (see section 2), and none may be added to `Acceptance.id`, since records that
+  validate today would fail. The fragment pattern applies only when reading a `covers` entry.
+  An item whose id is duplicated in its feature, or that the pattern cannot express, cannot be
+  named: warn and leave it unnamed (it shows in the derived list), never reject the record.
 - Planning export would add: per checkpoint, its `covers` list; per milestone, the derived
   uncovered list (section 5).
 - Author: the person who writes the milestone, usually after the research handoff. Natural
   where the checkpoint is drafted.
-- Trade-off: one place to read "what does this checkpoint prove". A checkpoint can name an item
+- Trade-off: one place to read "what does this checkpoint prove". Unlike B, it depends on
+  free-text, non-unique acceptance ids, so some items can never be named (B's target ids are
+  patterned and unique, which favours B on this point; A still wins on leaving features and
+  their revisions untouched). A checkpoint can name an item
   of a feature that does not point at that milestone; that needs a rule (warn, do not reject).
 
 ### B. Optional checkpoint reference on a feature acceptance item
@@ -190,6 +203,9 @@ Tests an implementation must start with:
 - a checkpoint without the key round-trips identically through `milestone propose` and
   `roadmap-preview`; one with the key is accepted, and malformed or unknown references are
   rejected with the existing error shape;
+- a feature with a duplicate acceptance id, or one the fragment pattern cannot express, still
+  validates with unchanged output and revision; a `covers` entry naming it warns and is left
+  unnamed;
 - `parse_ref` accepts `feature:P/ID#aN` and still rejects fragments on tasks and milestones;
 - the export lists NetLens m4 items as covered or uncovered as authored, and a feature with no
   milestone is not reported;
