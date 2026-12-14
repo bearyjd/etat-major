@@ -19,6 +19,10 @@ evidence. Anything not tested on a real device is unverified.
 
 FEATURE_APPROACHES = """## Approaches
 
+Return research findings in one response section using the exact Answer format below.
+Keep the approaches and the clarifying questions in their own sections, so only the
+findings are pasted into the importer.
+
 Offer two or three approaches for this feature, each with its trade-offs and what
 would make it wrong. A person picks one. Do not pick for them.
 """

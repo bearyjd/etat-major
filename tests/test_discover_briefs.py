@@ -237,25 +237,26 @@ def test_the_demo_feature_brief_fits_the_cap(workspace_dir):
     assert row.refused is None and len(row.text) < MAX_BRIEF_CHARS
 
 
-def test_a_source_just_under_the_cap_is_refused_for_size(workspace_dir):
-    _set_outcome(workspace_dir, "w" * (MAX_BRIEF_CHARS - 1500))
+def test_a_source_the_added_sections_push_over_the_cap_is_refused_for_size(workspace_dir):
+    # About 3,500 characters of plain words: no secret-like value, and small enough
+    # that the brief fits the cap only without the planning sections.
+    _set_outcome(workspace_dir, ("word " * 700).strip())
     (row,), _ = build_briefs(_features(workspace_dir), "netlens")
-    assert row.text is None and row.refused in {"size", "outcome"}
+    assert row.text is None and row.refused == "size"
 
 
-def test_a_page_of_full_size_briefs_stays_within_the_limit(workspace_dir):
-    from etat_major.discover_html import LIMIT
+def test_a_source_just_under_the_cap_is_briefed(workspace_dir):
+    _set_outcome(workspace_dir, ("word " * 500).strip())
+    (row,), _ = build_briefs(_features(workspace_dir), "netlens")
+    assert row.refused is None and 7000 < len(row.text) <= MAX_BRIEF_CHARS
 
+
+def test_a_page_of_full_size_briefs_is_rendered_not_dropped(workspace_dir):
     (feature,) = _features(workspace_dir)
-    # The largest source that is still briefed: grow the outcome until refused.
-    size, best = 100, None
-    while size < MAX_BRIEF_CHARS:
-        big = feature.model_copy(update={"outcome": ("word " * size).strip()})
-        (row,), _ = build_briefs((big,), "netlens")
-        if row.text is None:
-            break
-        best, size = row, size + 100
-    assert best is not None
+    big = feature.model_copy(update={"outcome": ("word " * 500).strip()})
+    (best,), _ = build_briefs((big,), "netlens")
+    assert best.text is not None
     rows = tuple(replace(best, feature=f"netlens/{n:04d}") for n in range(MAX_BRIEFS))
     html = render(DiscoverView((), (), briefs=rows, omitted_briefs=0))
-    assert len(html.encode()) < LIMIT or "Briefs left out" in html
+    assert "Briefs left out" not in html
+    assert html.count("<textarea") == MAX_BRIEFS

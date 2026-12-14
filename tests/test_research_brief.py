@@ -188,6 +188,9 @@ def test_feature_brief_has_the_planning_sections_in_order(workspace_dir, tmp_pat
     assert brief.endswith(_TEMPLATE.split("## Answer format", 1)[1])
     assert "Kind: ux" in brief.split("## UI, UX and workflow checklist", 1)[1]
     assert "milestones" not in brief.split("## Approaches", 1)[1]
+    lead = brief.split("## Approaches", 1)[1].split("Offer two", 1)[0]
+    assert "only the\nfindings are pasted into the importer" in lead
+    assert "own sections" in lead
 
 
 def test_checklist_is_single_sourced_in_both_briefs(workspace_dir, tmp_path):
