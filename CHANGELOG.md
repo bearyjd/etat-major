@@ -10,6 +10,7 @@ All notable changes to État-major are listed here. The format follows
 ### Fixed
 
 - `record propose` and `milestone propose` read the record once, so the revision check and the patch rest on the same text. They refuse repeated `depends_on` IDs, repeated acceptance entries and replacement of an acceptance or `depends_on` list that the export truncates (over 20 entries), and they write accented text as readable Unicode instead of `\xE0` escapes. `research roadmap-preview` does the same.
+- Proposals and roadmap drafts refuse invisible lookalike characters (combining grapheme joiner, Hangul and braille fillers, variation selectors), which the readable-Unicode patch would otherwise show as ordinary text.
 
 ## [0.6.1] - 2026-12-14
 

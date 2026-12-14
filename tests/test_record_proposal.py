@@ -376,3 +376,14 @@ def test_bidi_controls_are_still_refused(workspace_dir, tmp_path, capsys):
     rev = _task_rev(workspace_dir)
     assert _run(workspace_dir, tmp_path, "task", "0042", rev, {"acceptance": ["a‮b"]}) == 2
     assert not capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "char",
+    ["͏", "ᅟ", "ᅠ", "ㅤ", "ﾠ", "⠀", "᠎", "︀", "\U000e0100", "឴"],
+)
+def test_invisible_lookalike_characters_are_refused(workspace_dir, tmp_path, capsys, char):
+    rev = _task_rev(workspace_dir)
+    changes = {"acceptance": ["Same", f"Sa{char}me"]}
+    assert _run(workspace_dir, tmp_path, "task", "0042", rev, changes) == 2
+    assert not capsys.readouterr().out

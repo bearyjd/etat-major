@@ -16,7 +16,7 @@ from etat_major.records import Feature
 from etat_major.refs import PROJECT_ID, Ref
 from etat_major.research_brief import _contains_sensitive
 from etat_major.taskfile import TaskFileError
-from etat_major.text_safety import safe
+from etat_major.text_safety import is_invisible, safe
 from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, load_workspace
 
 _SECTIONS = ("milestones", "features")
@@ -62,7 +62,12 @@ def _validate_values(path: Path, field: str, value: object, depth: int = 0) -> N
     if depth > 3:
         raise TaskFileError(path, field, "unexpected nesting")
     if isinstance(value, str):
-        if len(value) > 1000 or not value.strip() or safe(value) != value:
+        if (
+            len(value) > 1000
+            or not value.strip()
+            or safe(value) != value
+            or any(is_invisible(char) for char in value)
+        ):
             raise TaskFileError(path, field, "expected single-line text up to 1000 characters")
         prose = not field.endswith((".research", ".milestones"))
         if _contains_sensitive(value, prose=prose):

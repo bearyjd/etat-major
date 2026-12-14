@@ -13,6 +13,25 @@ def is_control(char: str) -> bool:
     return category(char) in {"Cc", "Cf"}
 
 
+_INVISIBLE_RANGES = (
+    (0x034F, 0x034F),  # combining grapheme joiner
+    (0x115F, 0x1160),  # Hangul choseong and jungseong fillers
+    (0x17B4, 0x17B5),  # Khmer inherent vowels
+    (0x180B, 0x180F),  # Mongolian free variation selectors and vowel separator
+    (0x2800, 0x2800),  # braille blank
+    (0x3164, 0x3164),  # Hangul filler
+    (0xFE00, 0xFE0E),  # variation selectors (U+FE0F stays for emoji)
+    (0xFFA0, 0xFFA0),  # halfwidth Hangul filler
+    (0xE0100, 0xE01EF),  # variation selectors supplement
+)
+
+
+def is_invisible(char: str) -> bool:
+    """Whether a character renders as nothing yet is not escaped by ``safe``."""
+    codepoint = ord(char)
+    return any(low <= codepoint <= high for low, high in _INVISIBLE_RANGES)
+
+
 def _escape(char: str) -> str:
     if category(char) not in _ESCAPED_CATEGORIES:
         return char
