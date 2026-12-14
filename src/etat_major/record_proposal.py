@@ -66,7 +66,7 @@ def _read(path: Path) -> dict:
         raise TaskFileError(path, "json", "expected schema, kind, record, base and set")
     if data["schema"] != SCHEMA:
         raise TaskFileError(path, "schema", f"expected {SCHEMA}")
-    if data["kind"] not in _SETTABLE:
+    if not isinstance(data["kind"], str) or data["kind"] not in _SETTABLE:
         raise TaskFileError(path, "kind", "expected task or feature")
     if not isinstance(data["record"], str) or not _RECORD_ID.fullmatch(data["record"]):
         raise TaskFileError(path, "record", "expected a record id")
@@ -87,6 +87,9 @@ def _read(path: Path) -> dict:
     return data
 
 
+_SAFE_NAME = re.compile(r"[A-Za-z0-9._-]+")
+
+
 def _find(workspace: Path, kind: Kind, project: str, record_id: str, source: Path):
     """Return the file name, its text and the parsed record from the project directory."""
     collection = f"{kind}s"
@@ -105,6 +108,8 @@ def _find(workspace: Path, kind: Kind, project: str, record_id: str, source: Pat
             if len(matches) != 1:
                 raise TaskFileError(source, "record", "record does not resolve to one file")
             name = matches[0]
+            if not _SAFE_NAME.fullmatch(name):
+                raise TaskFileError(source, "record", "file name has unsupported characters")
             parse = parse_task if kind == "task" else load_feature
             record = parse(Path(project) / name, dir_fd=fd)
             text = read_text(Path(name), 1, dir_fd=fd)
@@ -120,13 +125,19 @@ def _dependency_graph(fd: int, names: list[str], source: Path) -> dict[str, tupl
     graph: dict[str, tuple[str, ...]] = {}
     for name in names:
         if name.endswith(".md"):
-            task = parse_task(Path(name), dir_fd=fd)
+            try:
+                task = parse_task(Path(name), dir_fd=fd)
+            except (TaskFileError, OSError, ValueError):
+                # A broken sibling cannot be a dependency; it must not block this proposal.
+                continue
             graph[task.id] = task.depends_on
     return graph
 
 
 def _check_dependencies(path: Path, own: str, wanted: list, graph: dict) -> None:
     for dep in wanted:
+        if not isinstance(dep, str):
+            raise TaskFileError(path, "set.depends_on", "expected task ids as strings")
         if dep == own:
             raise TaskFileError(path, "set.depends_on", "a task cannot depend on itself")
         if dep not in graph:
