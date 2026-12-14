@@ -1,3 +1,3 @@
 """État-major: a living visual map of repositories and their progress."""
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
