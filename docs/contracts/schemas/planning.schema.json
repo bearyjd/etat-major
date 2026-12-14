@@ -34,7 +34,7 @@
     "roadmapMilestone": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "horizon", "outcome", "target_date", "task_ids", "feature_ids", "checkpoints"],
+      "required": ["id", "title", "horizon", "outcome", "target_date", "task_ids", "feature_ids", "checkpoints", "revision"],
       "properties": {
         "id": {"$ref": "#/$defs/roadmapId"},
         "title": {"type": "string"},
@@ -63,7 +63,7 @@
     "roadmapTask": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "explicitly_blocked", "blockers", "acceptance"],
+      "required": ["id", "explicitly_blocked", "blockers", "acceptance", "revision"],
       "properties": {
         "depends_on": {"$ref": "#/$defs/roadmapIds"},
         "revision": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
@@ -76,7 +76,7 @@
     "roadmapFeature": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "acceptance"],
+      "required": ["id", "acceptance", "revision"],
       "properties": {
         "revision": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
         "id": {"$ref": "#/$defs/roadmapId"},

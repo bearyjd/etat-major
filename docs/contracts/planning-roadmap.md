@@ -4,6 +4,11 @@
 `roadmap` object in the existing `etat-major/planning@1` payload. Older
 snapshots can omit it. The existing task states and evidence remain authoritative.
 
+Every milestone, `task_details` row and `feature_details` row always carries `revision`, and
+the JSON Schema requires it from this release. The exporter has emitted it since 0.6.0, so the
+marker stays `etat-major/planning@1`. A consumer validating an export from an exporter older
+than 0.6.0 needs that release's schema. The `roadmap` object itself stays optional.
+
 | Field | Meaning |
 | --- | --- |
 | `milestones` | Project-scoped milestone IDs, titles, horizons (`now`, `next`, `later`), outcomes and optional ISO target dates. `task_ids` comes from direct task assignments. `feature_ids` comes from feature milestone references. `checkpoints` lists up to 20 authored steps, each with an `id`, a `title`, a `proof` kind (`commit`, `pr`, `check`, `release` or `acceptance`) and `state`, which is always `unverified`. An empty list means the milestone has no checkpoints. The export never marks a checkpoint closed. `revision` is a 16-character digest of the milestone's authored fields and body. Send it back as `base` in a milestone proposal so a change made after the export is refused as stale. |
