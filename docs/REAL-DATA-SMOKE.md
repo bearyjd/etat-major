@@ -45,7 +45,7 @@ The three Floorplan operations run in order through the existing pinned wrapper.
 
 ## NetLens snapshot
 
-The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectations for 21 operations on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. The original [NetLens run](https://github.com/bearyjd/etat-major/pull/24) passed its 17 operations. The baseline later added the three CLI exports and roadmap patch preview. For reproduction:
+The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectations for 23 operations on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. The original [NetLens run](https://github.com/bearyjd/etat-major/pull/24) passed its 17 operations. The baseline later added the three CLI exports, roadmap patch preview, milestone propose and record propose. For reproduction:
 
 - Generate Trail wiring from a disposable copy of that revision. Supply the same recorded wiring to the index, Gradle and seed operations.
 - For Floorplan, use the pinned deterministic runner with this architecture input in `floorplan/architecture.json`. Generate the read-only graph first, then prepare a separate disposable copy containing the same architecture input for the three wrapper checks.
@@ -57,7 +57,9 @@ The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectati
 - Copy `tests/fixtures/demo-workspace` into a temporary workspace. Seed `components/netlens.yaml` there with `components seed`, the NetLens root and its Trail wiring. This model consists of unreviewed proposals. Use `netlens`, `feature:netlens/0031` and `core/network/build.gradle.kts` for the project, feature and map inputs.
 - Use the two recorded JSON files in `tests/fixtures/progress/`, the date `2026-11-23` and a temporary copy of `tests/fixtures/research/sample.md` with the `SOURCE_URL` placeholder replaced by `https://example.org/topic/1`. The intent, answer and GitHub records in this exercise are demonstration inputs. The Git history, scanned files, Gradle declarations, Trail symbols and Floorplan scan come from the named revision.
 
-A separate run of the released v0.5.1 `export understand` checked both output modes against full recordings of the pinned NetLens revision. See [the export measurements](LIMITS.md#understand-export-on-full-netlens-recordings). On 2026-12-08, all 21 operations in the current baseline passed on that revision using fresh Floorplan and Trail recordings. The run also enabled `--understand` and received HTTP 200 from the local inspector. The component model consisted of seeded proposals.
+A separate run of the released v0.5.1 `export understand` checked both output modes against full recordings of the pinned NetLens revision. See [the export measurements](LIMITS.md#understand-export-on-full-netlens-recordings). On 2026-12-08, all 21 operations of the then-current baseline passed on that revision using fresh Floorplan and Trail recordings. The run also enabled `--understand` and received HTTP 200 from the local inspector. The component model consisted of seeded proposals.
+
+On 2026-12-14 the full 23-operation baseline ran without `--partial` and with `--understand` on that revision: 23 PASS, 0 FAIL, 0 SKIP, exit code 0. The run used État-major commit `dd53e5b27de863ace6cdf8d3c663003280d6b7a7`, a stacked branch on main commit `786380309872c1f43f98de5b36ca26b41afaaa32` that adds the unmerged feature brief change and design documents. Floorplan was the pinned commit `94f81b463b7617e06d873ac71323ce71644c8399` (tag `floorplan--v0.11.0`) and Trail was 0.30.5 (structural build, no `trail init`). Only the deterministic scan, build and refresh steps ran, with no model-backed step and no viewer. The Floorplan graph came from one disposable copy and the three wrapper checks from a second. The component model consisted of seeded proposals.
 
 ## Data-size and latency observations
 

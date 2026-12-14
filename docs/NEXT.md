@@ -11,7 +11,7 @@ Updated 2026-12-14. Keep this file under 60 lines. Working rules are in `AGENTS.
 - The read-only [Discover page](PLANNING.md#discover-page) shows decisions, research, copyable feature and project research briefs, import commands and a review checklist. Research import, source review and roadmap adoption are maintainer steps. The project brief passed local phone-width checks.
 - The [Trail runner](contracts/trail-adapter.md#building-a-fresh-local-graph) builds in disposable checkouts and validates `meta.version`. Real-data checks covered both `graft/` and `.trail/cache/`.
 - The [Floorplan runner](FLOORPLAN-RUNNER.md) runs only deterministic `scan`, `build` and `refresh`. A real Android checkout copy retained all 80 authored component IDs across a rename and reported both paths.
-- The read-only [Understand inspector](UNDERSTAND-MVP.md) (#23) shows components, files and symbols with coverage and provenance. The [real-data smoke runner](REAL-DATA-SMOKE.md) now passes all 21 pinned NetLens operations, including the three exports and roadmap preview. The run also exercised the local Understand route.
+- The read-only [Understand inspector](UNDERSTAND-MVP.md) (#23) shows components, files and symbols with coverage and provenance. The [real-data smoke runner](REAL-DATA-SMOKE.md) now passes all 23 pinned NetLens operations, including the three exports and roadmap preview. The run also exercised the local Understand route.
 - NetLens v0.5.0 passed isolated deployment-host staging from release commit `e1d0873`. Loopback browser, matched Meute evidence, both refresh controls and stale-snapshot checks passed. Staging stopped with input checksums unchanged.
 
 ## Deployment-host follow-ons
@@ -26,7 +26,7 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 ## Proposals
 
 - [Research expansion](RESEARCH-EXPANSION.md): a proposal, not a decision, for feature-comparison, market and UX briefs and milestone checkpoints, all through the manual handoff.
-- The north-star work (brainstorming and building roadmaps and milestones) is scheduled in the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later). Next actions: work the five m4 tasks accepted as drafts in [netlens-android#268](https://github.com/bearyjd/netlens-android/pull/268), and run the full real-data smoke (11 of 21 operations passed on 2026-12-13; the rest need full Floorplan and Trail recordings).
+- The north-star work (brainstorming and building roadmaps and milestones) is scheduled in the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later). Next actions: work the five m4 tasks accepted as drafts in [netlens-android#268](https://github.com/bearyjd/netlens-android/pull/268), and run one real loop. The full NetLens real-data smoke passed 23 of 23 operations on 2026-12-14 (see [the smoke guide](REAL-DATA-SMOKE.md#netlens-snapshot)).
 - [Roadmap practices](ROADMAP-PRACTICES.md): a proposal, not a decision, that records the north star (brainstorming and building roadmaps and milestones) and the verified practices from popular planning skills.
 
 ## Understand and indexing
