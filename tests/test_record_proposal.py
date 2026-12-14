@@ -239,3 +239,140 @@ def test_a_malformed_sibling_task_does_not_block_a_proposal(workspace_dir, tmp_p
     changes = {"status": "blocked"}
     assert _run(workspace_dir, tmp_path, "task", "0042", _task_rev(workspace_dir), changes) == 0
     assert "+status: blocked" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("kind", "record", "changes", "fragments"),
+    [
+        ("task", "0042", {"depends_on": ["0041", "0041"]}, ("set.depends_on", "duplicate")),
+        ("task", "0042", {"acceptance": ["Same", "Same"]}, ("set.acceptance", "duplicate")),
+        (
+            "feature",
+            "0031",
+            {"acceptance": [{"id": "a1", "text": "One."}, {"id": "a1", "text": "Two."}]},
+            ("set.acceptance", "duplicate"),
+        ),
+    ],
+)
+def test_duplicate_entries_are_usage_errors(
+    workspace_dir, tmp_path, capsys, kind, record, changes, fragments
+):
+    rev = _task_rev(workspace_dir) if kind == "task" else _feature_rev(workspace_dir)
+    assert _run(workspace_dir, tmp_path, kind, record, rev, changes) == 2
+    result = capsys.readouterr()
+    assert not result.out and all(f in result.err for f in fragments)
+
+
+def test_a_feature_proposal_with_distinct_ids_is_accepted(workspace_dir, tmp_path, capsys):
+    items = [{"id": "a1", "text": "One."}, {"id": "a2", "text": "Two."}]
+    changes = {"acceptance": items}
+    assert (
+        _run(workspace_dir, tmp_path, "feature", "0031", _feature_rev(workspace_dir), changes) == 0
+    )
+
+
+def _long_task(workspace, count, field):
+    file = next((workspace / "tasks/netlens").glob("0042-*.md"))
+    text = file.read_text()
+    if field == "acceptance":
+        items = "".join(f"  - Item {i}\n" for i in range(count))
+        text = text.replace("  - Graph updates at least once per second\n", items)
+    else:
+        text = text.replace("depends_on: [0041]", f"depends_on: [{', '.join(['0041'] * count)}]")
+    file.write_text(text)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("acceptance", ["One", "Two"]), ("depends_on", ["0041"])]
+)
+def test_lists_the_export_cuts_off_are_not_replaced(workspace_dir, tmp_path, capsys, field, value):
+    _long_task(workspace_dir, 21, field)
+    rev = _task_rev(workspace_dir)
+    assert _run(workspace_dir, tmp_path, "task", "0042", rev, {field: value}) == 2
+    result = capsys.readouterr()
+    assert not result.out and f"set.{field}" in result.err and "edit the file in Git" in result.err
+
+
+def test_a_long_list_is_fine_when_the_proposal_leaves_it_alone(workspace_dir, tmp_path, capsys):
+    _long_task(workspace_dir, 21, "acceptance")
+    assert (
+        _run(
+            workspace_dir, tmp_path, "task", "0042", _task_rev(workspace_dir), {"status": "blocked"}
+        )
+        == 0
+    )
+
+
+def test_exactly_twenty_entries_can_be_replaced(workspace_dir, tmp_path, capsys):
+    _long_task(workspace_dir, 20, "acceptance")
+    rev = _task_rev(workspace_dir)
+    assert _run(workspace_dir, tmp_path, "task", "0042", rev, {"acceptance": ["One", "Two"]}) == 0
+
+
+@pytest.mark.parametrize("kind", ["task", "feature"])
+def test_the_record_is_read_once_and_the_patch_rests_on_that_text(
+    workspace_dir, tmp_path, capsys, monkeypatch, kind
+):
+    from etat_major import record_proposal, taskfile
+
+    directory = workspace_dir / f"{kind}s/netlens"
+    file = next(directory.glob("0042-*.md" if kind == "task" else "0031-*.md"))
+    original = file.read_text()
+    rev = _task_rev(workspace_dir) if kind == "task" else _feature_rev(workspace_dir)
+    real = taskfile.read_text
+    reads = []
+
+    def reader(path, *args, **kwargs):
+        text = real(path, *args, **kwargs)
+        if Path(path).name == file.name:
+            reads.append(1)
+            file.write_text(text.replace("acceptance:", "acceptance:\n  - Intruder", 1))
+        return text
+
+    monkeypatch.setattr(record_proposal, "read_text", reader)
+    monkeypatch.setattr(taskfile, "read_text", reader)
+    changes = (
+        {"acceptance": ["New one"]}
+        if kind == "task"
+        else {"acceptance": [{"id": "a1", "text": "New one."}]}
+    )
+    assert (
+        _run(workspace_dir, tmp_path, kind, "0042" if kind == "task" else "0031", rev, changes) == 0
+    )
+    patch = capsys.readouterr().out
+    assert len(reads) == 1
+    assert "Intruder" not in patch
+    removed = [
+        ln[1:] for ln in patch.splitlines() if ln.startswith("-") and not ln.startswith("---")
+    ]
+    assert all(ln + "\n" in original for ln in removed)
+
+
+def test_accented_text_stays_readable_in_the_patch(workspace_dir, tmp_path, capsys):
+    from etat_major.taskfile import split_frontmatter
+
+    text = "Latence visible à l'état — prêt"
+    assert (
+        _run(
+            workspace_dir,
+            tmp_path,
+            "task",
+            "0042",
+            _task_rev(workspace_dir),
+            {"acceptance": [text]},
+        )
+        == 0
+    )
+    patch = capsys.readouterr().out
+    assert text in patch and "\\x" not in patch and "\\u" not in patch
+    file = next((workspace_dir / "tasks/netlens").glob("0042-*.md"))
+    added = "\n".join(ln[1:] for ln in patch.splitlines() if ln[:1] in " +" and ln[:3] != "+++")
+    assert text in added
+    block = "---\n" + "id: 0042\n" + "acceptance:\n  - " + text + "\n---\n"
+    assert split_frontmatter(block, file)[0]["acceptance"] == [text]
+
+
+def test_bidi_controls_are_still_refused(workspace_dir, tmp_path, capsys):
+    rev = _task_rev(workspace_dir)
+    assert _run(workspace_dir, tmp_path, "task", "0042", rev, {"acceptance": ["a‮b"]}) == 2
+    assert not capsys.readouterr().out

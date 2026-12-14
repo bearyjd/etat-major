@@ -1,6 +1,7 @@
 """Propose a change to an existing milestone as a patch, never as a write."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -146,3 +147,40 @@ def test_a_hostile_milestone_file_name_is_refused_before_a_patch_header(tmp_path
 
     with pytest.raises(TaskFileError, match="file name"):
         _find(root, "netlens", "m1", tmp_path / "p.json")
+
+
+def test_the_record_is_read_once_and_the_patch_rests_on_that_text(
+    workspace_dir, tmp_path, capsys, monkeypatch
+):
+    from etat_major import milestone_proposal, taskfile
+
+    file = next((workspace_dir / "milestones/netlens").glob("m3-*.md"))
+    original = file.read_text()
+    real = taskfile.read_text
+    reads = []
+
+    def reader(path, *args, **kwargs):
+        text = real(path, *args, **kwargs)
+        if Path(path).name == file.name:
+            reads.append(1)
+            file.write_text(text.replace("horizon: now", "horizon: later"))
+        return text
+
+    monkeypatch.setattr(milestone_proposal, "read_text", reader)
+    monkeypatch.setattr(taskfile, "read_text", reader)
+    assert _run(workspace_dir, tmp_path, _proposal()) == 0
+    patch = capsys.readouterr().out
+    assert len(reads) == 1
+    assert "-horizon: now" in patch
+    assert all(
+        ln[1:] + "\n" in original
+        for ln in patch.splitlines()
+        if ln.startswith("-") and not ln.startswith("---")
+    )
+
+
+def test_accented_outcome_stays_readable(workspace_dir, tmp_path, capsys):
+    outcome = "Latence visible à l'état — prêt"
+    assert _run(workspace_dir, tmp_path, _proposal(outcome=outcome)) == 0
+    patch = capsys.readouterr().out
+    assert outcome in patch and "\\x" not in patch and "\\u" not in patch

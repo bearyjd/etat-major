@@ -62,3 +62,13 @@ derives them. A done task and an accepted feature are refused, and `done` and th
 `accepted_*` keys are not settable, so only a human records acceptance. A stale `base`
 exits 1 with a message starting `stale`. The patch rewrites only the changed keys, and
 nothing is written.
+
+Usage errors (exit 2, empty stdout) also cover repeated entries: duplicate IDs in
+`depends_on`, exact-duplicate strings in a task's `acceptance` and a repeated `id` in a
+feature's `acceptance`. The export shows at most 20 acceptance items and 20 `depends_on`
+IDs, and a proposal replaces the whole list, so a proposal that sets `acceptance` or
+`depends_on` on a record whose current list has more than 20 entries is refused: edit the
+file in Git instead. Exported text is cut at 256 characters and redacted, so such text
+must not be sent back as a replacement. Existing records with repeated entries stay
+valid; only proposals are checked. Text is written as readable Unicode, while control and
+bidirectional characters stay refused.

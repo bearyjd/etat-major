@@ -19,11 +19,17 @@ from pydantic import BaseModel, ValidationError
 from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.localfiles import directory_names, open_directory, read_text, read_text_kib
 from etat_major.milestone_proposal import StaleMilestone
-from etat_major.records import Feature, load_feature
+from etat_major.records import Feature
 from etat_major.refs import PROJECT_ID
 from etat_major.research_brief import _contains_sensitive
 from etat_major.roadmap_preview import _unique_object, _validate_values
-from etat_major.taskfile import Task, TaskFileError, parse_task, split_frontmatter
+from etat_major.taskfile import (
+    Task,
+    TaskFileError,
+    parse_task,
+    split_frontmatter,
+    validate_markdown_model,
+)
 from etat_major.workspace import _DIRECTORY_LIMIT
 
 SCHEMA = "etat-major/record-proposal@1"
@@ -110,10 +116,15 @@ def _find(workspace: Path, kind: Kind, project: str, record_id: str, source: Pat
             name = matches[0]
             if not _SAFE_NAME.fullmatch(name):
                 raise TaskFileError(source, "record", "file name has unsupported characters")
-            parse = parse_task if kind == "task" else load_feature
-            record = parse(Path(project) / name, dir_fd=fd)
             text = read_text(Path(name), 1, dir_fd=fd)
-            others = _dependency_graph(fd, names, source) if kind == "task" else {}
+            record = validate_markdown_model(
+                text,
+                Path(project) / name,
+                Task if kind == "task" else Feature,
+                filename_prefix=True,
+                include_body=kind == "task",
+            )
+            others = _dependency_graph(fd, names, name) if kind == "task" else {}
     except TaskFileError:
         raise
     except (OSError, ValueError):
@@ -121,10 +132,10 @@ def _find(workspace: Path, kind: Kind, project: str, record_id: str, source: Pat
     return name, text, record, others
 
 
-def _dependency_graph(fd: int, names: list[str], source: Path) -> dict[str, tuple[str, ...]]:
+def _dependency_graph(fd: int, names: list[str], own: str) -> dict[str, tuple[str, ...]]:
     graph: dict[str, tuple[str, ...]] = {}
     for name in names:
-        if name.endswith(".md"):
+        if name.endswith(".md") and name != own:
             try:
                 task = parse_task(Path(name), dir_fd=fd)
             except (TaskFileError, OSError, ValueError):
@@ -155,6 +166,26 @@ def _check_dependencies(path: Path, own: str, wanted: list, graph: dict) -> None
         stack.extend(proposed.get(node, ()))
 
 
+def _check_lists(path: Path, current: BaseModel, changes: dict) -> None:
+    """Refuse proposals the export cannot represent faithfully or that repeat an entry."""
+    for field in ("acceptance", "depends_on"):
+        if field in changes and len(getattr(current, field, ())) > _MAX_ITEMS:
+            raise TaskFileError(
+                path,
+                f"set.{field}",
+                f"the record has more than {_MAX_ITEMS} entries, which the export cuts off; "
+                "edit the file in Git instead",
+            )
+    wanted = changes.get("acceptance")
+    if isinstance(wanted, list):
+        keys = [i.get("id") if isinstance(i, dict) else i for i in wanted]
+        if any(isinstance(k, (str, int)) and keys.count(k) > 1 for k in keys):
+            raise TaskFileError(path, "set.acceptance", "duplicate acceptance entry")
+    deps = changes.get("depends_on")
+    if isinstance(deps, list) and any(isinstance(d, str) and deps.count(d) > 1 for d in deps):
+        raise TaskFileError(path, "set.depends_on", "duplicate task id")
+
+
 def record_patch(path: Path, workspace: Path, project: str) -> str:
     """Return a patch that applies the proposal, or raise without writing anything."""
     if (
@@ -179,6 +210,7 @@ def record_patch(path: Path, workspace: Path, project: str) -> str:
     if isinstance(current, Feature) and current.accepted_by is not None:
         raise TaskFileError(path, "record", "an accepted feature records human acceptance")
     changes = data["set"]
+    _check_lists(path, current, changes)
     if "depends_on" in changes:
         _check_dependencies(path, current.id, changes["depends_on"], graph)
     meta, body = split_frontmatter(text, path)

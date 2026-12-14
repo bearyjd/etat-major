@@ -195,3 +195,10 @@ def test_project_brief_asks_for_checkpoints():
     assert "checkpoints" in _PROJECT_QUESTIONS
     text = " ".join(_PROJECT_QUESTIONS.split())
     assert "proof is one of commit, pr, check, release or acceptance" in text
+
+
+def test_accented_titles_are_emitted_verbatim(workspace_dir, tmp_path, capsys, proposal):
+    proposal["features"][0]["title"] = "Chronologie des événements à l'état"
+    assert _run(workspace_dir, tmp_path / "p.json", proposal) == 0
+    patch = capsys.readouterr().out
+    assert "Chronologie des événements à l'état" in patch and "\\x" not in patch

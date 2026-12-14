@@ -208,7 +208,7 @@ def _patch(section: Section, project: str, record: Feature | Milestone) -> str:
             research=[str(ref) for ref in record.research],
             milestones=[str(ref) for ref in record.milestones],
         )
-    frontmatter = yaml.safe_dump(fields, sort_keys=False, allow_unicode=False)
+    frontmatter = yaml.safe_dump(fields, sort_keys=False, allow_unicode=True)
     target = f"{section}/{project}/{record.id}-roadmap.md"
     lines = unified_diff(
         [], f"---\n{frontmatter}---\n".splitlines(keepends=True), "/dev/null", f"b/{target}"

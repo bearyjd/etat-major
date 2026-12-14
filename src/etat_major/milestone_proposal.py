@@ -15,11 +15,11 @@ from pydantic import ValidationError
 
 from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.localfiles import directory_names, open_directory, read_text, read_text_kib
-from etat_major.planning import Milestone, parse_milestone
+from etat_major.planning import Milestone
 from etat_major.refs import PROJECT_ID
 from etat_major.research_brief import _contains_sensitive
 from etat_major.roadmap_preview import _unique_object, _validate_values
-from etat_major.taskfile import TaskFileError, split_frontmatter
+from etat_major.taskfile import TaskFileError, split_frontmatter, validate_markdown_model
 from etat_major.workspace import _DIRECTORY_LIMIT
 
 SCHEMA = "etat-major/milestone-proposal@1"
@@ -96,8 +96,14 @@ def _find(
             name = matches[0]
             if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
                 raise TaskFileError(source, "milestone", "file name has unsupported characters")
-            milestone = parse_milestone(Path(project) / name, dir_fd=fd)
             text = read_text(Path(name), 1, dir_fd=fd)
+            milestone = validate_markdown_model(
+                text,
+                Path(project) / name,
+                Milestone,
+                filename_prefix=True,
+                include_body=True,
+            )
     except TaskFileError:
         raise
     except (OSError, ValueError):

@@ -335,6 +335,33 @@ def _read_markdown(path: Path, dir_fd: int | None) -> str:
         return read_text(path, 1, dir_fd=fd)
 
 
+def validate_markdown_model[T: BaseModel](
+    text: str,
+    path: Path,
+    model: type[T],
+    *,
+    filename_prefix: bool = False,
+    include_body: bool = False,
+) -> T:
+    """Validate already-read record text, so a caller can parse and diff the same bytes."""
+    meta, body = split_frontmatter(text, path)
+    if include_body:
+        meta = {**meta, "body": body, "warnings": scan_markup(body)}
+    try:
+        record = model.model_validate(meta)
+    except ValidationError as exc:
+        raise first_error(path, exc) from None
+    if filename_prefix:
+        prefix = path.name.split("-", 1)[0].removesuffix(".md")
+        if (ident := record.id) != prefix:
+            raise TaskFileError(
+                path,
+                "id",
+                f"id {bounded_repr(ident)} does not match filename prefix {bounded_repr(prefix)}",
+            )
+    return record
+
+
 def load_frontmatter_model[T: BaseModel](
     path: Path,
     model: type[T],
@@ -358,22 +385,9 @@ def load_frontmatter_model[T: BaseModel](
         raise TaskFileError(
             path, None, f"cannot read file: {_brief(detail or 'I/O error')}"
         ) from None
-    meta, body = split_frontmatter(text, path)
-    if include_body:
-        meta = {**meta, "body": body, "warnings": scan_markup(body)}
-    try:
-        record = model.model_validate(meta)
-    except ValidationError as exc:
-        raise first_error(path, exc) from None
-    if filename_prefix:
-        prefix = path.name.split("-", 1)[0].removesuffix(".md")
-        if (ident := record.id) != prefix:
-            raise TaskFileError(
-                path,
-                "id",
-                f"id {bounded_repr(ident)} does not match filename prefix {bounded_repr(prefix)}",
-            )
-    return record
+    return validate_markdown_model(
+        text, path, model, filename_prefix=filename_prefix, include_body=include_body
+    )
 
 
 def _require_stem(path: Path, value: str, label: str) -> None:

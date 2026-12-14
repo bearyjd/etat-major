@@ -5,6 +5,12 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy). Dates are GitHub publication dates in UTC.
 
+## [Unreleased]
+
+### Fixed
+
+- `record propose` and `milestone propose` read the record once, so the revision check and the patch rest on the same text. They refuse repeated `depends_on` IDs, repeated acceptance entries and replacement of an acceptance or `depends_on` list that the export truncates (over 20 entries), and they write accented text as readable Unicode instead of `\xE0` escapes. `research roadmap-preview` does the same.
+
 ## [0.6.1] - 2026-12-14
 
 ### Fixed
