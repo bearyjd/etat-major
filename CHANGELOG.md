@@ -10,8 +10,10 @@ All notable changes to État-major are listed here. The format follows
 ### Changed
 
 - The feature research brief now also asks for two or three approaches, at most five clarifying
-  questions (not imported) and the UI, UX and workflow checklist, matching the project brief.
+  questions (to be kept out of the imported findings) and the UI, UX and workflow checklist, matching the project brief.
   The checklist text is single-sourced in `brief_sections.py`; the project brief is unchanged.
+  The Discover page's 8 KiB cap on a feature brief is unchanged, so a feature can now hold
+  about 5.4k characters of its own text (about 7.2k before) before it is refused for size.
 - The planning JSON Schema now requires `revision` on roadmap milestones, `task_details` and
   `feature_details` rows. This tightens the schema to match the output since 0.6.0; the
   exporter is unchanged and the marker stays `etat-major/planning@1`.
