@@ -144,13 +144,19 @@ def _proof_refs(progress: TaskProgress, proof: str) -> tuple[str, ...]:
     prefix = {"pr": "pr:", "check": "pr:", "commit": "commit:"}.get(proof, "")
     if rung == "unverified":
         return ()
-    return tuple(ref for ref in rung if ref.startswith(prefix))
+    refs = tuple(ref for ref in rung if ref.startswith(prefix))
+    if proof == "check":  # a check proves only a PR that was merged
+        merged = {ref for ref in evidence.merged if ref.startswith("pr:")}
+        return tuple(ref for ref in refs if ref.partition("/")[0] in merged)
+    return refs
 
 
 def _safe_ref(ref: str) -> str:
     """Escape the one untrusted part of a proof ref: a tag name read from Git."""
     kind, _, name = ref.partition(":")
-    return f"tag:{planning_text(name, limit=MAX_ID_LENGTH)}" if kind == "tag" else ref
+    if kind != "tag":
+        return ref
+    return f"tag:{planning_text(name, limit=MAX_ID_LENGTH - len('tag:'))}"
 
 
 def _checkpoint_row(

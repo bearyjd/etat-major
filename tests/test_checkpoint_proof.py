@@ -101,10 +101,38 @@ def test_check_checkpoint_needs_a_recorded_passing_check(history):
     merged(history)  # the fixture PR's only check failed
     assert states(history)["c-check"] == ("unverified", ())
     passing = [{"__typename": "StatusContext", "state": "SUCCESS"}]
-    history.set_prs(
-        history.pr(state="OPEN", mergedAt=None, mergeCommit=None, statusCheckRollup=passing)
-    )
+    merge = history.commit("Merge latency")
+    history.set_prs(history.pr(mergeCommit={"oid": merge}, statusCheckRollup=passing))
     assert states(history)["c-check"] == ("proven", ("pr:7/check:1",))
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"state": "OPEN", "isDraft": True},
+        {"state": "OPEN", "isDraft": False},
+        {"state": "CLOSED"},
+    ],
+)
+def test_unmerged_pr_with_a_passing_check_proves_nothing(history, overrides):
+    link(history, "check")
+    passing = [{"__typename": "StatusContext", "state": "SUCCESS"}]
+    history.set_prs(
+        history.pr(mergedAt=None, mergeCommit=None, statusCheckRollup=passing, **overrides)
+    )
+    assert states(history)["c-check"] == ("unverified", ())
+
+
+@pytest.mark.parametrize("tag", ["v" + "a" * 200, "<b>&" * 60])
+def test_long_tag_proof_fits_the_schema_limit(history, tag):
+    link(history, "release")
+    history.git("tag", "v0")
+    merged(history)
+    history.commit("Follow-up")
+    history.git("tag", "-a", tag, "-m", "Release")
+    history.write(history.releases, [{"tagName": tag, "publishedAt": "2026-01-04T00:00:00Z"}])
+    (proof,) = states(history)["c-release"][1]
+    assert len(proof) <= 128
 
 
 def test_release_checkpoint_needs_a_tag_containing_the_merge(history):
