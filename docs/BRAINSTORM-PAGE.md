@@ -1,6 +1,6 @@
 # Proposal: a guided brainstorm page that produces a Git patch
 
-**Status: proposal for maintainer review. Nothing in this document is built.** There is no brainstorm page, route, screen, module or test today. This document changes no code, no contract and no rule. The maintainer chooses an option in section 10 before any implementation starts.
+**Status: decided on 2026-12-16, and built in the Paseo plugin.** The maintainer accepted the answers in section 10, which confirm the shipped design: the walk lives in the plugin over the existing CLI loop, and the core web view stays read-only with no brainstorm page, route or test. [Plugin v0.10.4](https://github.com/bearyjd/paseo-etat-major/releases/tag/v0.10.4) shipped the walk (paste box and guided steps) and a phone check on 2026-12-15 opened all seven steps and previewed a patch. The open work is the `schema` key (decision 5) and the maintainer's own acceptance walk. Sections 1 to 9 are the earlier proposal text and describe the walk as not yet built.
 
 ## 1. Goal
 
@@ -179,22 +179,24 @@ A contract change, if one is chosen (a `schema` key, or a place for the notes), 
 - Running `research import` from the page.
 - Editing existing records. That stays with `milestone propose` and `record propose`.
 
-## 10. Recommendation and questions for the maintainer
+## 10. Decisions
 
-**Recommended: option C, starting with the paste-box slice, and leave the web view read-only.** The goal names a phone, and the plugin is the only place the phone reaches today. The builder is already a command, and the plugin already calls two sibling commands the same way, so the first slice needs no change in État-major, no policy change and no input route. The steps would be:
+The maintainer accepted these answers on 2026-12-16. They resolve the open questions of the earlier proposal, which recommended option C starting with the paste-box slice.
 
-1. In the plugin: paste the proposals JSON, État-major validates it, and the patch is shown with copy.
-2. In the plugin: the guided steps for approaches, questions and rationale, kept as notes text, and fields that build the same JSON.
-3. Only if needed: contract changes in État-major, each as its own tests-first change.
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Where does the walk live? | In the Paseo plugin (option C). It is the only place a phone reaches today. The form holds fields only, and every check, cap and the patch stay in État-major. The plugin runner passes État-major's error text through so a refusal names the failing field. The roadmap row now says "in the Paseo plugin, over the CLI loop", not "in the web view". The CLI loop still meets hard constraint 5 with no session host. |
+| 2 | May the web view gain a POST route and `form-action 'self'`? | No. Option B is not built. If the core page is wanted later, revisit it as a script-free paste-box slice, with its own nonce and Origin handling tested in a real browser. |
+| 3 | May the web view ever allow scripts? | No. The web view stays read-only and script-free. Copy and scripts exist in the plugin. |
+| 4 | Where do the approach picked, the answers and the rationale live? | Nowhere new in the first version. The patch screen shows them as plain text for the commit message or pull request description, and reminds the person that the approach becomes a Decision only when they record one. Clarifying answers reach the next brief only if the person folds them into the vision or a goal. Revisit only if the pilots show lost notes. If so, prefer optional proposal fields over a new record type. |
+| 5 | Should the roadmap proposal gain a `schema` key? | Yes: `etat-major/roadmap-proposal@1`, like the milestone and record proposals. Make it its own tests-first change in État-major, before the plugin depends on the shape. |
+| 6 | Should a draft survive closing the screen? | No. A draft lives only in the open screen and is never stored in the workspace. |
+| 7 | Is the paste-box slice enough to start? | Yes. Slice 1: paste the JSON object, État-major validates it, and the plugin shows the patch or the failing field with copy. Slice 2: guided fields for approaches, questions and rationale, kept as notes text and building the same JSON. |
 
-This recommendation depends on question 1. If the maintainer wants the page in the core web view, so that it exists with no session host, the choice is option B in its script-free form, starting with the same paste box. It costs the first input route and does not reach the phone. Option A is not recommended: it allows scripts and still needs a terminal.
+### Order of work
 
-Questions:
+1. Done in the plugin: the paste-box slice and the guided fields (v0.10.4), without a `schema` key.
+2. État-major: add the `schema` key to the roadmap proposal (contract change, JSON Schema, `docs/contracts`, smoke baseline pin, Unreleased changelog), tests first. Then the plugin sends and checks it.
+3. Maintainer: walk it on a real phone against a real milestone. That is human acceptance and no agent can record it.
 
-1. Where should the walk live: in the plugin (option C) or in the core web view (option B)? If in the plugin, does a form that holds fields only, with every check in État-major, fit the product split? Should the roadmap row then stop saying "in the web view"?
-2. If in the core web view: may it gain one POST route and `form-action 'self'` on that page, under rule 8? Is a page that opens only on the machine running the service enough?
-3. May the web view ever allow scripts? This proposal assumes it may not.
-4. Where should the approach picked, the answers and the rationale live: in the commit message plus a hand-written Decision (recommended first, no contract change), or in a record État-major reads back? If a record, which one: a relaxed sources rule for `provenance: human` research, new proposal fields, or a new record type?
-5. Should the roadmap proposal gain a `schema` key, like the milestone and record proposals?
-6. Should a draft survive closing the screen, or is a draft that disappears safer?
-7. Is the paste-box slice enough to start with, or should the first version include the guided fields?
+Sections 4 to 8 stay as the reasoning behind these decisions. Options A and B are not chosen.
