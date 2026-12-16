@@ -90,7 +90,7 @@ The route would have no side effect and send no CORS headers, so a forged reques
 The Paseo plugin shows the walk. Its runner hands the proposal to `etat-major research roadmap-preview`, the same way it calls `milestone propose` and `record propose` today, and shows the patch with the existing preview and copy.
 
 - Calls: `roadmap_preview.py` through the CLI, unchanged. `research_brief.py` and the Discover and Planning exports, which the plugin already reads. In the plugin: a new method in `server/runner.ts` beside `proposeMilestone`, and a screen like its milestone and record edit forms.
-- Needs: no change in État-major for the first slice. The plugin's [product split](https://github.com/bearyjd/paseo-etat-major/blob/main/docs/PRODUCT-SPLIT.md) asks for a versioned proposal, and the roadmap proposal has no `schema` key, unlike `etat-major/milestone-proposal@1`. Adding one is a contract change (section 8) and can wait.
+- Needs: no change in État-major for the first slice. The plugin's [product split](https://github.com/bearyjd/paseo-etat-major/blob/main/docs/PRODUCT-SPLIT.md) asks for a versioned proposal, and the roadmap proposal had no `schema` key then, unlike `etat-major/milestone-proposal@1`. It now accepts an optional one (decision 5).
 - For: it is the only option that reaches the phone today. The web view keeps its policy and gains no route. Scripts, copy and patch preview already exist there. Creating records as proposals is already step 3 of the split and a Later item on the plugin roadmap.
 - Against: the walk exists only with Paseo. Hard constraint 5 is still met, but by the CLI loop and not by the page. The roadmap row says "in the web view", so the maintainer would have to reword it. The split says the plugin must not grow authoring logic, so the form may hold fields only: every check, every cap and the patch stay in État-major. The work lands in a second repository with its own security model. The plugin shows only a short result code for a refused proposal today, so naming the failing field needs the runner to pass État-major's error text through.
 
@@ -196,7 +196,7 @@ The maintainer accepted these answers on 2026-12-16. They resolve the open quest
 ### Order of work
 
 1. Done in the plugin: the paste-box slice and the guided fields (v0.10.4), without a `schema` key.
-2. Done in État-major (unreleased): add the `schema` key to the roadmap proposal (contract change, JSON Schema, `docs/contracts`, smoke baseline pin, Unreleased changelog), tests first. Then the plugin sends and checks it.
+2. Done in État-major (unreleased): the optional `schema` key on the roadmap proposal, with tests, `docs/contracts` and the Unreleased changelog. No JSON Schema exists for this proposal and the smoke baseline is unchanged. Still open: the plugin sends and checks it.
 3. Maintainer: walk it on a real phone against a real milestone. That is human acceptance and no agent can record it.
 
 Sections 4 to 8 stay as the reasoning behind these decisions. Options A and B are not chosen.

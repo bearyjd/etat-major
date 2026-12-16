@@ -1,6 +1,6 @@
 # Handoff for current work
 
-Updated 2026-12-14. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
+Updated 2026-12-16. Keep this file under 60 lines. Working rules are in `AGENTS.md` and `CLAUDE.md`.
 
 ## State
 
