@@ -206,3 +206,29 @@ def test_accents_are_readable_and_unclear_characters_stay_escaped(
     patch = capsys.readouterr().out
     assert "+title: Chronologie des événements à l'état\n" in patch
     assert '+problem: "Latence visible\\_: prête\\u202F?"\n' in patch
+
+
+def test_schema_key_is_accepted_and_patch_is_identical(workspace_dir, tmp_path, capsys, proposal):
+    assert _run(workspace_dir, tmp_path / "legacy.json", proposal) == 0
+    legacy = capsys.readouterr().out
+    keyed = {"schema": "etat-major/roadmap-proposal@1", **proposal}
+    assert _run(workspace_dir, tmp_path / "keyed.json", keyed) == 0
+    assert capsys.readouterr().out == legacy != ""
+
+
+def test_missing_schema_key_still_works_as_legacy(workspace_dir, tmp_path, capsys, proposal):
+    assert "schema" not in proposal
+    assert _run(workspace_dir, tmp_path / "proposal.json", proposal) == 0
+    assert "+++ b/milestones/netlens/m4-roadmap.md" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "value", ["etat-major/roadmap-proposal@2", "etat-major/milestone-proposal@1", "", None, 1, []]
+)
+def test_wrong_schema_value_or_type_is_refused_naming_the_field(
+    workspace_dir, tmp_path, capsys, proposal, value
+):
+    assert _run(workspace_dir, tmp_path / "proposal.json", {"schema": value, **proposal}) != 0
+    result = capsys.readouterr()
+    assert "schema" in result.err and "etat-major/roadmap-proposal@1" in result.err
+    assert result.out == ""

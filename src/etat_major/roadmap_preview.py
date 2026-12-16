@@ -19,6 +19,7 @@ from etat_major.text_safety import safe
 from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, load_workspace
 from etat_major.yaml_text import dump_readable
 
+SCHEMA = "etat-major/roadmap-proposal@1"
 _SECTIONS = ("milestones", "features")
 _MILESTONE_FIELDS = frozenset(("id", "title", "horizon", "outcome", "target_date", "checkpoints"))
 _FEATURE_FIELDS = frozenset(
@@ -47,13 +48,16 @@ def _read_proposal(path: Path) -> dict:
         raise TaskFileError(path, "json", f"invalid JSON at line {exc.lineno}") from None
     except (RecursionError, ValueError):
         raise TaskFileError(path, "json", "invalid JSON or duplicate key") from None
-    if not isinstance(data, dict) or data.keys() != set(_SECTIONS):
+    # A missing `schema` is the legacy shape (plugin v0.10.4 and earlier) and stays accepted.
+    if not isinstance(data, dict) or data.keys() - {"schema"} != set(_SECTIONS):
         raise TaskFileError(path, "json", "expected milestones and features arrays")
+    if "schema" in data and data["schema"] != SCHEMA:
+        raise TaskFileError(path, "schema", f"expected {SCHEMA}")
     for section in _SECTIONS:
         rows = data[section]
         if not isinstance(rows, list) or len(rows) > _MAX_RECORDS:
             raise TaskFileError(path, section, f"expected at most {_MAX_RECORDS} records")
-    if not any(data.values()):
+    if not any(data[section] for section in _SECTIONS):
         raise TaskFileError(path, "json", "expected at least one proposal")
     return data
 

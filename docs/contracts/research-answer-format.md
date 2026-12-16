@@ -30,6 +30,7 @@ step and the kind of evidence that would close it. It has no status field, so it
 
 ```json
 {
+  "schema": "etat-major/roadmap-proposal@1",
   "milestones": [
     {
       "id": "m4",
@@ -55,6 +56,11 @@ step and the kind of evidence that would close it. It has no status field, so it
   ]
 }
 ```
+
+The optional `schema` key must be exactly `etat-major/roadmap-proposal@1`; any other value or
+type is refused with an error naming `schema`. A file without it is the legacy shape sent by
+Paseo plugin v0.10.4 and earlier. It is still accepted and gives the same patch. New producers
+should send the key.
 
 Run `etat-major research roadmap-preview PROPOSALS.json --project netlens --workspace D > roadmap.patch`.
 The command accepts up to 20 proposals per array in a JSON file of up to 64 KiB.

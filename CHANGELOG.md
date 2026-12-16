@@ -9,6 +9,10 @@ All notable changes to État-major are listed here. The format follows
 
 ### Added
 
+- `research roadmap-preview` accepts a top-level `"schema": "etat-major/roadmap-proposal@1"` in
+  the proposal JSON, like the milestone proposal. A different value or type is refused with an
+  error naming `schema`. A proposal without the key is the legacy shape (Paseo plugin v0.10.4
+  and earlier) and still works. The patch is identical either way.
 - A task may carry `checkpoint: <id>` (valid only with a `milestone` that lists that checkpoint;
   a dangling link is a blocking workspace issue). The Planning export now derives each
   checkpoint's `state` (`unverified` or `proven`) and `proofs` from the linked tasks' recorded
