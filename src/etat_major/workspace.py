@@ -281,6 +281,27 @@ def _check_tasks(records: list[tuple[str, Task]], issues: _IssueLog) -> None:
             issues.append(Issue(path, "depends_on", f"dependency cycle among task ids {members}"))
 
 
+def _check_milestone_links(
+    tasks: list[tuple[str, Task]], milestones: list[tuple[str, Milestone]], issues: _IssueLog
+) -> None:
+    known = {(project, m.id): {c.id for c in m.checkpoints} for project, m in milestones}
+    for path, task in tasks:
+        steps = known.get((task.project, task.milestone or ""))
+        if task.milestone and steps is None:
+            issues.append(
+                Issue(path, "milestone", f"unknown milestone id {bounded_repr(task.milestone)}")
+            )
+        elif task.checkpoint and (steps is None or task.checkpoint not in steps):
+            issues.append(
+                Issue(
+                    path,
+                    "checkpoint",
+                    f"unknown checkpoint id {bounded_repr(task.checkpoint)} "
+                    "(needs a milestone that lists it)",
+                )
+            )
+
+
 def _duplicates(records: list[Ref], issues: _IssueLog) -> None:
     for ref, n in sorted(Counter(records).items(), key=lambda kv: str(kv[0])):
         if n > 1:
@@ -385,12 +406,7 @@ def load_workspace(
     )
     _cross_validate(ws, issues)
     _check_tasks(tasks, issues)
-    known_milestones = {(project, milestone.id) for project, milestone in milestones}
-    for path, task in tasks:
-        if task.milestone and (task.project, task.milestone) not in known_milestones:
-            issues.append(
-                Issue(path, "milestone", f"unknown milestone id {bounded_repr(task.milestone)}")
-            )
+    _check_milestone_links(tasks, milestones, issues)
     warnings = tuple(w for feature in ws.features for w in link_warnings(ws, feature))
     return replace(
         ws, issues=tuple(issues.issues), warnings=warnings, omitted_issues=issues.omitted

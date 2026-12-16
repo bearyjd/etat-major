@@ -51,6 +51,7 @@ class TaskProgress:
     merge_checks: tuple[str, ...]
     released_merges: tuple[str, ...]
     work_started: bool
+    default_commits: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -165,6 +166,7 @@ def _task_progress(
         tuple(sorted(merge_checks)),
         tuple(sorted(released_merges)),
         bool(commits or merged or board.branch_open or board.pr_open_draft or board.pr_open_ready),
+        tuple(sorted(f"commit:{oid}" for oid in set(commits) if oid in git.default_commits)),
     )
 
 

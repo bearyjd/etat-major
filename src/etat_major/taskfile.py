@@ -160,6 +160,7 @@ class Task(MarkdownRecord):
     acceptance: tuple[Text, ...] = ()
     evidence: tuple[Evidence, ...] = ()
     milestone: MilestoneId | None = None
+    checkpoint: Annotated[StrictStr, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")] | None = None
     depends_on: tuple[_TaskId, ...] = ()
     targets: tuple[_TargetRef, ...] = ()
     accepted_by: Text | None = None

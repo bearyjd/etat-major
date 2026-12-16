@@ -35,6 +35,7 @@ owner: alice
 status: ready
 priority: 2
 milestone: m3
+checkpoint: c1
 depends_on: [0041]
 targets: [fp:f:src/schema.py, trail:src/schema.py#map_row]
 acceptance:
@@ -56,6 +57,7 @@ evidence:
 | `priority` | no | Integer, 1 or more (1 is highest by convention) |
 | `acceptance` | no | List of non-empty strings; default empty |
 | `milestone` | no | Lowercase alphanumeric milestone ID in the same project |
+| `checkpoint` | no | A checkpoint ID from the task's milestone (`^[a-z0-9][a-z0-9_-]{0,31}$`). Needs `milestone`; an ID that milestone does not list is a workspace issue. Planning derives that checkpoint's proof from this task's recorded evidence. The record stores no status. |
 | `depends_on` | no | List of task IDs in the same project. Zero padding is preserved. Default empty |
 | `targets` | no | List of [code references](../TRACEABILITY.md#layout) using `fp:n:`, `fp:f:` or `trail:`. Default empty |
 | `accepted_by` | when done | Nonblank string identifying the person who accepted the task |

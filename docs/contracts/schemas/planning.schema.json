@@ -55,7 +55,8 @@
         "id": {"type": "string", "maxLength": 32},
         "title": {"type": "string"},
         "proof": {"enum": ["commit", "pr", "check", "release", "acceptance"]},
-        "state": {"const": "unverified"}
+        "state": {"enum": ["unverified", "proven"]},
+        "proofs": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "string", "maxLength": 128}}
       }
     },
     "roadmapId": {"type": "string", "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9_-]*/[a-z0-9]+$"},
