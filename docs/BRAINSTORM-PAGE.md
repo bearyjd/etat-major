@@ -1,6 +1,6 @@
 # Proposal: a guided brainstorm page that produces a Git patch
 
-**Status: decided on 2026-12-16, and built in the Paseo plugin.** The maintainer accepted the answers in section 10, which confirm the shipped design: the walk lives in the plugin over the existing CLI loop, and the core web view stays read-only with no brainstorm page, route or test. [Plugin v0.10.4](https://github.com/bearyjd/paseo-etat-major/releases/tag/v0.10.4) shipped the walk (paste box and guided steps) and a phone check on 2026-12-15 opened all seven steps and previewed a patch. The open work is the `schema` key (decision 5) and the maintainer's own acceptance walk. Sections 1 to 9 are the earlier proposal text and describe the walk as not yet built.
+**Status: decided on 2026-12-16, and built in the Paseo plugin.** The maintainer accepted the answers in section 10, which confirm the shipped design: the walk lives in the plugin over the existing CLI loop, and the core web view stays read-only with no brainstorm page, route or test. [Plugin v0.10.4](https://github.com/bearyjd/paseo-etat-major/releases/tag/v0.10.4) shipped the walk (paste box and guided steps) and a phone check on 2026-12-15 opened all seven steps and previewed a patch. The `schema` key (decision 5) is now accepted by `roadmap-preview`; the plugin does not send it yet. The other open work is the maintainer's own acceptance walk. Sections 1 to 9 are the earlier proposal text and describe the walk as not yet built.
 
 ## 1. Goal
 
@@ -27,7 +27,7 @@ Every statement here was checked against the code on this branch, and for the pl
 | --- | --- | --- |
 | Project brief | `research_brief.py`, shown on Discover by `discover_html.py` | Builds the brief from the vision, goals, features, decisions and milestones. Discover shows it in a read-only box and names the `roadmap-preview` command. |
 | Decisions check | `discover_html.py`, `GET /discover?q=` | Lists decisions, including rejected and postponed ones, with a text filter. |
-| Patch builder | `roadmap_preview.py`, `etat-major research roadmap-preview FILE --project P --workspace W` | Reads a JSON file of up to 64 KiB with exactly the keys `milestones` and `features`, at most 20 records in each. Prints a patch of new files under `milestones/<project>/` and `features/<project>/`. Writes nothing. |
+| Patch builder | `roadmap_preview.py`, `etat-major research roadmap-preview FILE --project P --workspace W` | Reads a JSON file of up to 64 KiB with the keys `milestones` and `features` and an optional `schema` of `etat-major/roadmap-proposal@1` (a missing key is the legacy shape and still works), at most 20 records in each. Prints a patch of new files under `milestones/<project>/` and `features/<project>/`. Writes nothing. |
 | Research import | `research_import.py`, `etat-major research import` | Parses only `### F<n>` finding blocks. Writes frontmatter with no body into `research/`, stamped `unreviewed`, `ai-generated` and `collected_by: chatgpt`. |
 | Edits to existing records | `milestone_proposal.py`, `record_proposal.py` | Patches for one existing milestone, task or feature. Not used for new records. |
 | Text checks | `text_safety.py` (`safe`, `safe_field`, `public_text`) | Escaping for display and the checks the builder and the brief rely on. |
@@ -196,7 +196,7 @@ The maintainer accepted these answers on 2026-12-16. They resolve the open quest
 ### Order of work
 
 1. Done in the plugin: the paste-box slice and the guided fields (v0.10.4), without a `schema` key.
-2. État-major: add the `schema` key to the roadmap proposal (contract change, JSON Schema, `docs/contracts`, smoke baseline pin, Unreleased changelog), tests first. Then the plugin sends and checks it.
+2. Done in État-major (unreleased): add the `schema` key to the roadmap proposal (contract change, JSON Schema, `docs/contracts`, smoke baseline pin, Unreleased changelog), tests first. Then the plugin sends and checks it.
 3. Maintainer: walk it on a real phone against a real milestone. That is human acceptance and no agent can record it.
 
 Sections 4 to 8 stay as the reasoning behind these decisions. Options A and B are not chosen.

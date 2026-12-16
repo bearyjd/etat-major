@@ -1,4 +1,5 @@
 {
+  "schema": "etat-major/roadmap-proposal@1",
   "milestones": [{
     "id": "m98",
     "title": "Explain changes during a scan",
