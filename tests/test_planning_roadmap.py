@@ -104,11 +104,18 @@ def test_planning_exports_checkpoints_as_unverified(workspace_dir, capsys):
     payload = _export(workspace_dir, capsys)
     [row] = payload["roadmap"]["milestones"]
     assert row["checkpoints"] == [
-        {"id": "c1", "title": "Rows render", "proof": "pr", "state": "unverified"},
+        {
+            "id": "c1",
+            "title": "Rows render",
+            "proof": "pr",
+            "state": "unverified",
+            "proofs": [],
+        },
         {
             "id": "c2",
             "title": "Maintainer accepts it",
             "proof": "acceptance",
             "state": "unverified",
+            "proofs": [],
         },
     ]

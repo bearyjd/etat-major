@@ -2,13 +2,13 @@
 
 import json
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-from etat_major.evidence import ProgressReport
+from etat_major.evidence import ProgressReport, TaskProgress
 from etat_major.milestone_proposal import exported_checkpoint, milestone_revision
-from etat_major.planning import Milestone
+from etat_major.planning import Checkpoint, Milestone
 from etat_major.planning_issues import export_prose, planning_text
 from etat_major.record_proposal import exported_acceptance, record_revision
 from etat_major.records import Feature
@@ -26,7 +26,8 @@ class CheckpointRow:
     id: str
     title: str
     proof: Literal["commit", "pr", "check", "release", "acceptance"]
-    state: Literal["unverified"] = "unverified"
+    state: Literal["unverified", "proven"] = "unverified"
+    proofs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -130,16 +131,68 @@ def _task_detail(
     )
 
 
+def _proof_refs(progress: TaskProgress, proof: str) -> tuple[str, ...]:
+    """Return the recorded refs that match one checkpoint proof kind."""
+    evidence = progress.evidence
+    rung = {
+        "commit": progress.default_commits,
+        "pr": evidence.merged,
+        "check": evidence.tested,
+        "release": evidence.shipped,
+        "acceptance": evidence.accepted,
+    }[proof]
+    prefix = {"pr": "pr:", "check": "pr:", "commit": "commit:"}.get(proof, "")
+    if rung == "unverified":
+        return ()
+    refs = tuple(ref for ref in rung if ref.startswith(prefix))
+    if proof == "check":  # a check proves only a PR that was merged
+        merged = {ref for ref in evidence.merged if ref.startswith("pr:")}
+        return tuple(ref for ref in refs if ref.partition("/")[0] in merged)
+    return refs
+
+
+def _safe_ref(ref: str) -> str:
+    """Escape the one untrusted part of a proof ref: a tag name read from Git."""
+    kind, _, name = ref.partition(":")
+    if kind != "tag":
+        return ref
+    return f"tag:{planning_text(name, limit=MAX_ID_LENGTH - len('tag:'))}"
+
+
+def _checkpoint_row(
+    checkpoint: Checkpoint,
+    linked: Iterable[TaskProgress],
+    omitted: Counter[str],
+) -> CheckpointRow:
+    """Derive one checkpoint's state from linked tasks' recorded evidence; nothing is stored."""
+    id_, title = exported_checkpoint(checkpoint)
+    refs = {ref for task in linked for ref in _proof_refs(task, checkpoint.proof)}
+    if not refs:
+        return CheckpointRow(id_, title, checkpoint.proof)
+    safe = {_safe_ref(ref) for ref in refs}
+    return CheckpointRow(
+        id_,
+        title,
+        checkpoint.proof,
+        "proven",
+        _limit(sorted(safe), MAX_ITEMS, "references", omitted),
+    )
+
+
 def build_roadmap(ws: Workspace, project: str, report: ProgressReport) -> Roadmap:
     omitted: Counter[str] = Counter()
     milestones = {m.id: m for p, m in ws.milestones if p == project}
     tasks = {f"{project}/{t.id}": t for t in ws.tasks if t.project == project}
     features = {f"{project}/{f.id}": f for f in ws.features if f.project == project}
     task_members: defaultdict[str, list[str]] = defaultdict(list)
+    progress = {row.key: row for row in report.tasks}
+    steps: defaultdict[tuple[str, str], list[TaskProgress]] = defaultdict(list)
     feature_members: defaultdict[str, list[str]] = defaultdict(list)
     for key, task in tasks.items():
         if task.milestone is not None:
             task_members[task.milestone].append(key)
+            if task.checkpoint is not None and key in progress:
+                steps[(task.milestone, task.checkpoint)].append(progress[key])
     for key, feature in features.items():
         for ref in feature.milestones:
             if ref.project == project:
@@ -147,7 +200,7 @@ def build_roadmap(ws: Workspace, project: str, report: ProgressReport) -> Roadma
     scoped_milestones = {f"{project}/{id_}": row for id_, row in milestones.items()}
     milestone_ids = _ids(scoped_milestones, MAX_ROWS, "milestones", omitted)
     rows = tuple(
-        _milestone_row(key, scoped_milestones[key], task_members, feature_members, omitted)
+        _milestone_row(key, scoped_milestones[key], task_members, feature_members, steps, omitted)
         for key in milestone_ids
     )
     states = {row.key: row.state for row in report.tasks if row.key in tasks}
@@ -186,6 +239,7 @@ def _milestone_row(
     milestone: Milestone,
     tasks: defaultdict[str, list[str]],
     features: defaultdict[str, list[str]],
+    steps: Mapping[tuple[str, str], list[TaskProgress]],
     omitted: Counter[str],
 ) -> MilestoneRow:
     return MilestoneRow(
@@ -196,7 +250,10 @@ def _milestone_row(
         milestone.target_date.isoformat() if milestone.target_date else None,
         _ids(tasks.get(milestone.id, ()), MAX_ITEMS, "references", omitted),
         _ids(features.get(milestone.id, ()), MAX_ITEMS, "references", omitted),
-        tuple(CheckpointRow(*exported_checkpoint(c), c.proof) for c in milestone.checkpoints),
+        tuple(
+            _checkpoint_row(c, steps.get((milestone.id, c.id), ()), omitted)
+            for c in milestone.checkpoints
+        ),
         milestone_revision(milestone),
     )
 

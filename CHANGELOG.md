@@ -5,6 +5,20 @@ All notable changes to État-major are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described under
 [Versioning policy](#versioning-policy). Dates are GitHub publication dates in UTC.
 
+## [Unreleased]
+
+### Added
+
+- A task may carry `checkpoint: <id>` (valid only with a `milestone` that lists that checkpoint;
+  a dangling link is a blocking workspace issue). The Planning export now derives each
+  checkpoint's `state` (`unverified` or `proven`) and `proofs` from the linked tasks' recorded
+  evidence: default-branch commits, merged PRs, recorded passing PR checks, release tags and
+  human acceptance. Nothing is stored and there is no percentage. The Planning page lists the
+  checkpoints with their proof refs. An unlinked task's `revision` is unchanged.
+- The planning JSON Schema widens `roadmap.milestones[].checkpoints[].state` from the constant
+  `unverified` to `unverified` or `proven` and adds `proofs`. A consumer that pins the constant
+  must update before it reads an exporter with linked tasks; see the contract.
+
 ## [0.6.2] - 2026-12-15
 
 ### Changed

@@ -54,6 +54,8 @@ class StaleRecord(StaleMilestone):
 def record_revision(record: BaseModel) -> str:
     """Return a short digest of the authored fields, equal for equal records."""
     content = record.model_dump(mode="json", exclude={"warnings"})
+    if content.get("checkpoint", ...) is None:
+        del content["checkpoint"]  # an absent link keeps every earlier revision unchanged
     text = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
