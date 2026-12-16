@@ -1,6 +1,6 @@
 # Proposal: publish État-major to PyPI from the release workflow
 
-**Status: proposal for maintainer review. Nothing in this document is built.** It changes no code, no workflow and no rule. The maintainer decides the questions in section 8 before any implementation starts.
+**Status: the maintainer accepted the answers in section 8 on 2026-12-16. Nothing is built, and publishing stays blocked until the name is settled (decision 1).** It changes no code, no workflow and no rule. Sections 1 to 7 are the proposal text.
 
 ## 1. Goal
 
@@ -66,11 +66,25 @@ Publish with PyPI trusted publishing (OIDC). No PyPI token exists anywhere: not 
 - Publishing the past tags. The first publish is the next tag, because versions on PyPI cannot be edited.
 - Any change to the product, its contracts or its exporter.
 
-## 8. Questions for the maintainer
+## 8. Decisions
 
-1. **Name.** `etat-major` is free on PyPI as of today, but the project name is a working title (see `CLAUDE.md`, open questions). A published name is hard to give up. Is `etat-major` final?
-2. **Publisher.** May the maintainer register a pending trusted publisher for this repository, workflow `release.yml` and environment `pypi`? This is a one-time manual step on pypi.org.
-3. **Reviewer.** Who approves the `pypi` environment: the maintainer alone? A required reviewer makes every release a two-step action, which is the point.
-4. **Which version first?** The next tag after 0.7.0, or wait until the name decision and a clean TestPyPI rehearsal?
-5. **Yank policy.** A bad release on PyPI is yanked and a new patch is published, never replaced. Is that the policy?
-6. **Extras.** Should `web` be the documented install (`etat-major[web]`) or an explicit second step?
+The maintainer accepted these answers on 2026-12-16.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Is `etat-major` the final name? | **Open, and a gate.** Do not publish until the name is settled. PyPI names are effectively permanent, `CLAUDE.md` still calls the name a working title, and the CLI and project folders use it, so a late rename is costly. If the name stays, drop "working title" from `CLAUDE.md`. If it changes, rename before the first upload. Waiting costs little, because the source install on the deployment host keeps working. |
+| 2 | May the maintainer register a pending trusted publisher? | Yes, before the first tag. A pending publisher reserves the name without an upload. The record names this repository, the workflow `release.yml` and the environment `pypi`, and the workflow test pins those names. Only the maintainer does this on pypi.org. No agent holds PyPI credentials. |
+| 3 | Who approves the `pypi` environment? | The maintainer alone, as the required reviewer, with self-approval by administrators disallowed if GitHub lets the setting be made. A tag alone never publishes. Keep the tag ruleset from `RELEASING.md`. Add a second reviewer only if a second person ever releases. |
+| 4 | Which version first? | Not 0.7.0. Wait for decision 1 and a clean TestPyPI rehearsal, then publish the next tag after that. A first public upload cannot be edited, and an old tag was cut before the workflow existed. 0.7.0 stays installable from source. |
+| 5 | Yank policy | Yank and publish a new patch, never replace. A yank hides the version from new resolves and keeps `==` pins working, which suits rollback by pinning. `RELEASING.md` says a yank needs a changelog note naming the problem. |
+| 6 | Documented install | `uv tool install "etat-major[web]"` is the main install, and the bare package is the CLI-only option. The core stays useful without the `web` extra. The Paseo plugin needs only the CLI, so the deployment host installs without the extra. |
+
+### Order of work
+
+1. Maintainer: settle the name (decision 1).
+2. Maintainer: register the pending trusted publisher and create the `pypi` environment with its required reviewer (decisions 2 and 3).
+3. Tests first, then the `publish` job and packaging checks, with an independent adversarial review (sections 3 to 5). No agent tags, registers a project or approves the environment.
+4. TestPyPI rehearsal in a clean environment (section 6).
+5. Maintainer: tag the next release and approve the `pypi` environment. That first publish is human acceptance.
+
+Sections 1 to 7 stay as the reasoning behind these decisions.
