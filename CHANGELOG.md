@@ -7,6 +7,8 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
 ### Added
 
 - `research roadmap-preview` accepts a top-level `"schema": "etat-major/roadmap-proposal@1"` in
@@ -20,8 +22,10 @@ All notable changes to État-major are listed here. The format follows
   human acceptance. Nothing is stored and there is no percentage. The Planning page lists the
   checkpoints with their proof refs. An unlinked task's `revision` is unchanged.
 - The planning JSON Schema widens `roadmap.milestones[].checkpoints[].state` from the constant
-  `unverified` to `unverified` or `proven` and adds `proofs`. A consumer that pins the constant
-  must update before it reads an exporter with linked tasks; see the contract.
+  `unverified` to `unverified` or `proven` and adds `proofs`. **Breaking for a strict consumer:**
+  one that pins the constant must update before it reads an exporter with linked tasks (Paseo
+  plugin v0.11.3 does); see the contract. The marker stays `etat-major/planning@1` because a
+  milestone with no linked task still exports `unverified`.
 
 ## [0.6.2] - 2026-12-15
 
