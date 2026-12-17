@@ -128,12 +128,19 @@ Never move or reuse a tag that has a published release.
 ## If `publish` fails or is skipped
 
 Skipped: the variable is not `true`, or `verify` or `release` failed. Nothing reached PyPI.
-Set the variable and re-run the run, or install from source as before.
+When `publish` was skipped only because the variable was off, set the variable and choose
+**Re-run failed jobs** on the run, never **Re-run all jobs**: a full re-run repeats `release`, which
+refuses because the GitHub release for the tag already exists, so `publish` would be skipped again.
+GitHub may not start a skipped job from **Re-run failed jobs**; if it does not, publish a new patch
+release with the variable already set. Or install from source as before.
 
 Failed before upload (the reviewer rejected, the trusted publisher record does not match the
 repository, workflow or environment, a temporary outage): fix the setting and choose **Re-run
-failed jobs**. It downloads the same verified files. A version already on PyPI cannot be
-uploaded again; a re-run then fails on the existing file, which is safe.
+failed jobs**. It downloads the same verified files. The `dist` artifact is kept for 7 days; after
+that the download fails, nothing is rebuilt or uploaded, and a new patch release is the way forward.
+A version already on PyPI cannot be uploaded again; a re-run then fails on the existing file, which
+is safe. If only part of the files landed (for example the sdist but not the wheel), that version is
+half-published and cannot be completed: yank it and publish a new patch release.
 
 Uploaded but wrong: never replace it. Yank it on pypi.org (a yank hides it from new resolves and
 keeps `==` pins working), add a changelog note naming the problem, and publish a new patch.

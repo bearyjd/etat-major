@@ -391,3 +391,12 @@ def test_script_checks_the_dist_directory_against_the_tag(tmp_path):
     (dist / GOOD_DIST[0]).unlink()
     assert run_dist(dist, "v1.2.3").returncode == 1
     assert run_dist(root / "nowhere", "v1.2.3").returncode == 1
+
+
+def test_releasing_doc_names_the_recovery_action_and_artifact_window() -> None:
+    text = (ROOT / "docs/RELEASING.md").read_text(encoding="utf-8")
+    section = text.split("## If `publish` fails or is skipped", 1)[1]
+    assert "Re-run failed jobs" in section
+    assert "7 days" in section
+    assert "new patch" in section
+    assert "re-run the run" not in section
