@@ -7,6 +7,17 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The release workflow builds the sdist and wheel once in `verify` (`twine check --strict`, names
+  and versions must equal the tag) and has a `publish` job for PyPI trusted publishing. It is
+  off until the maintainer sets the repository variable `PYPI_PUBLISH` to `true`, so nothing is
+  published or fails until the one-time setup in `docs/RELEASING.md` is done.
+- `scripts/release_check.py --dist DIR` checks the built file names against the tag.
+- Packaging tests build the sdist and wheel, check what ships and install the wheel in a clean
+  environment. A `MANIFEST.in` keeps tests and docs out of the sdist. `build` and `twine` join the
+  `dev` extra, pinned.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added

@@ -25,7 +25,22 @@ fi
 PINS = {
     "actions/checkout": ("3d3c42e5aac5ba805825da76410c181273ba90b1", "v7.0.1"),
     "actions/setup-python": ("6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "v7.1.0"),
+    "actions/upload-artifact": ("cf430e030ddbb5b0abf93d22962f4752f3646cd9", "v7.0.2"),
+    "actions/download-artifact": ("9000827ccba6bdab643e8b6fd33ac0654aef8333", "v8.0.2"),
+    "pypa/gh-action-pypi-publish": ("7245906fb61fa33a13554f9d5fb856fe61758086", "v1.14.3"),
 }
+# Actions the release workflow may use beyond those ci.yml uses: the artifact hand-over and the
+# PyPA publisher, each used for that one purpose.
+RELEASE_ONLY = {
+    "actions/upload-artifact",
+    "actions/download-artifact",
+    "pypa/gh-action-pypi-publish",
+}
+ARTIFACT = "dist"
+GATE = "${{ vars.PYPI_PUBLISH == 'true' }}"
+DIST = f"{CHECK} --dist {ARTIFACT}"
+BUILD = f"python -m build --outdir {ARTIFACT}"
+TWINE = f"twine check --strict {ARTIFACT}/*"
 
 
 def load(name: str) -> dict:
@@ -47,6 +62,8 @@ def all_steps(workflow: dict) -> list[dict]:
 
 def run_line(workflow: dict, job: str, needle: str) -> dict:
     found = [step for step in steps(workflow, job) if needle in step.get("run", "")]
+    if len(found) > 1:  # the dist check shares the script name
+        found = [step for step in found if step["run"] == needle] or found
     assert len(found) == 1, f"expected one {job} step containing {needle}"
     return found[0]
 
@@ -61,14 +78,15 @@ def test_only_the_release_job_may_write(release):
     assert "permissions" not in release["jobs"]["verify"]
     assert release["jobs"]["release"]["permissions"] == {"contents": "write"}
     assert release["jobs"]["release"]["needs"] == "verify"
-    assert set(release["jobs"]) == {"verify", "release"}
+    assert set(release["jobs"]) == {"verify", "release", "publish"}
 
 
 def test_no_action_beyond_those_ci_uses(release):
     def used(workflow):
         return {step["uses"].split("@")[0] for step in all_steps(workflow) if "uses" in step}
 
-    assert used(release) <= used(load("ci.yml"))
+    assert used(release) <= used(load("ci.yml")) | RELEASE_ONLY
+    assert used(release) & RELEASE_ONLY == RELEASE_ONLY
 
 
 def test_every_action_is_pinned_to_a_commit_with_its_version(release):
@@ -91,7 +109,11 @@ def keys(node):
 
 
 def test_nothing_can_skip_or_forgive_a_step(release):
-    assert {"if", "continue-on-error", "shell", "defaults"} & set(keys(release)) == set()
+    assert {"continue-on-error", "shell", "defaults"} & set(keys(release)) == set()
+    # The one condition is the maintainer's switch on the whole publish job.
+    gated = [name for name, job in release["jobs"].items() if "if" in job]
+    assert gated == ["publish"]
+    assert not [step for step in all_steps(release) if "if" in step]
 
 
 def test_a_running_release_of_a_tag_is_never_cancelled(release):
@@ -102,7 +124,7 @@ def test_a_running_release_of_a_tag_is_never_cancelled(release):
 
 
 def test_the_check_commands_are_exact(release):
-    assert run_line(release, "verify", "release_check.py")["run"] == CHECK
+    assert run_line(release, "verify", CHECK)["run"] == CHECK
     notes = f'{CHECK} --notes-out "$RUNNER_TEMP/release-notes.md"'
     assert run_line(release, "release", "release_check.py")["run"] == notes
 
@@ -115,7 +137,7 @@ def test_no_expression_is_interpolated_into_a_shell(release):
 
 def test_checkouts_keep_no_credential(release):
     checkouts = [s for s in all_steps(release) if s.get("uses", "").startswith("actions/checkout")]
-    assert len(checkouts) == 2
+    assert len(checkouts) == 2  # publish checks nothing out
     assert all(step["with"]["persist-credentials"] is False for step in checkouts)
     assert all(step["with"]["ref"] == "${{ github.sha }}" for step in checkouts)
 
@@ -141,6 +163,23 @@ def test_verify_is_exactly_these_steps_in_this_order(release):
         },
         {"name": "Require the tagged commit to be on main", "run": ON_MAIN},
         *({"run": gate} for gate in GATES),
+        {"name": "Build the sdist and the wheel once", "run": BUILD},
+        {"name": "Check the package metadata", "run": TWINE},
+        {
+            "name": "Require the built files to carry the tag version",
+            "env": {"RELEASE_TAG": "${{ github.ref_name }}"},
+            "run": DIST,
+        },
+        {
+            "name": "Keep the built files for the publish job",
+            "uses": pinned("actions/upload-artifact"),
+            "with": {
+                "name": "dist",
+                "path": f"{ARTIFACT}/",
+                "if-no-files-found": "error",
+                "retention-days": 7,
+            },
+        },
     ]
 
 
@@ -149,6 +188,8 @@ def test_no_job_or_workflow_setting_can_change_a_step(release):
     assert set(release) == {"name", True, "permissions", "concurrency", "jobs"}
     assert set(release["jobs"]["verify"]) == {"runs-on", "steps"}
     assert set(release["jobs"]["release"]) == {"needs", "runs-on", "permissions", "steps"}
+    publish_keys = {"needs", "if", "runs-on", "permissions", "environment", "steps"}
+    assert set(release["jobs"]["publish"]) == publish_keys
     assert {job["runs-on"] for job in release["jobs"].values()} == {"ubuntu-latest"}
 
 
@@ -166,8 +207,64 @@ def test_ci_runs_exactly_the_gates():
 
 @pytest.mark.parametrize("job", ["verify", "release"])
 def test_each_job_checks_the_tag(release, job):
-    step = run_line(release, job, "scripts/release_check.py")
+    step = run_line(release, job, CHECK)
     assert step["env"]["RELEASE_TAG"] == "${{ github.ref_name }}"
+
+
+def test_verify_checks_the_tag_before_building_and_builds_after_the_gates(release):
+    runs = [step.get("run", "") for step in steps(release, "verify")]
+    assert runs.index("pytest") < runs.index(BUILD) < runs.index(TWINE) < runs.index(DIST)
+    assert runs.count(BUILD) == 1
+    assert steps(release, "verify")[-1]["uses"].startswith("actions/upload-artifact@")
+
+
+def test_the_build_happens_nowhere_else(release):
+    others = [s for job in ("release", "publish") for s in steps(release, job) if "run" in s]
+    assert not [s for s in others if "build" in s["run"] or "twine" in s["run"]]
+
+
+def test_publish_is_exactly_this_job(release):
+    assert release["jobs"]["publish"] == {
+        "needs": ["verify", "release"],
+        "if": GATE,
+        "runs-on": "ubuntu-latest",
+        "permissions": {"contents": "read", "id-token": "write"},
+        "environment": "pypi",
+        "steps": [
+            {
+                "uses": pinned("actions/download-artifact"),
+                "with": {"name": "dist", "path": ARTIFACT},
+            },
+            {
+                "uses": pinned("pypa/gh-action-pypi-publish"),
+                "with": {"packages-dir": ARTIFACT, "attestations": True},
+            },
+        ],
+    }
+
+
+def test_publish_has_no_secret_token_shell_or_extra_write(release):
+    job = release["jobs"]["publish"]
+    text = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    publish_text = text[text.index("  publish:") :]
+    assert "secrets." not in text and "password" not in text
+    assert "token" not in publish_text.lower().replace("id-token", "")
+    assert not [step for step in job["steps"] if "run" in step or "env" in step]
+    writes = {name for name, level in job["permissions"].items() if level == "write"}
+    assert writes == {"id-token"}
+
+
+def test_only_the_environment_name_the_publisher_record_uses_is_named(release):
+    # PyPI's trusted publisher record names this workflow file and this environment.
+    assert release["jobs"]["publish"]["environment"] == "pypi"
+    assert (WORKFLOWS / "release.yml").is_file()
+
+
+def test_the_gate_is_a_repository_variable_and_never_a_secret(release):
+    # A skipped job never references its environment, so GitHub creates no unprotected one.
+    assert release["jobs"]["publish"]["if"] == GATE
+    assert "${{ vars.PYPI_PUBLISH == 'true' }}" in (WORKFLOWS / "release.yml").read_text("utf-8")
+    assert "if" not in release["jobs"]["release"] and "if" not in release["jobs"]["verify"]
 
 
 def test_verify_checks_the_tag_and_main_before_installing(release):

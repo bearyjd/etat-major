@@ -1,6 +1,6 @@
 # Proposal: publish État-major to PyPI from the release workflow
 
-**Status: the maintainer accepted the answers in section 8 on 2026-12-16. Nothing is built, and publishing stays blocked until the name is settled (decision 1).** It changes no code, no workflow and no rule. Sections 1 to 7 are the proposal text.
+**Status: implemented, not yet used.** The maintainer accepted the answers in section 8 on 2026-12-16. The workflow job, the build checks and the packaging tests are in the repository, and the `publish` job is off until the maintainer sets the repository variable `PYPI_PUBLISH` to `true` (section 9). Nothing is registered on PyPI, and publishing stays blocked until the name is settled (decision 1). Sections 1 to 7 are the proposal text.
 
 ## 1. Goal
 
@@ -88,3 +88,14 @@ The maintainer accepted these answers on 2026-12-16.
 5. Maintainer: tag the next release and approve the `pypi` environment. That first publish is human acceptance.
 
 Sections 1 to 7 stay as the reasoning behind these decisions.
+
+## 9. Merge safety: the `PYPI_PUBLISH` switch
+
+No trusted publisher or `pypi` environment exists when this merges, and GitHub creates an
+unprotected environment the first time a job names one. So the `publish` job carries
+`if: ${{ vars.PYPI_PUBLISH == 'true' }}`. A job skipped by its condition never names its
+environment, so nothing is created, the next tag's run shows `publish` as skipped and does not
+fail, and a tag alone cannot publish. Only the maintainer sets the variable, after the one-time
+setup in [RELEASING.md](RELEASING.md#before-the-first-publish-to-pypi). `verify` still builds and
+checks the files on every tag, so a packaging mistake is found before the switch is ever set. The
+workflow test pins the condition, the environment name, the permissions and the exact steps.

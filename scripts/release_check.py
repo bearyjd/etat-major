@@ -1,8 +1,9 @@
 """Check a release tag against every version source and write the release notes.
 
 Run by `.github/workflows/release.yml` with the pushed tag in `RELEASE_TAG`. Standard library
-only. It reads three files of the checkout and writes the notes file it is given; it runs no
-process, makes no network call and never creates a tag or a release.
+only. It reads three files of the checkout (and lists one directory of built files when asked)
+and writes the notes file it is given; it runs no process, makes no network call and never
+creates a tag or a release.
 """
 
 import argparse
@@ -210,20 +211,32 @@ def check_release(root: Path, tag: str) -> str:
     return notes
 
 
+def check_dist(names: list[str], version: str) -> None:
+    """Require exactly one wheel and one sdist, both named for the package and the version."""
+    expected = {f"etat_major-{version}-py3-none-any.whl", f"etat_major-{version}.tar.gz"}
+    if sorted(names) != sorted(expected):
+        found = ", ".join(sorted(names)) or "nothing"
+        raise ReleaseError(f"built files are {found}; expected {', '.join(sorted(expected))}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path("."), help="checkout to check")
     parser.add_argument("--notes-out", type=Path, help="file to write the release notes to")
+    parser.add_argument("--dist", type=Path, help="directory of built files to check as well")
     args = parser.parse_args(argv)
     try:
-        notes = check_release(args.root, os.environ.get("RELEASE_TAG", ""))
+        tag = os.environ.get("RELEASE_TAG", "")
+        notes = check_release(args.root, tag)
+        if args.dist:
+            check_dist([path.name for path in args.dist.iterdir()], parse_tag(tag))
         if args.notes_out:
             args.notes_out.write_text(notes, encoding="utf-8")
     except ReleaseError as error:
         print(f"release check: {error}", file=sys.stderr)
         return 1
     except OSError as error:
-        name = args.notes_out.name
+        name = (args.notes_out or args.dist).name
         print(f"release check: {name}: cannot be written ({type(error).__name__})", file=sys.stderr)
         return 1
     print("release check: tag, versions and changelog agree")
