@@ -1,0 +1,10 @@
+# The sdist is the source of the package and its metadata. Setuptools would also pick up
+# tests/test*.py by default; tests/test_packaging.py pins what ships.
+include LICENSE README.md pyproject.toml
+graft src
+prune tests
+prune docs
+prune scripts
+prune .github
+prune .claude
+global-exclude *.py[cod] __pycache__ .env *.env

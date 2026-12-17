@@ -35,6 +35,17 @@ Not a terminal, a coding-agent runner, a scheduler or a general project-manageme
 
 Read [CLAUDE.md](CLAUDE.md) first. Keep personal paths, hostnames and keys out of the repo.
 
+## Install
+
+Until the first PyPI release, install from a source checkout of a tag
+([docs/RELEASING.md](docs/RELEASING.md)). **Available only after the first publish:**
+
+```sh
+uv tool install "etat-major[web]"   # CLI plus the browser views
+uv tool install etat-major          # the CLI alone (enough for the Paseo plugin)
+uv tool install --force "etat-major==X.Y.Z"   # roll back to a known version
+```
+
 ## Releases
 
 [CHANGELOG.md](CHANGELOG.md) lists the changes in each version and states the versioning policy. [docs/RELEASING.md](docs/RELEASING.md) says how a release is made.

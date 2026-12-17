@@ -338,3 +338,56 @@ def test_this_repository_agrees_once_its_section_is_dated(script, tmp_path):
         changelog=dated,
     )
     assert script["check_release"](root, f"v{version}").strip()
+
+
+GOOD_DIST = ["etat_major-1.2.3-py3-none-any.whl", "etat_major-1.2.3.tar.gz"]
+
+
+def test_the_built_files_must_be_exactly_one_wheel_and_one_sdist_of_the_tag(script):
+    assert script["check_dist"](list(reversed(GOOD_DIST)), "1.2.3") is None
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        [],
+        GOOD_DIST[:1],
+        GOOD_DIST[1:],
+        ["etat_major-1.2.4-py3-none-any.whl", "etat_major-1.2.3.tar.gz"],
+        ["etat_major-1.2.3-py3-none-any.whl", "etat_major-1.2.4.tar.gz"],
+        [*GOOD_DIST, "etat_major-1.2.3-py3-none-any.whl.asc"],
+        [*GOOD_DIST, "other-1.2.3.tar.gz"],
+        ["other-1.2.3-py3-none-any.whl", "etat_major-1.2.3.tar.gz"],
+        ["etat_major-1.2.3-py3-none-any.whl", "etat-major-1.2.3.tar.gz"],
+        ["etat_major-1.2.3-py2.py3-none-any.whl", "etat_major-1.2.3.tar.gz"],
+    ],
+)
+def test_any_other_set_of_built_files_is_refused(script, names):
+    with pytest.raises(script["ReleaseError"]):
+        script["check_dist"](names, "1.2.3")
+
+
+def run_dist(dist: Path, tag: str):
+    env = {key: value for key, value in os.environ.items() if key != "RELEASE_TAG"}
+    env["RELEASE_TAG"] = tag
+    return subprocess.run(  # noqa: S603
+        [sys.executable, "-I", "-S", str(SCRIPT), "--root", str(dist.parent), "--dist", str(dist)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+def test_script_checks_the_dist_directory_against_the_tag(tmp_path):
+    root = make_repo(tmp_path / "repo")
+    dist = root / "dist"
+    dist.mkdir()
+    for name in GOOD_DIST:
+        (dist / name).write_bytes(b"")
+    assert run_dist(dist, "v1.2.3").returncode == 0
+    done = run_dist(dist, "v1.2.4")
+    assert done.returncode == 1 and done.stderr.startswith("release check: ")
+    (dist / GOOD_DIST[0]).unlink()
+    assert run_dist(dist, "v1.2.3").returncode == 1
+    assert run_dist(root / "nowhere", "v1.2.3").returncode == 1

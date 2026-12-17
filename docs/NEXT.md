@@ -25,6 +25,8 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 
 ## Proposals
 
+- [PyPI publishing](PYPI-PUBLISHING.md): implemented, not yet used. The `publish` job is off until the maintainer settles the name, registers the trusted publisher, protects the `pypi` environment and sets `PYPI_PUBLISH` (see [RELEASING](RELEASING.md#before-the-first-publish-to-pypi)).
+
 - [Research expansion](RESEARCH-EXPANSION.md): a proposal, not a decision, for feature-comparison, market and UX briefs and milestone checkpoints, all through the manual handoff.
 - Checkpoint proofs (unreleased): a task's optional `checkpoint` link makes the Planning export and page show that checkpoint as `proven` with proof refs, or `unverified`. The widened `state` needs a coordinated plugin release, and the NetLens m4 tasks 0104 and 0105 still need the link recorded. See the [contract](contracts/planning-roadmap.md).
 - The north-star work (brainstorming and building roadmaps and milestones) is scheduled in the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later). Next actions: work the five m4 tasks accepted as drafts in [netlens-android#268](https://github.com/bearyjd/netlens-android/pull/268), and run one real loop. The full NetLens real-data smoke passed 23 of 23 operations on 2026-12-14 (see [the smoke guide](REAL-DATA-SMOKE.md#netlens-snapshot)).
