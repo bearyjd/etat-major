@@ -42,4 +42,6 @@ displays a copyable loopback return URL with the selected task anchor. See the
 
 The timestamp records when the pointer was seen. Handoff context leaves task
 state and delivery evidence to their existing inputs. Job and session controls
-remain in the native services.
+remain in the native services. The plugin's one-click research send (see
+[BRIEF-HANDOFF](../BRIEF-HANDOFF.md)) records nothing here. Recording a Paseo
+session would need a new session kind and a change to this contract first.
