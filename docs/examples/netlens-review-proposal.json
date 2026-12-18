@@ -1,0 +1,8 @@
+{
+  "schema": "etat-major/research-review-proposal@1",
+  "research": "0007",
+  "base": "30ff88f23fa07983",
+  "reviewer": "A. Reviewer",
+  "reviewed_on": "2026-12-18",
+  "findings": [{"id": "f1", "evidence": "firsthand"}]
+}

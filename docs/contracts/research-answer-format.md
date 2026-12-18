@@ -75,6 +75,12 @@ workspace changes. Review and apply the selected changes from the workspace
 root, then run
 `etat-major workspace validate --workspace D` and inspect the roadmap in Planning.
 
+After the import, check the sources and record the review with
+[`research review propose`](research-decision-proposals.md#research-review-propose-file---workspace-d),
+and write a Decision with `decision propose`. `research import --preview` prints the patch an
+import would create without writing it. All three print patches and write nothing; see
+[Research and decision proposals](research-decision-proposals.md).
+
 ## Import the research findings
 
 Use one block per finding. Start each with `### F<n>`, where `n` is a unique

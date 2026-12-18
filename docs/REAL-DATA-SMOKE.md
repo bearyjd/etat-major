@@ -23,6 +23,8 @@ PYTHONPATH=src python scripts/real_data_smoke.py "$BASELINE" \
   --answer "$RESEARCH_ANSWER" --proposal docs/examples/netlens-roadmap-proposal.json \
   --milestone-proposal docs/examples/netlens-milestone-proposal.json \
   --record-proposal docs/examples/netlens-record-proposal.json \
+  --review-proposal docs/examples/netlens-review-proposal.json --research-id 0007 \
+  --decision-proposal docs/examples/netlens-decision-proposal.json \
   --as-of "$AS_OF" \
   --source "$PINNED_FLOORPLAN_SOURCE" --copy "$DISPOSABLE_COPY"
 ```
@@ -36,6 +38,7 @@ Baseline keys are the operation names printed by the script. Each contains a man
 | research roadmap-preview | `data.lines` |
 | milestone propose | `data.lines` |
 | record propose | `data.lines` |
+| research review propose, research review revision, decision propose | `data.lines` |
 | serve | `data.planning`, `data.fleet` (HTTP statuses), fields below `data.project` from GET /project.json |
 | floorplan scan, build, refresh | `data.lines.0` for the recorded artifact, `data.lines.1` for refresh retention |
 
@@ -45,7 +48,7 @@ The three Floorplan operations run in order through the existing pinned wrapper.
 
 ## NetLens snapshot
 
-The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectations for 23 operations on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. The original [NetLens run](https://github.com/bearyjd/etat-major/pull/24) passed its 17 operations. The baseline later added the three CLI exports, roadmap patch preview, milestone propose and record propose. For reproduction:
+The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectations for 26 operations on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. The original [NetLens run](https://github.com/bearyjd/etat-major/pull/24) passed its 17 operations. The baseline later added the three CLI exports, roadmap patch preview, milestone propose and record propose. The three newest operations (research review propose, research review revision and decision propose) are pinned from the demo-derived NetLens workspace and have not been run against the real NetLens checkout yet. For reproduction:
 
 - Generate Trail wiring from a disposable copy of that revision. Supply the same recorded wiring to the index, Gradle and seed operations.
 - For Floorplan, use the pinned deterministic runner with this architecture input in `floorplan/architecture.json`. Generate the read-only graph first, then prepare a separate disposable copy containing the same architecture input for the three wrapper checks.

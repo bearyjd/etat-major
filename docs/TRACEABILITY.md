@@ -143,7 +143,7 @@ Not every idea moves forward. Moving a Feature to Approved needs a human-recorde
 
 **Kanban mapping.** In Progress = branch or open draft PR; Review = open non-draft PR, or merged without acceptance; Done = `status: done` with acceptance; Blocked = stored status or unmet dependency. A task marked `done` with no PR evidence is shown Done but `unverified`.
 
-**Tooling never decides for a human.** The importer, the UI and any agent write only `proposed`, `unreviewed` or `draft` values. They never write `approved`, `reviewed`, `decided_by`, `accepted_by` or `accepted_on`. A test enforces this. Git author metadata cannot prove a human made a change; the trusted-family setup accepts that and designs no further mechanism.
+**Tooling never decides for a human.** (`research review propose` and `decision propose` only print patches carrying a person's own inputs; they never write `reviewed`, `decided_by` or `decided_on`. See [the proposal contract](contracts/research-decision-proposals.md).) The importer, the UI and any agent write only `proposed`, `unreviewed` or `draft` values. They never write `approved`, `reviewed`, `decided_by`, `accepted_by` or `accepted_on`. A test enforces this. Git author metadata cannot prove a human made a change; the trusted-family setup accepts that and designs no further mechanism.
 
 ## Two-way navigation (what the model must answer)
 

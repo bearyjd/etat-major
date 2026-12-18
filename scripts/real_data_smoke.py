@@ -23,6 +23,9 @@ OPERATIONS = {
     "research brief": "$feature workspace",
     "research import": "$answer",
     "research roadmap-preview": "$proposal project workspace",
+    "research review propose": "$review-proposal workspace",
+    "research review revision": "$research-id workspace",
+    "decision propose": "$decision-proposal workspace",
     "milestone propose": "$milestone-proposal project workspace",
     "record propose": "$record-proposal project workspace",
     "gradle deps": "root",
@@ -41,6 +44,14 @@ OPERATIONS = {
     "floorplan build": "copy source",
     "floorplan refresh": "copy source",
 }
+PASSTHROUGH = (
+    "research roadmap-preview",
+    "research review propose",
+    "research review revision",
+    "decision propose",
+    "milestone propose",
+    "record propose",
+)
 SELECTOR = re.compile(
     r"(?:[A-Za-z_][A-Za-z_0-9]*|[0-9]{1,8}|#)(?:\.(?:\w{1,64}|#)){0,15}", re.ASCII
 )
@@ -113,7 +124,7 @@ def arguments(name, args, scratch):
         return [*argv, "--workspace", str(scratch), "--id", "0001"]
     if name == "research brief":
         return [*argv, "--out", str(scratch / "brief.md")]
-    if name in ("research roadmap-preview", "milestone propose", "record propose"):
+    if name in PASSTHROUGH:
         return argv
     if name == "components seed":
         argv.extend(["--out", str(scratch / "seed.yaml")])

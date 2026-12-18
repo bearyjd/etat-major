@@ -138,6 +138,22 @@ class ResearchArtifact(_Identified):
     collected_by: Text | None = None
     collected_on: date | None = None
     unresolved: tuple[Text, ...] = ()
+    reviewed_by: Text | None = None
+    reviewed_on: CalendarDate | None = Field(default=None, validate_default=True)
+
+    @field_validator("reviewed_by")
+    @classmethod
+    def _reviewer_name(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("expected a nonempty reviewer")
+        return value
+
+    @field_validator("reviewed_on")
+    @classmethod
+    def _review_pair(cls, value: date | None, info: ValidationInfo) -> date | None:
+        if "reviewed_by" in info.data and (value is None) != (info.data["reviewed_by"] is None):
+            raise ValueError("reviewed_by and reviewed_on must be recorded together")
+        return value
 
     @field_validator("sources")
     @classmethod

@@ -24,6 +24,7 @@ from etat_major.cli_json import (
 )
 from etat_major.components import ComponentModel, load_component_directory, load_components
 from etat_major.components_cli import components_parser, run_components
+from etat_major.decision_proposal import decision_patch
 from etat_major.evidence import ArchitectureIndexes, load_progress
 from etat_major.evidence_render import progress_data, render_text
 from etat_major.export_cli import export_parser, run_export
@@ -36,7 +37,8 @@ from etat_major.refs import RefError, parse_ref
 from etat_major.render import render_trace
 from etat_major.repo_index import load_repo_index
 from etat_major.research_brief import write_brief
-from etat_major.research_import import import_answer
+from etat_major.research_import import import_answer, preview_import
+from etat_major.research_review import StaleResearch, research_revision_of, review_patch
 from etat_major.roadmap_preview import roadmap_preview
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_text, safe
@@ -100,6 +102,7 @@ def _parser() -> argparse.ArgumentParser:
         "list", help="list all decisions, rejected and postponed included", **help_options
     )
     dlist.add_argument("--workspace", type=Path, required=True)
+    _decision_parser(sub.add_parser("decision", help="propose a new decision record"))
     _research_parser(sub.add_parser("research", help="prepare and import manual research"))
     _milestone_parser(sub.add_parser("milestone", help="propose a change to an existing milestone"))
     _record_parser(sub.add_parser("record", help="propose a change to an existing task or feature"))
@@ -134,13 +137,39 @@ def _research_parser(parser: argparse.ArgumentParser) -> None:
     paste = actions.add_parser("import", help="save a pasted answer as an unreviewed artifact")
     paste.add_argument("file", type=Path)
     paste.add_argument("--workspace", type=Path, required=True)
-    paste.add_argument("--id", required=True, help="four-digit research ID")
+    paste.add_argument("--id", help="four-digit research ID (required unless --preview)")
+    paste.add_argument(
+        "--preview",
+        action="store_true",
+        help="print the patch the import would create and write nothing",
+    )
+    _review_parser(actions.add_parser("review", help="prepare a source review as a patch"))
     preview = actions.add_parser(
         "roadmap-preview", help="validate a proposed roadmap and print a patch"
     )
     preview.add_argument("file", type=Path)
     preview.add_argument("--project", required=True)
     preview.add_argument("--workspace", type=Path, required=True)
+
+
+def _review_parser(parser: argparse.ArgumentParser) -> None:
+    actions = parser.add_subparsers(dest="review_action", required=True)
+    propose = actions.add_parser(
+        "propose", help="validate a source-review proposal and print a patch; nothing is written"
+    )
+    propose.add_argument("file", type=Path)
+    propose.add_argument("--workspace", type=Path, required=True)
+    revision = actions.add_parser("revision", help="print a research record's revision")
+    revision.add_argument("id", help="four-digit research ID")
+    revision.add_argument("--workspace", type=Path, required=True)
+
+
+def _decision_parser(parser: argparse.ArgumentParser) -> None:
+    propose = parser.add_subparsers(dest="action", required=True).add_parser(
+        "propose", help="validate a decision proposal and print a patch; nothing is written"
+    )
+    propose.add_argument("file", type=Path)
+    propose.add_argument("--workspace", type=Path, required=True)
 
 
 def _milestone_parser(parser: argparse.ArgumentParser) -> None:
@@ -320,6 +349,15 @@ def _milestone(args: argparse.Namespace) -> int:
     return OK
 
 
+def _decision(args: argparse.Namespace) -> int:
+    try:
+        sys.stdout.write(decision_patch(args.file, args.workspace))
+    except TaskFileError as exc:
+        _err(str(exc))
+        return USAGE
+    return OK
+
+
 def _record(args: argparse.Namespace) -> int:
     try:
         sys.stdout.write(record_patch(args.file, args.workspace, args.project))
@@ -332,12 +370,30 @@ def _record(args: argparse.Namespace) -> int:
     return OK
 
 
+def _review(args: argparse.Namespace) -> int:
+    if args.review_action == "revision":
+        print(research_revision_of(args.workspace, args.id))
+        return OK
+    try:
+        sys.stdout.write(review_patch(args.file, args.workspace))
+    except StaleResearch as exc:
+        _err(str(exc))
+        return PROBLEMS
+    return OK
+
+
 def _research(args: argparse.Namespace) -> int:
     try:
         if args.action == "brief":
             write_brief(args.ref, args.workspace, args.out)
+        elif args.action == "review":
+            return _review(args)
         elif args.action == "roadmap-preview":
             sys.stdout.write(roadmap_preview(args.file, args.workspace, args.project))
+        elif args.preview:
+            sys.stdout.write(preview_import(args.file, args.workspace, args.id))
+        elif args.id is None:
+            raise TaskFileError(args.file, "id", "--id is required unless --preview is given")
         else:
             import_answer(args.file, args.workspace, args.id)
     except TaskFileError as exc:
@@ -397,6 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         "trace": _trace,
         "decisions": _decisions_list,
         "index": _index,
+        "decision": _decision,
         "research": _research,
         "milestone": _milestone,
         "record": _record,
