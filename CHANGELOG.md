@@ -7,6 +7,13 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-18
+
+No breaking changes: no command, flag, exit code or JSON key of 0.7.0 is removed or changed. The
+new commands print patches, take JSON input with their own `schema` markers
+(`etat-major/research-review-proposal@1`, `etat-major/decision-proposal@1`) and add no output
+envelope. Research records gain two optional keys.
+
 ### Added
 
 - `research import --preview` prints the patch that creates `research/NNNN-chatgpt-research.md`
@@ -20,8 +27,7 @@ All notable changes to État-major are listed here. The format follows
 - `decision propose` prints a patch that creates a `proposed` Decision from a person's fields,
   with the next free ID, refusing a used ID and any evidence link that does not resolve to a
   finding in a reviewed research record. It never writes `decided_by` or `decided_on`.
-  Contract: [research and decision proposals](docs/contracts/research-decision-proposals.md).
-
+  Contract: [research and decision proposals](docs/contracts/research-decision-proposals.md). (#117)
 - The release workflow builds the sdist and wheel once in `verify` (`twine check --strict`, names
   and versions must equal the tag) and has a `publish` job for PyPI trusted publishing. It is
   off until the maintainer sets the repository variable `PYPI_PUBLISH` to `true`, so nothing is
@@ -29,7 +35,16 @@ All notable changes to État-major are listed here. The format follows
 - `scripts/release_check.py --dist DIR` checks the built file names against the tag.
 - Packaging tests build the sdist and wheel, check what ships and install the wheel in a clean
   environment. A `MANIFEST.in` keeps tests and docs out of the sdist. `build` and `twine` join the
-  `dev` extra, pinned.
+  `dev` extra, pinned. (#111)
+
+### Documentation
+
+- Proposals and the playbook: PyPI publishing scope and decisions (#109, #110); a one-click
+  brief handoff to an existing agent session, proposed (#113) and then allowed by amending hard
+  constraints 4 and 5c in `CLAUDE.md` (#116); a playbook for running the research-to-roadmap loop
+  on another repository (#114, linked from the README and the handoff in #115).
+- The live switch to exporter 0.7.0 and plugin v0.11.6 is recorded in `docs/NEXT.md` (#112). It
+  is a deployment result, not a change in this release.
 
 ## [0.7.0] - 2026-12-16
 
