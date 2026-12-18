@@ -58,8 +58,8 @@ The same button also puts the brief into that session as a message, after the pe
 
 **Original recommendation (superseded by section 8): B first, then C only if Paseo documents a call for it and the maintainer approves.** B delivers most of the saving without new authority. C is a Phase 6 decision and not an implementation detail.
 
-1. Is B enough to start, or is C the goal?
-2. For C: does Paseo document a plugin call that sends a message to an existing session? If not, C is out of scope.
+1. Answered (section 8): C, as one click per run.
+2. Answered (section 8): the send is documented in prose; typings still to confirm.
 3. Which agent is the research partner for a click: Codex only? ChatGPT stays manual under rule 1.
 4. Should a send write an ExecutionLink, or record nothing?
 5. Should the research session label be per project, or per project and brief kind (project or feature)?
@@ -67,7 +67,7 @@ The same button also puts the brief into that session as a message, after the pe
 
 ## 6. Exit evidence and first tests
 
-- For B, in the plugin repository: the button opens only a session whose label matches, copies exactly the brief the CLI prints, sends and starts nothing, and shows a clear message when no session carries the label. The plugin's source guard still passes.
+- For B (the fallback if C is blocked; see section 8), in the plugin repository: the button opens only a session whose label matches, copies exactly the brief the CLI prints, sends and starts nothing, and shows a clear message when no session carries the label. The plugin's source guard still passes.
 - For C: a test proves that nothing is sent without a tap, that the displayed text equals the sent text, and that a missing or unlabelled session sends nothing.
 - A maintainer walk on a real phone against a real workspace. That is human acceptance, and no agent can record it.
 

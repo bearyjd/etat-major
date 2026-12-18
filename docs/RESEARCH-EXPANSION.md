@@ -37,7 +37,7 @@ A checkpoint is never closed by an agent's estimate. Only the evidence rules in 
 
 ## What needs a rule change (not proposed for now)
 
-Having État-major call Codex or an Anthropic model itself would conflict with CLAUDE.md items 1, 4, 5b and 5c: no background research agent, no automatic sending, no queued agent work, and no handling of model credentials. The nearest allowed form is the optional Phase 6 hand-off, which runs only on an explicit human click per action, stores nothing about the request beyond an ExecutionLink, and sets no credential-bearing environment overrides. If the maintainer wants it, the first step is a proposal to amend those items and the [architecture document](VISUALIZATION-ARCHITECTURE.md), not code.
+Having État-major call Codex or an Anthropic model itself would conflict with CLAUDE.md items 1, 4, 5b and 5c: no background research agent, no automatic sending, no queued agent work, and no handling of model credentials. The nearest allowed form is the optional Phase 6 hand-off, which runs only on an explicit human click per action, stores nothing about the request beyond an ExecutionLink, and sets no credential-bearing environment overrides. Decided 2026-12-18: the separate Paseo plugin may send a brief to a Paseo agent session on one explicit click per run (items 4 and 5c amended; see [BRIEF-HANDOFF](BRIEF-HANDOFF.md)). État-major itself still makes no model call and holds no credential.
 
 ## Decisions for the maintainer
 
