@@ -170,3 +170,15 @@ def test_a_proposal_that_changes_nothing_is_refused(ws, tmp_path, capsys):
     again = _proposal(_revision(ws, capsys), [{"id": "f1", "evidence": "author"}])
     assert _run(ws, tmp_path, again) == 2
     assert "does not change" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "mangle", [lambda t: t.rstrip("\n"), lambda t: t.replace("\n", "\r\n")], ids=["no-eol", "crlf"]
+)
+def test_a_record_git_cannot_patch_is_refused_naming_the_file(ws, tmp_path, capsys, mangle):
+    path = ws / "research/0008-chatgpt-research.md"
+    base = _revision(ws, capsys)
+    path.write_bytes(mangle(IMPORTED).encode())
+    assert _run(ws, tmp_path, _proposal(base)) == 2
+    err = capsys.readouterr().err
+    assert "0008-chatgpt-research.md" in err and "newline" in err

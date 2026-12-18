@@ -69,6 +69,22 @@ def _find(workspace: Path, research_id: str, source: Path) -> tuple[str, str, Re
     return name, text, record
 
 
+def _require_plain_newlines(workspace: Path, name: str, source: Path) -> None:
+    """Refuse a file whose raw bytes a patch cannot describe (CRLF or no final newline)."""
+    try:
+        with open_directory(workspace) as root, open_directory(Path("research"), root) as fd:
+            raw = read_text(Path(name), 1, dir_fd=fd, normalize_newlines=False)
+    except (OSError, ValueError):
+        raise TaskFileError(source, "research", "cannot read the research record") from None
+    if "\r" in raw or not raw.endswith("\n"):
+        raise TaskFileError(
+            source,
+            "research",
+            f"research/{name} needs LF line endings and a final newline "
+            "before a patch can describe it; fix the file",
+        )
+
+
 def research_revision_of(workspace: Path, research_id: str) -> str:
     """Return the revision of one research record, for a proposal's `base`."""
     source = Path("research")
@@ -166,6 +182,7 @@ def review_patch(path: Path, workspace: Path) -> str:
         )
     if current.status == "superseded":
         raise TaskFileError(path, "research", "a superseded record cannot be reviewed")
+    _require_plain_newlines(workspace, name, path)
     meta, _body = split_frontmatter(text, path)
     changes, _ = _apply(path, meta, {**data, "findings": entries})
     changes = {**changes, "reviewed_by": reviewer, "reviewed_on": reviewed_on}
