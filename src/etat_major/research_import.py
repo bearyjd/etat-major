@@ -12,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from etat_major.localfiles import open_directory, read_text, write_new_text
+from etat_major.proposal_input import new_file_patch, next_free_id, record_names, used_ids
 from etat_major.records import Evidence, Finding, ResearchArtifact, Source, SourceKind, Text, Url
 from etat_major.taskfile import TaskFileError, first_error
 from etat_major.text_safety import is_control
@@ -26,6 +27,7 @@ _FIELDS = {
     "not_verified": "Not verified",
 }
 _FINDING_ID = r"F[1-9][0-9]*"
+_EXISTS = "a research file with this ID already exists"
 _HUMAN_ONLY_FIELDS = frozenset({"approved", "reviewed", "decided_by", "accepted_by", "accepted_on"})
 
 
@@ -186,7 +188,7 @@ def _write_artifact(workspace: Path, out: Path, research_id: str, text: str) -> 
                     raise FileExistsError
                 write_new_text(out, text, dir_fd=fd)
     except FileExistsError:
-        raise TaskFileError(out, "id", "a research file with this ID already exists") from None
+        raise TaskFileError(out, "id", _EXISTS) from None
     except (OSError, ValueError) as exc:
         detail = exc.strerror if isinstance(exc, OSError) else str(exc)
         raise TaskFileError(out, "file", detail or "cannot write artifact") from None
@@ -203,13 +205,29 @@ def _check_draft_fields(path: Path, value: object) -> None:
             _check_draft_fields(path, item)
 
 
-def import_answer(answer: Path, workspace: Path, research_id: str) -> None:
-    """Read a bounded answer and exclusively publish its draft research file."""
+def _render(answer: Path, research_id: str) -> tuple[Path, str]:
+    """Return the file name and the exact text a real import writes."""
     if not re.fullmatch(r"[0-9]{4}", research_id):
         raise TaskFileError(answer, "id", "expected four ASCII digits")
     artifact = _artifact(answer, research_id, _read_answer(answer))
     fields = artifact.model_dump(mode="json", exclude_none=True)
     _check_draft_fields(answer, fields)
     metadata = yaml.safe_dump(fields, sort_keys=False, allow_unicode=True)
-    out = Path(f"{research_id}-chatgpt-research.md")
-    _write_artifact(workspace, out, research_id, f"---\n{metadata}---\n")
+    return Path(f"{research_id}-chatgpt-research.md"), f"---\n{metadata}---\n"
+
+
+def import_answer(answer: Path, workspace: Path, research_id: str) -> None:
+    """Read a bounded answer and exclusively publish its draft research file."""
+    out, text = _render(answer, research_id)
+    _write_artifact(workspace, out, research_id, text)
+
+
+def preview_import(answer: Path, workspace: Path, research_id: str | None) -> str:
+    """Return the patch a real import would create; nothing is written."""
+    names = record_names(workspace, "research", answer)
+    if research_id is None:
+        research_id = next_free_id(names)
+    elif research_id in used_ids(names):
+        raise TaskFileError(Path(f"{research_id}-chatgpt-research.md"), "id", _EXISTS)
+    out, text = _render(answer, research_id)
+    return new_file_patch(f"research/{out}", text)

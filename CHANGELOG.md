@@ -9,6 +9,19 @@ All notable changes to État-major are listed here. The format follows
 
 ### Added
 
+- `research import --preview` prints the patch that creates `research/NNNN-chatgpt-research.md`
+  and writes nothing. It takes the next free ID when `--id` is omitted, and the added lines equal
+  what a real import writes.
+- `research review propose` prints a patch that records a person's source review of one research
+  record (reviewer, date, evidence classes and found source dates, all supplied by the person),
+  and `research review revision` prints the revision a proposal sends as `base`. A stale base
+  exits 1. The patch never sets `status: reviewed` and cannot make an unsourced finding sourced.
+  Research records accept optional `reviewed_by` and `reviewed_on`, valid only together.
+- `decision propose` prints a patch that creates a `proposed` Decision from a person's fields,
+  with the next free ID, refusing a used ID and any evidence link that does not resolve to a
+  finding in a reviewed research record. It never writes `decided_by` or `decided_on`.
+  Contract: [research and decision proposals](docs/contracts/research-decision-proposals.md).
+
 - The release workflow builds the sdist and wheel once in `verify` (`twine check --strict`, names
   and versions must equal the tag) and has a `publish` job for PyPI trusted publishing. It is
   off until the maintainer sets the repository variable `PYPI_PUBLISH` to `true`, so nothing is

@@ -1,0 +1,10 @@
+{
+  "schema": "etat-major/decision-proposal@1",
+  "question": "Should NetLens add a host event timeline?",
+  "chosen": "Add a timeline of timeouts and recoveries to the host detail screen.",
+  "rationale": "Firsthand reports show timeouts that a latency graph alone hides.",
+  "alternatives": [
+    {"option": "Keep the latency graph only", "why_not": "It does not show when a host times out."}
+  ],
+  "evidence": ["research:0007#f1"]
+}

@@ -89,6 +89,9 @@ def test_full_baseline_tracks_public_cli_leaves():
                 "proposal": "file",
                 "milestone-proposal": "file",
                 "record-proposal": "file",
+                "review-proposal": "file",
+                "decision-proposal": "file",
+                "research-id": "id",
             }.get(field, field.replace("-", "_"))
             assert str(getattr(parsed, dest)) == field
 
