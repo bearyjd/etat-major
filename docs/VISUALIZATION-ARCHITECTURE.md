@@ -18,7 +18,7 @@ The central relationship is traceable in both directions: **Research → Decisio
 ## Non-goals
 
 - Running or supervising coding agents. The session host (the tool that owns interactive agent sessions; Codeman is the legacy host) owns interactive sessions; Meute owns unattended runs.
-- A scheduler, queue or runner of any kind. The only exception is a later, click-gated hand-off to the session host or Meute through their own documented interfaces (roadmap Phase 6); État-major starts and queues nothing itself.
+- A scheduler, queue or runner of any kind. The only exception is a later, click-gated hand-off to the session host or Meute through their own documented interfaces (roadmap Phase 6), plus, decided 2026-12-18, the separate Paseo plugin sending a research brief to a Paseo agent session on one explicit click per run (see [BRIEF-HANDOFF.md](BRIEF-HANDOFF.md)); État-major itself starts and queues nothing.
 - A terminal or tmux subsystem.
 - Handling Claude or Codex authentication in any way: no subscription proxy, token pooling or account switching.
 - A proprietary planning database. Git is the source of truth for intent, including research and decisions.
@@ -50,7 +50,7 @@ The first SPEC.md described a control plane that supervised agents. That directi
 | **État-major** | Visualization, cross-repository aggregation, project intent files, progress evidence, links to sessions and jobs | The product. Works alone. |
 | **Floorplan** | Recorded file inventory, import links, endpoints and routes | Optional architecture evidence in `RepoIndex`, read through a versioned adapter. Model-written components and blueprints are advisory. |
 | **Trail** | Parsing code into a function-level symbol graph | Symbol layer of `RepoIndex`, through a versioned adapter. Replaceable. |
-| **ChatGPT** | External research and brainstorming, especially Reddit | Manual handoff only: État-major writes a brief, the human pastes it and brings back the answer for review. |
+| **ChatGPT** | External research and brainstorming, especially Reddit | ChatGPT web stays a manual handoff: État-major writes a brief, the human pastes it and brings back the answer for review. A one-click send of the brief to a Paseo agent session is separately decided (2026-12-18, [BRIEF-HANDOFF.md](BRIEF-HANDOFF.md)); État-major never drives ChatGPT. |
 | **Git and GitHub** | Durable intent (Markdown, YAML, Mermaid), history, PRs, checks, releases | Source of truth. Read through `git` and recorded `gh` output (see the capture-script exception in `AGENTS.md`). |
 | **Paseo session host** | Interactive agent sessions and selected-host access checks | A separate plugin reads État-major exports and opens an existing session from its linked task. |
 | **Meute** | Unattended scheduling and execution, run reports | Separate. Read its artifacts; submit approved work only through its own CLI. |

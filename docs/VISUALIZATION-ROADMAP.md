@@ -90,7 +90,7 @@ The first thing to build, before any web UI. It proves the model.
 
 - **Depends on:** Phases 2 to 5.
 - **Meute:** display recorded reports as `generated` evidence when the recording identifies an existing project task. Meute owns Inbox, Run, write authentication and execution. Any future live Fleet control must be an allowlisted, explicit operator action authorized by Meute.
-- **Paseo:** open a uniquely matched existing session using the selected host's access checks and return to the originating task. Verify the deployed session round trip on phone and desktop.
+- **Paseo:** open a uniquely matched existing session using the selected host's access checks and return to the originating task. Verify the deployed session round trip on phone and desktop. Decided 2026-12-18: add a one-click-per-run send of the research brief to a Paseo agent session (and, optionally, start one) through Paseo's documented interface, with tests that nothing is sent without a click and that no second queue appears. See [BRIEF-HANDOFF](BRIEF-HANDOFF.md).
 - **Cross-repository portfolio and mobile refinement.**
 - **Hardening:** large-repository limits, incremental reindex, freshness alerts, and the credential-isolation check for a second user, for whichever session host is used (on legacy Codeman: separate OS users with separate Codeman instances, or verified per-user config directories), plus account-eligibility confirmation with Anthropic.
 - **Done when:** with all services stopped nothing else changes; with them running a task shows its ExecutionLink; no second queue or terminal exists; a large-repository run is documented; the isolation check result (pass, or fail with the reason) is recorded and the second user is added only on a pass.
