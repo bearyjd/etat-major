@@ -30,13 +30,14 @@ This is the loop the maintainer ran by hand for the first time on 2026-12-18, wr
 | Importing into the live checkout changes `research/` on whatever branch it is on, next to unrelated uncommitted work. | Always rehearse on a copy, then use a worktree. |
 | The answer's prose can hold local file paths and links. | Save only the `### F<n>` blocks and the JSON. |
 | A first milestone in the answer repeats an existing phone check. | Compare the draft with existing milestones and tasks before adopting it, and trim. |
+| After a new exporter install the plugin says the binary is unavailable. The install was made under a umask of 002, so the executable and its directories were group-writable, and the plugin refuses an executable or a parent directory that others can write. | Run `umask 022` before you create the virtual environment. To repair an existing install, run `chmod -R go-w <install dir>`, then reload the plugin. `find <install dir> -perm /022 -not -type l` should print nothing for the executable and its directories. |
 | The next free research ID is not obvious. | List `research/` and take the next number. The importer refuses an existing ID. |
 
 ## Releasing État-major or the plugin around the loop
 
 - Read the tags and releases before you pick a number. Another session may already have cut the version you meant to use. A published tag is never moved or reused.
 - The versioning policy in the changelog decides the number while the major version is 0: new features and breaking changes raise the minor version.
-- Order: widen the plugin's accepted exporter range first, then tag the exporter, then switch the host: plugin update, then exporter settings with a backup and a rollback line.
+- Order: widen the plugin's accepted exporter range first, then tag the exporter, then switch the host: plugin update, then exporter settings with a backup and a rollback line. Install each exporter version into its own virtual environment under `umask 022`, so the plugin accepts the executable, and keep the previous version's environment in place for rollback.
 - The maintainer tags the exporter, as [RELEASING](RELEASING.md) says. Stage only the files you mean to commit, so no scratch file rides along into a release.
 - An automated merge can be blocked by the session's permission check. If so, report it and let the maintainer merge. Do not look for another route.
 
