@@ -14,6 +14,16 @@ new commands print patches, take JSON input with their own `schema` markers
 (`etat-major/research-review-proposal@1`, `etat-major/decision-proposal@1`) and add no output
 envelope. Research records gain two optional keys.
 
+Compatibility:
+
+- Paseo plugin: exporter 0.8.0 needs a plugin release newer than v0.11.8. Plugin releases up to
+  v0.11.8 accept exporters below 0.8.0 and refuse this one, so hold the switch to 0.8.0 until that
+  plugin release is published. The plugin features that call `research import --preview`,
+  `research review propose` and `decision propose` need exporter 0.8.0.
+- Rollback: a research record that carries `reviewed_by` and `reviewed_on` is not guaranteed to
+  load under 0.7.0, which may reject unknown keys. Remove the two keys before rolling back.
+- `research import --id` is optional only together with `--preview`.
+
 ### Added
 
 - `research import --preview` prints the patch that creates `research/NNNN-chatgpt-research.md`
