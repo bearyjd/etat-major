@@ -19,7 +19,7 @@ Direction: [docs/VISUALIZATION-ARCHITECTURE.md](docs/VISUALIZATION-ARCHITECTURE.
 2. Review the brief and paste it into your external research tool. The project brief asks for sourced competitor findings, feature ideas and draft Now, Next and Later milestones.
 3. Check the returned sources. Use `research import` to save unreviewed findings and `research roadmap-preview` to generate a patch for Git review. See the [answer format and proposal contract](docs/contracts/research-answer-format.md).
 
-For rollout, the research-to-roadmap pilot and remaining verification, see the [delivery roadmap](docs/DELIVERY-ROADMAP.md).
+To repeat this loop on another repository, follow the [loop playbook](docs/LOOP-PLAYBOOK.md). For rollout, the research-to-roadmap pilot and remaining verification, see the [delivery roadmap](docs/DELIVERY-ROADMAP.md).
 
 ## What it is not
 
