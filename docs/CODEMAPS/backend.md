@@ -6,6 +6,7 @@ Entry `etat-major = etat_major.cli:main`. Dispatch dict maps command -> handler;
 ```
 trace <ref>            cli._trace            load_workspace, load_graph/load_wiring (_load_indexes), trace_cli.trace_report:
                                              feature ref: trace.trace_feature, render.render_trace
+                                             code ref: code_trace.trace_code, render.render_code_trace
                                              research/decision ref: consequences.trace_consequences,
                                              render.render_consequences
 decisions list         cli._decisions_list   load_workspace
@@ -40,4 +41,4 @@ GET /discover      discover_html.register  <- discover_view (records, citations,
 GET /understand    understand_html.register -> _selection -> render(nav)   (query params; 400 invalid, 404 no snapshot)
 GET /refresh, /fleet-refresh  (token-gated, 403 otherwise)  -> _Snapshots.update(reload) re-runs load_planning_view
 ```
-`load_planning_view` loads workspace, components, indexes, prs, releases, git, meute, manual review, execution links, then `derive_progress`, `understand.build`.
+`load_planning_view` loads workspace, components, indexes, prs, releases, git, meute, manual review, execution links, then `derive_progress`, `understand.build` (which keeps the `HEAD` read by `load_git`). `freshness.freshness_notice` renders the revision notice on Planning and Understand.

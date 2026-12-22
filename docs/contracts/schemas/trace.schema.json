@@ -5,7 +5,14 @@
   "properties": {
     "schema": {"const": "etat-major/trace@1"},
     "ok": {"type": "boolean"},
-    "data": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/data"}, {"$ref": "#/$defs/consequences"}]},
+    "data": {
+      "anyOf": [
+        {"type": "null"},
+        {"$ref": "#/$defs/data"},
+        {"$ref": "#/$defs/code_data"},
+        {"$ref": "#/$defs/consequences"}
+      ]
+    },
     "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}}
   },
   "$defs": {
@@ -19,6 +26,139 @@
         "message": {"type": "string"},
         "severity": {"enum": ["error", "warning"]}
       }
+    },
+    "research": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "found", "status", "provenance", "title", "findings"],
+        "properties": {
+          "ref": {"type": "string"},
+          "found": {"type": "boolean"},
+          "status": {"enum": ["unreviewed", "reviewed", "superseded", "missing"]},
+          "provenance": {"type": "string"},
+          "title": {"type": "string"},
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "text", "source", "unsourced", "provenance"],
+              "properties": {
+                "id": {"type": "string"},
+                "text": {"type": "string"},
+                "source": {"anyOf": [{"type": "null"}, {"type": "string"}]},
+                "unsourced": {"type": "boolean"},
+                "provenance": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "relation", "found", "status", "provenance", "question", "cites"],
+        "properties": {
+          "ref": {"type": "string"},
+          "relation": {"enum": ["linked", "related"]},
+          "found": {"type": "boolean"},
+          "status": {
+            "enum": ["proposed", "approved", "rejected", "postponed", "superseded", "missing"]
+          },
+          "provenance": {"enum": ["human", "none"]},
+          "question": {"type": "string"},
+          "cites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ref", "state"],
+              "properties": {
+                "ref": {"type": "string"},
+                "state": {"enum": ["ok", "unsourced", "missing"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "code_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "result", "features", "omitted_issues"],
+      "properties": {
+        "code": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ref", "state", "component_matches", "owners", "ties"],
+          "properties": {
+            "ref": {"type": "string", "pattern": "^(component:|fp:f:|trail:)"},
+            "state": {"enum": ["existing", "missing", "unverified"]},
+            "component_matches": {"enum": ["checked", "unverified"]},
+            "owners": {"type": "array", "items": {"$ref": "#/$defs/component_ref"}},
+            "ties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "components"],
+                "properties": {
+                  "path": {"type": "string"},
+                  "components": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {"$ref": "#/$defs/component_ref"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "result": {"enum": ["referenced", "unreferenced"]},
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref", "title", "status", "provenance", "matches", "decisions", "research"],
+            "properties": {
+              "ref": {"type": "string"},
+              "title": {"type": "string"},
+              "status": {"enum": ["idea", "researching", "proposed", "planned"]},
+              "provenance": {"const": "human"},
+              "matches": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/match"}},
+              "decisions": {"$ref": "#/$defs/decisions"},
+              "research": {"$ref": "#/$defs/research"}
+            }
+          }
+        },
+        "omitted_issues": {"type": "integer", "minimum": 0}
+      },
+      "if": {"properties": {"result": {"const": "referenced"}}},
+      "then": {"properties": {"features": {"minItems": 1}}},
+      "else": {"properties": {"features": {"maxItems": 0}}}
+    },
+    "component_ref": {"type": "string", "pattern": "^component:"},
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "relation", "state", "provenance", "match", "via"],
+      "properties": {
+        "ref": {"type": "string"},
+        "relation": {"enum": ["new", "modifies", "uses"]},
+        "state": {"enum": ["gap", "built", "existing", "stale", "unverified"]},
+        "provenance": {"const": "human"},
+        "match": {"enum": ["direct", "same_file", "derived"]},
+        "via": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/component_ref"}]}
+      },
+      "if": {"properties": {"match": {"const": "derived"}}},
+      "then": {"properties": {"via": {"type": "string"}}},
+      "else": {"properties": {"via": {"type": "null"}}}
     },
     "data": {
       "type": "object",
@@ -37,66 +177,8 @@
             "provenance": {"const": "human"}
           }
         },
-        "research": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["ref", "found", "status", "provenance", "title", "findings"],
-            "properties": {
-              "ref": {"type": "string"},
-              "found": {"type": "boolean"},
-              "status": {"enum": ["unreviewed", "reviewed", "superseded", "missing"]},
-              "provenance": {"type": "string"},
-              "title": {"type": "string"},
-              "findings": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["id", "text", "source", "unsourced", "provenance"],
-                  "properties": {
-                    "id": {"type": "string"},
-                    "text": {"type": "string"},
-                    "source": {"anyOf": [{"type": "null"}, {"type": "string"}]},
-                    "unsourced": {"type": "boolean"},
-                    "provenance": {"type": "string"}
-                  }
-                }
-              }
-            }
-          }
-        },
-        "decisions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["ref", "relation", "found", "status", "provenance", "question", "cites"],
-            "properties": {
-              "ref": {"type": "string"},
-              "relation": {"enum": ["linked", "related"]},
-              "found": {"type": "boolean"},
-              "status": {
-                "enum": ["proposed", "approved", "rejected", "postponed", "superseded", "missing"]
-              },
-              "provenance": {"enum": ["human", "none"]},
-              "question": {"type": "string"},
-              "cites": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["ref", "state"],
-                  "properties": {
-                    "ref": {"type": "string"},
-                    "state": {"enum": ["ok", "unsourced", "missing"]}
-                  }
-                }
-              }
-            }
-          }
-        },
+        "research": {"$ref": "#/$defs/research"},
+        "decisions": {"$ref": "#/$defs/decisions"},
         "architecture": {
           "type": "array",
           "items": {
@@ -148,7 +230,7 @@
       "required": ["subject", "research", "decisions", "features", "omitted_issues"],
       "properties": {
         "subject": {"type": "string", "pattern": "^(research|decision):[0-9]+$"},
-        "research": {"$ref": "#/$defs/data/properties/research"},
+        "research": {"$ref": "#/$defs/research"},
         "decisions": {
           "type": "array",
           "items": {

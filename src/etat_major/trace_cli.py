@@ -8,22 +8,28 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from etat_major.cli_json import (
+    code_trace_data,
+    code_trace_issues,
     consequences_data,
     consequences_issues,
     trace_data,
     trace_issues,
 )
+from etat_major.code_trace import CODE_KINDS, trace_code
 from etat_major.components import ComponentModel, load_component_directory, load_components
 from etat_major.consequences import RECORD_KINDS, trace_consequences
 from etat_major.evidence import ArchitectureIndexes
 from etat_major.refs import Ref, RefError, parse_ref
-from etat_major.render import render_consequences, render_trace
+from etat_major.render import render_code_trace, render_consequences, render_trace
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe
 from etat_major.trace import TraceError, trace_feature
-from etat_major.workspace import Issue, Workspace
+from etat_major.workspace import Issue, Workspace, feature_ref
 
-_FORMS = "feature:<project>/<id>, research:<id> or decision:<id>"
+_FORMS = (
+    "feature:<project>/<id>, component:<project>/<id>, fp:f:<path>, trail:<path>#<symbol>, "
+    "research:<id> or decision:<id>"
+)
 
 
 @dataclass(frozen=True)
@@ -48,9 +54,9 @@ def parse_trace_ref(text: str) -> Ref:
         ref = parse_ref(text)
     except RefError as exc:
         raise TaskFileError(Path("trace"), "ref", str(exc)) from None
-    if ref.kind != "feature" and ref.kind not in RECORD_KINDS:
+    if ref.kind not in {"feature", *CODE_KINDS, *RECORD_KINDS}:
         raise TaskFileError(Path("trace"), "ref", f"expected {_FORMS}")
-    if ref.fragment is not None:
+    if ref.kind == "research" and ref.fragment is not None:
         message = "expected a whole research record, without '#<finding>'"
         raise TaskFileError(Path("trace"), "ref", message)
     return ref
@@ -98,6 +104,26 @@ def _feature_report(
     )
 
 
+def _code_report(
+    ws: Workspace,
+    ref: Ref,
+    indexes: ArchitectureIndexes,
+    components: Mapping[str, ComponentModel] | None,
+) -> TraceReport:
+    code = trace_code(ws, ref, graph=indexes.graph, trail=indexes.trail, components=components)
+    return TraceReport(
+        code.has_problems,
+        render_code_trace(code),
+        code_trace_data(code, ws.omitted_issues),
+        code_trace_issues(code),
+        tuple(
+            Issue(str(feature_ref(row.trace.feature)), "evidence", message)
+            for row in code.features
+            for message in row.trace.warnings
+        ),
+    )
+
+
 def _record_report(
     ws: Workspace,
     ref: Ref,
@@ -120,7 +146,11 @@ def trace_report(
     indexes: ArchitectureIndexes,
     components: Mapping[str, ComponentModel] | None,
 ) -> TraceReport:
-    build = _record_report if ref.kind in RECORD_KINDS else _feature_report
+    build = _feature_report
+    if ref.kind in CODE_KINDS:
+        build = _code_report
+    elif ref.kind in RECORD_KINDS:
+        build = _record_report
     try:
         return build(ws, ref, indexes, components)
     except TraceError as exc:
