@@ -138,7 +138,8 @@ def test_ux_findings_are_grouped_across_research(workspace_dir):
     path = next((workspace_dir / "research").glob("0007-*.md"))
     path.write_text(path.read_text().replace("kind: reddit", "kind: ux"))
     view = _view(workspace_dir)
-    assert [(g.research_id, g.finding.id) for g in view.ux_findings] == [("0007", "f1")]
+    [group] = view.ux_groups
+    assert [(row.research_id, row.finding.id) for row in group.findings] == [("0007", "f1")]
 
 
 def test_ux_group_reports_what_it_leaves_out(workspace_dir, monkeypatch):
@@ -146,5 +147,5 @@ def test_ux_group_reports_what_it_leaves_out(workspace_dir, monkeypatch):
     path.write_text(path.read_text().replace("kind: reddit", "kind: ux"))
     monkeypatch.setattr(discover_view, "MAX_UX_FINDINGS", 0)
     view = _view(workspace_dir)
-    assert (len(view.ux_findings), view.omitted_ux) == (0, 1)
+    assert (len(view.ux_groups), view.omitted_ux) == (0, 1)
     assert "omitted_ux" not in discover_view.discover_payload(view)

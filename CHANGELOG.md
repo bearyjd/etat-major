@@ -29,9 +29,16 @@ key. Remove the key before rolling back.
   13.0.0 (MIT) is bundled in the package, which makes the wheel larger, and runs in strict mode.
   Only a page with a diagram to draw allows scripts, and only from the loopback server. The
   Planning JSON export is unchanged.
+- The loopback Planning page lists milestones without checkpoints and checkpoints that no task
+  links to, with what would have to be recorded for each. The list is derived, stores nothing
+  and is not a status or a score. The Planning JSON export is unchanged.
 
 ### Changed
 
+- The Discover page groups UX findings by the features whose records cite them, down to the cited
+  finding, with their source, review status and provenance. The rest are under "Not linked to a
+  feature", or "Linked only to features of other projects". The page says when the groups are left
+  out for size. The Discover JSON export is unchanged.
 - The Planning page groups each feature's architecture links into planned (`new`) and existing
   code (`modifies`, `uses`), explains the states `trace` computes and says that they are not
   progress. It shows at most 20 links per feature, counts the rest by state, and counts links to

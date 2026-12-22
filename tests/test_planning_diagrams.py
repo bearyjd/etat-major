@@ -129,6 +129,22 @@ def test_the_json_export_does_not_change(diagram_workspace):
     assert json.dumps(with_diagram) == json.dumps(planning_payload(view_of(diagram_workspace)))
 
 
+def test_diagrams_and_missing_checkpoint_links_share_the_page(diagram_workspace):
+    folder = diagram_workspace / "milestones" / "netlens"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "m90-bare.md").write_text(
+        "---\nid: m90\ntitle: Bare milestone\nhorizon: now\noutcome: One\n---\n"
+    )
+    view = view_of(diagram_workspace)
+    html = render(view)
+    order = [html.index(f'<section id="{name}"') for name in ("diagrams", "checkpoint-links")]
+    assert order == sorted(order)
+    assert "Bare milestone" in html[order[1] :] and "diagrams/latency-flow.mmd" in section(html)
+    assert not [name for name in planning_payload(view) if name.startswith("_")]
+    with client(diagram_workspace) as http:
+        assert http.get("/").headers["content-security-policy"] == DIAGRAM_POLICY
+
+
 def _missing(root):
     pass
 

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from etat_major.manual_review import MANUAL_REVIEW_LABEL
 from etat_major.planning_architecture import ARCHITECTURE_NOTE, architecture_section
+from etat_major.planning_checkpoints import checkpoint_links_section, milestones_section
 from etat_major.planning_dependencies import DependencyView
 from etat_major.planning_diagrams import DIAGRAM_STYLE, diagrams_section
 from etat_major.planning_markup import anchor as _anchor
@@ -24,7 +25,6 @@ if TYPE_CHECKING:
     from etat_major.manual_review import ManualReview
     from etat_major.meute import MeuteEvidence, MeuteReportEvidence
     from etat_major.planning_architecture import ArchRow
-    from etat_major.planning_roadmap import CheckpointRow
     from etat_major.planning_view import ComponentRow, FeatureRow, PlanningView, TaskRow
 
 _STYLE = """
@@ -259,25 +259,6 @@ def _meute_summary(snapshot: MeuteEvidence) -> str:
     return capture
 
 
-def _checkpoint(row: CheckpointRow) -> str:
-    proofs = ", ".join(_code(ref) for ref in row.proofs)
-    note = f" via {proofs}" if proofs else " (no recorded proof)"
-    return f"{escape(row.title)} · {escape(row.proof)} · {_state(row.state)}{note}"
-
-
-def _milestones(view: PlanningView) -> str:
-    rows = view.roadmap.milestones if view.roadmap is not None else ()
-    if not any(row.checkpoints for row in rows):
-        return ""
-    body = "".join(
-        f"<h3>{escape(row.title)}</h3>{_list([_checkpoint(c) for c in row.checkpoints])}"
-        for row in rows
-        if row.checkpoints
-    )
-    note = '<p class="meta">Derived from recorded evidence of linked tasks; never stored.</p>'
-    return f'<section id="milestones"><h2>Checkpoints</h2>{note}{body}</section>'
-
-
 def _issue_field(field: str | None) -> str:
     return f" · {escape(field)}" if field else ""
 
@@ -362,7 +343,8 @@ def render(
         f"{inspect}</nav>"
         f"{_update_control(status, './refresh', 'Update Planning')}</header>"
         f'<main><div class="columns">{features}{components}{progress}</div>'
-        f"{diagrams}{dependencies.section()}{_milestones(view)}{_sources(view)}</main></body></html>"
+        f"{diagrams}{dependencies.section()}{milestones_section(view.roadmap)}"
+        f"{checkpoint_links_section(view._checkpoint_links)}{_sources(view)}</main></body></html>"
     )
 
 

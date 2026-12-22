@@ -110,6 +110,18 @@ a link, and validation reports the cause under Sources. The view is read-only
 and stores nothing. It uses the [roadmap export limits](contracts/planning-roadmap.md)
 (100 tasks, 20 dependencies per task) and says when they may hide a dependency.
 
+**Missing checkpoint links** lists the project's milestones without checkpoints
+and the checkpoints that no task record names in its `checkpoint` field.
+Checkpoint evidence is read only from linked tasks, so nothing recorded can
+count for an unlinked checkpoint yet. That includes `acceptance` checkpoints:
+they need a linked task that is `done` with `accepted_by` and `accepted_on`,
+not acceptance recorded elsewhere. Being listed does not mean the work is
+missing or failed, and a linked checkpoint can still be `unverified`. Each list
+stops at 100 rows and counts the rest. The list is derived on each load, stores
+nothing, is not a status or a score, and is not in the JSON export. It appears
+only when there is something to list, and says when task or milestone records
+have problems that may hide a link.
+
 ## Diagrams
 
 List Mermaid files in the project's vision file (`visions/PROJECT.md`):
@@ -208,12 +220,23 @@ the proposed records and prints a patch for review. The feature-comparison and
 market briefs (`--type comparison` and `--type market`) are written by the CLI
 only. A finding that carries a `capability` shows it next to its source.
 
+**UI and UX findings** groups findings whose recorded source has kind `ux` by
+the features whose records cite them in `research`. A reference to a whole
+record (`research:0007`) links all its UX findings, and `research:0007#f1` links
+only that one. A finding cited by two features appears under both. The rest are
+under **Not linked to a feature**, or **Linked only to features of other
+projects**, which are not named. Nothing is guessed from the text, and links
+through a Decision are not followed. Each entry keeps its source or `unsourced`
+label and the review status and provenance of its research. A finding whose
+source URL has no recorded kind cannot be recognized as UX and stays under
+Research. The page shows up to 50 entries and counts the rest.
+
 The page also shows a research brief for each feature of the served project, up
 to 20, in a read-only text box. It is the text `research brief` writes (findings questions, approaches, clarifying
 questions and the UX checklist), with the same redaction check; a refused field is named, and neither the brief nor the
 title is shown. A duplicated feature ID gets no brief. A feature whose text or
 brief is over 8,192 characters is left to the CLI. When the page would be too
-large, briefs are dropped first, then the review checklists. The Discover page runs no script, so select and copy the text yourself, and
+large, briefs are dropped first, then the review checklists, then the UX groups. The Discover page runs no script, so select and copy the text yourself, and
 read it before it leaves your machine. Importing the answer stays a CLI step.
 Unreviewed research gets a short review checklist; marking it `reviewed` is
 still your own edit of the record file. Briefs are in no export.

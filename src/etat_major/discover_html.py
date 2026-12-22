@@ -111,20 +111,37 @@ def _decision(row):
     return "".join(parts) + "</article>"
 
 
-def _ux(view):
-    if not view.ux_findings:
-        return ""
-    items = "".join(
-        f'<li><a href="#research-{escape(u.research_id)}">{escape(u.research_id)}</a> '
-        f"({_badges(u.research_status)}) features: "
-        f"{', '.join(map(escape, u.features)) or 'none'}<ul>{_finding(u.finding)}</ul></li>"
-        for u in view.ux_findings
+def _ux_entry(row):
+    record = escape(row.research_id)
+    return (
+        f'<li>Research <a href="#research-{record}">{record}</a> '
+        f"{_badges(row.research_status, row.research_provenance)}"
+        f"<ul>{_finding(row.finding)}</ul></li>"
     )
+
+
+def _ux_group(group):
+    heading = _t(group.title)
+    if group.feature is not None:
+        key = escape(group.feature)
+        anchor = f"feature-{key.replace('/', '-')}"
+        heading = f'<a href="./planning#{anchor}">{key}</a> · {heading}'
+    return f"<h3>{heading}</h3><ul>{''.join(map(_ux_entry, group.findings))}</ul>"
+
+
+def _ux(view, *, shown=True):
+    if not (view.ux_groups or view.omitted_ux):
+        return ""
+    if shown:
+        body = "".join(map(_ux_group, view.ux_groups)) + _omitted(view.omitted_ux, "UX entries")
+    else:
+        body = '<p class="notice">UX groups left out to keep the page small.</p>'
     return (
         "<section><h2>UI and UX findings</h2><p>Findings whose source is a UI, UX or workflow "
-        "review, with the research and features that carry them. They need the same source "
-        f"review as any finding.</p><ul>{items}</ul>"
-        f"{_omitted(view.omitted_ux, 'UX findings')}</section>"
+        "review, grouped by the features whose records cite them. A finding cited by two "
+        "features appears under both. No link is guessed from the text, and a link does not "
+        "mean the finding was reviewed.</p>"
+        f"{body}</section>"
     )
 
 
@@ -214,7 +231,7 @@ def render(view: DiscoverView, *, stale: bool = False) -> str:
     for review, briefs, ux in steps:
         research = "".join(_research(row, review=review) for row in view.research)
         html = (
-            f"{head}<main>{decisions}{_ux(view) if ux else ''}<section><h2>Research</h2>"
+            f"{head}<main>{decisions}{_ux(view, shown=ux)}<section><h2>Research</h2>"
             f"{research or '<p>No research recorded.</p>'}"
             f"{_omitted(view.omitted_research, 'research')}</section>"
             f"{'' if briefs is None else _briefs(view, shown=briefs)}</main></body></html>"
