@@ -12,7 +12,7 @@ progress               cli._progress         evidence.load_progress -> derive_pr
                                              evidence_records.load_prs/load_releases, meute; evidence_render
 workspace validate     cli._workspace_validate  load_workspace(validate_all=True)
 research brief|import|roadmap-preview
-                       cli._research          research_brief | research_import | roadmap_preview
+                       cli._research          research_brief (brief_types, brief_sections) | research_import | roadmap_preview
 milestone propose      cli._milestone         milestone_proposal.milestone_patch (revision check, patch only)
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
 export planning|discover|understand --json
