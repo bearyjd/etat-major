@@ -7,18 +7,29 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from etat_major.cli_json import code_trace_data, code_trace_issues, trace_data, trace_issues
+from etat_major.cli_json import (
+    code_trace_data,
+    code_trace_issues,
+    consequences_data,
+    consequences_issues,
+    trace_data,
+    trace_issues,
+)
 from etat_major.code_trace import CODE_KINDS, trace_code
 from etat_major.components import ComponentModel, load_component_directory, load_components
+from etat_major.consequences import RECORD_KINDS, trace_consequences
 from etat_major.evidence import ArchitectureIndexes
 from etat_major.refs import Ref, RefError, parse_ref
-from etat_major.render import render_code_trace, render_trace
+from etat_major.render import render_code_trace, render_consequences, render_trace
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe
 from etat_major.trace import TraceError, trace_feature
 from etat_major.workspace import Issue, Workspace, feature_ref
 
-_CODE_FORMS = "component:<project>/<id>, fp:f:<path> or trail:<path>#<symbol>"
+_FORMS = (
+    "feature:<project>/<id>, component:<project>/<id>, fp:f:<path>, trail:<path>#<symbol>, "
+    "research:<id> or decision:<id>"
+)
 
 
 @dataclass(frozen=True)
@@ -31,7 +42,7 @@ class TraceReport:
 
 
 def trace_parser(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("ref", help=f"feature:<project>/<id>, {_CODE_FORMS}")
+    parser.add_argument("ref", help=_FORMS)
     parser.add_argument("--workspace", type=Path, required=True, help="intent workspace directory")
     parser.add_argument("--graph", type=Path, help="Floorplan graph.json (floorplan/graph@1)")
     parser.add_argument("--trail", type=Path, help="Trail wiring.json (version 1)")
@@ -43,8 +54,10 @@ def parse_trace_ref(text: str) -> Ref:
         ref = parse_ref(text)
     except RefError as exc:
         raise TaskFileError(Path("trace"), "ref", str(exc)) from None
-    if ref.kind != "feature" and ref.kind not in CODE_KINDS:
-        message = f"expected a feature reference or a code reference ({_CODE_FORMS})"
+    if ref.kind not in {"feature", *CODE_KINDS, *RECORD_KINDS}:
+        raise TaskFileError(Path("trace"), "ref", f"expected {_FORMS}")
+    if ref.kind == "research" and ref.fragment is not None:
+        message = "expected a whole research record, without '#<finding>'"
         raise TaskFileError(Path("trace"), "ref", message)
     return ref
 
@@ -81,10 +94,7 @@ def _feature_report(
     indexes: ArchitectureIndexes,
     components: Mapping[str, ComponentModel] | None,
 ) -> TraceReport:
-    try:
-        trace = trace_feature(ws, indexes.graph, ref, trail=indexes.trail, components=components)
-    except TraceError as exc:
-        raise TaskFileError(Path("trace"), "ref", str(exc)) from None
+    trace = trace_feature(ws, indexes.graph, ref, trail=indexes.trail, components=components)
     return TraceReport(
         trace.has_problems,
         render_trace(trace),
@@ -114,11 +124,34 @@ def _code_report(
     )
 
 
+def _record_report(
+    ws: Workspace,
+    ref: Ref,
+    indexes: ArchitectureIndexes,
+    components: Mapping[str, ComponentModel] | None,
+) -> TraceReport:
+    found = trace_consequences(ws, indexes.graph, ref, trail=indexes.trail, components=components)
+    return TraceReport(
+        found.has_problems,
+        render_consequences(found),
+        consequences_data(found, ws.omitted_issues),
+        consequences_issues(found),
+        tuple(Issue(str(ref), "evidence", message) for message in found.warnings),
+    )
+
+
 def trace_report(
     ws: Workspace,
     ref: Ref,
     indexes: ArchitectureIndexes,
     components: Mapping[str, ComponentModel] | None,
 ) -> TraceReport:
-    build = _code_report if ref.kind in CODE_KINDS else _feature_report
-    return build(ws, ref, indexes, components)
+    build = _feature_report
+    if ref.kind in CODE_KINDS:
+        build = _code_report
+    elif ref.kind in RECORD_KINDS:
+        build = _record_report
+    try:
+        return build(ws, ref, indexes, components)
+    except TraceError as exc:
+        raise TaskFileError(Path("trace"), "ref", str(exc)) from None

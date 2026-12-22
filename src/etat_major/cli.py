@@ -83,7 +83,7 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     trace = sub.add_parser(
         "trace",
-        help="trace a feature to its code, or code to the features behind it",
+        help="trace a feature to its code, code to its features, or a record to what it led to",
         **help_options,
     )
     trace_parser(trace)

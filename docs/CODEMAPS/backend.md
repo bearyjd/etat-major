@@ -7,6 +7,8 @@ Entry `etat-major = etat_major.cli:main`. Dispatch dict maps command -> handler;
 trace <ref>            cli._trace            load_workspace, load_graph/load_wiring (_load_indexes), trace_cli.trace_report:
                                              feature ref: trace.trace_feature, render.render_trace
                                              code ref: code_trace.trace_code, render.render_code_trace
+                                             research/decision ref: consequences.trace_consequences,
+                                             render.render_consequences
 decisions list         cli._decisions_list   load_workspace
 index                  cli._index            repo_index.load_repo_index
 progress               cli._progress         evidence.load_progress -> derive_progress, evidence_git.load_git,
