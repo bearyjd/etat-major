@@ -3,6 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from code_trace_helpers import MODEL
+from etat_major.cli import main
+from test_cli_json import read_envelope
+
 FIXTURES = Path(__file__).parent / "fixtures"
 DEMO = FIXTURES / "demo-workspace"
 GRAPH = FIXTURES / "floorplan" / "graph.json"
@@ -22,3 +26,30 @@ def graph_file(tmp_path: Path) -> Path:
     dest = tmp_path / "graph.json"
     shutil.copy(GRAPH, dest)
     return dest
+
+
+@pytest.fixture
+def netlens_model(tmp_path):
+    path = tmp_path / "netlens.yaml"
+    path.write_text(MODEL, encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def trace_json(workspace_dir, capsys):
+    def run(ref, *extra, status=0):
+        args = ["trace", ref, "--workspace", str(workspace_dir), *map(str, extra)]
+        assert main([*args, "--format", "json"]) == status
+        return read_envelope(capsys, "trace", status)[1]
+
+    return run
+
+
+@pytest.fixture
+def trace_text(workspace_dir, capsys):
+    def run(ref, *extra, status=0):
+        args = ["trace", ref, "--workspace", str(workspace_dir), *map(str, extra)]
+        assert main(args) == status
+        return capsys.readouterr()
+
+    return run
