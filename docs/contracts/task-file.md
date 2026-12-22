@@ -96,7 +96,8 @@ Fields: `id` (equals filename stem), `title`, `initiative`, `owner` required; `r
 
 `planning.parse_vision` loads `visions/<project>.md`. Frontmatter contains `project` (the filename
 stem), `vision` (a non-empty string), `goals` (a non-empty list of non-empty strings) and optional
-`diagrams` (a list of workspace-relative `diagrams/*.mmd` links). The body can add context.
+`diagrams` (a list of workspace-relative `diagrams/*.mmd` links, drawn on the
+[Planning page](../PLANNING.md#diagrams)). The body can add context.
 
 ## Milestone
 

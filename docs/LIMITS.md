@@ -11,6 +11,8 @@ Status: two sizes measured from real recordings, plus synthetic inputs at the ca
 | Entries in a recorded array (for example Trail `nodes` and `edges`) | 50,000 | `taskfile.py` `check_recorded_array` |
 | Source excerpt file | 256 KiB | `understand.py` `excerpt` |
 | Understand page | 256 KiB (`LIMIT` in `understand_html.py`) | a longer page is replaced by a truncation notice |
+| Vision diagram file | 48 KiB (`MAX_KIB` in `planning_diagrams.py`) | a larger file is named, not drawn |
+| Vision diagrams shown | 10 (`MAX_DIAGRAMS` in `planning_diagrams.py`) | the rest are counted |
 | Rows per list page | 25 (`PAGE` in `understand.py`) | symbol and file lists are paged |
 
 Files over a file cap are rejected with an error that names the file and the limit. These caps are enforced by tests; the measurements below are not.
