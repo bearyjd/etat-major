@@ -110,6 +110,52 @@ a link, and validation reports the cause under Sources. The view is read-only
 and stores nothing. It uses the [roadmap export limits](contracts/planning-roadmap.md)
 (100 tasks, 20 dependencies per task) and says when they may hide a dependency.
 
+## Diagrams
+
+List Mermaid files in the project's vision file (`visions/PROJECT.md`):
+
+```yaml
+diagrams: [diagrams/latency-flow.mmd]
+```
+
+The page draws each one under **Diagrams** and always includes its escaped source. The
+source is what you see in a tab that allows no scripts, such as a frame with a bare
+`sandbox` attribute. A frame with `sandbox="allow-scripts"` draws the diagrams, and its
+origin stays opaque.
+
+- The page shows the first 10 diagrams, each at most 48 KiB, because Mermaid refuses more
+  than 50,000 characters. It counts the rest.
+- A missing, oversized, symlinked, empty or non-UTF-8 file gets a message with its name.
+  So does a diagram that Mermaid cannot draw, and its source stays open. These messages do
+  not block **Update Planning** and are not in the JSON export, which is unchanged.
+- Locations and tokens in the source are redacted as in other fields, and the page says so.
+  That covers URLs and text such as `/api/scan`, and an unquoted one can keep a diagram
+  from being drawn.
+- Links, click handlers, images and HTML labels in a diagram do nothing. Directives and
+  front matter cannot change the security settings.
+
+Mermaid 13.0.0 (MIT) ships inside the package and is served from the loopback server. Its
+license, source URL and hash are in `src/etat_major/vendor/mermaid/`.
+
+Safeguards, in order:
+
+1. Mermaid runs with `securityLevel: "strict"` and no link schemes. It ignores those keys
+   in diagram text.
+2. The drawing is parsed as an inert SVG document. Only listed SVG elements are kept, and
+   event attributes and links that leave the page are removed. It then goes into a shadow
+   root in a clipped box, so its styles cannot reach or cover the page.
+3. A page with a diagram to draw adds `script-src 'self'` to the policy, and nothing else.
+   There is no `unsafe-eval`, inline script or remote origin, and images, fonts and
+   connections stay blocked. `'self'` is used because the page can also be served through a
+   proxy prefix, and because one rendered snapshot answers many requests, so a nonce would
+   repeat. Pages without a diagram to draw keep the earlier policy.
+4. Styles need no new exception. The policy already allowed inline styles for the page's
+   own style block, and Mermaid's drawings use the same allowance.
+
+A diagram can still be slow to lay out, which can hold up its own tab.
+
+## JSON and recorded evidence
+
 The same view is available as JSON at `/project.json`. Both routes use the
 startup configuration. The browser page includes its styles inline and uses
 fragment links for task navigation.
@@ -166,7 +212,7 @@ to 20, in a read-only text box. It is the text `research brief` writes (findings
 questions and the UX checklist), with the same redaction check; a refused field is named, and neither the brief nor the
 title is shown. A duplicated feature ID gets no brief. A feature whose text or
 brief is over 8,192 characters is left to the CLI. When the page would be too
-large, briefs are dropped first, then the review checklists. The page runs no script, so select and copy the text yourself, and
+large, briefs are dropped first, then the review checklists. The Discover page runs no script, so select and copy the text yourself, and
 read it before it leaves your machine. Importing the answer stays a CLI step.
 Unreviewed research gets a short review checklist; marking it `reviewed` is
 still your own edit of the record file. Briefs are in no export.

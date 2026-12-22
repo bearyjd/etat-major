@@ -24,6 +24,11 @@ key. Remove the key before rolling back.
 - The loopback Planning page shows task dependencies: what each task depends on, what needs it,
   the derived board state of each, and the unmet dependencies that block it, plus a project list
   in dependency order. It is read-only, and the Planning JSON export is unchanged.
+- The loopback Planning page draws the Mermaid diagrams listed in the vision file
+  (`diagrams/*.mmd`) and always includes their escaped source. Unusable files are named. Mermaid
+  13.0.0 (MIT) is bundled in the package, which makes the wheel larger, and runs in strict mode.
+  Only a page with a diagram to draw allows scripts, and only from the loopback server. The
+  Planning JSON export is unchanged.
 
 ### Changed
 

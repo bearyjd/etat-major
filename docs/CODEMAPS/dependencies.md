@@ -1,7 +1,7 @@
 <!-- Generated: 2026-11-23 | Files scanned: 6 | Token estimate: ~600 -->
 # Dependencies
 
-There is no `frontend.md`: no JS frontend exists. Core web pages are server-rendered HTML (`planning_html.py`, `discover_html.py`, `understand_html.py`). The [Paseo plugin](https://github.com/bearyjd/paseo-etat-major) has its own client and dependencies.
+There is no `frontend.md`: the only JavaScript is `assets/diagrams.js` and the bundled Mermaid it calls, both for vision diagrams on the Planning page. Core web pages are server-rendered HTML (`planning_html.py`, `discover_html.py`, `understand_html.py`). The [Paseo plugin](https://github.com/bearyjd/paseo-etat-major) has its own client and dependencies.
 
 ## Python (pyproject.toml; requires >=3.12; build: setuptools>=68)
 - Runtime: pydantic>=2, pyyaml>=6, jsonschema>=4, markdown-it-py>=3.
@@ -9,6 +9,9 @@ There is no `frontend.md`: no JS frontend exists. Core web pages are server-rend
 - Extra `dev`: httpx>=0.27, pytest>=8, pytest-cov>=5, ruff>=0.5.
 - Gates: pytest with `--cov-fail-under=80`; ruff line-length 100, rules E,F,I,B,UP,S.
 - Scripts: `etat-major = etat_major.cli:main`; helper scripts `scripts/real_data_smoke.py`, `scripts/measure_recordings.py`.
+
+## Bundled browser library
+- Mermaid 13.0.0 (MIT), one unmodified file in `src/etat_major/vendor/mermaid/` with `LICENSE`, `THIRD_PARTY_NOTICES` and `SOURCE.toml` (URL, npm integrity, SHA-256). Approved on 2026-12-22 as the one exception in `AGENTS.md`. Browser only; Python never runs it.
 
 ## External tools (pins.toml)
 | Tool | Pin | May be executed by |
@@ -24,5 +27,5 @@ Floorplan/Trail output is otherwise consumed as recorded files by `floorplan.py`
 - No credentials stored/proxied; no model or network calls from product code.
 - No Gradle, Floorplan model steps, `trail init`, or code from scanned repos; git read-only.
 - Runner exception (docs/NEXT.md): fixed args, no shell, scrubbed env/telemetry off, timeout, output cap, throwaway copy; tests use fake executables.
-- No new dependencies without maintainer approval (web extra approved).
+- No new dependencies without maintainer approval (web extra and bundled Mermaid approved).
 - Core must work with no session host, Meute, live Floorplan or agent.

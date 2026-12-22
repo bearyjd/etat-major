@@ -29,6 +29,14 @@ SDIST_TOP = {
     "setup.cfg",
     "MANIFEST.in",
 }
+# The one approved bundled library, with its license, and the script that calls it.
+PACKAGE_DATA = {
+    "etat_major/assets/diagrams.js",
+    "etat_major/vendor/mermaid/LICENSE",
+    "etat_major/vendor/mermaid/SOURCE.toml",
+    "etat_major/vendor/mermaid/THIRD_PARTY_NOTICES",
+    "etat_major/vendor/mermaid/mermaid.min.js",
+}
 NETWORK_HINTS = ("connection", "network", "resolution", "could not find a version", "timed out")
 FORBIDDEN = (".env", ".claude", ".trail", ".github", "tests", "docs", "scripts", "secret", "graft")
 
@@ -95,7 +103,7 @@ def test_the_console_script_points_at_the_cli(built):
 def test_the_wheel_holds_only_the_package_and_its_metadata(built):
     _, names = metadata(built)
     package = [n for n in names if n.startswith("etat_major/")]
-    assert package and all(n.endswith(".py") for n in package)
+    assert {n for n in package if not n.endswith(".py")} == PACKAGE_DATA
     others = [n for n in names if not n.startswith("etat_major/")]
     assert all(".dist-info/" in n for n in others), others
     assert not [n for n in names if any(part in n.lower().split("/") for part in FORBIDDEN)]

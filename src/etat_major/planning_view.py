@@ -32,6 +32,7 @@ from etat_major.localfiles import entry_mode, open_directory
 from etat_major.manual_review import MANUAL_REVIEW_LABEL, ManualReview, load_manual_review
 from etat_major.meute import MeuteEvidence, MeuteSnapshot, load_meute
 from etat_major.planning_architecture import ArchRow, architecture_rows, outside_link_counts
+from etat_major.planning_diagrams import Diagrams, load_diagrams
 from etat_major.planning_issues import (
     RefreshDiagnostics,
     RefreshIssueLog,
@@ -129,6 +130,7 @@ class PlanningView:
     roadmap: Roadmap | None = None
     _understand: Understand | None = field(default=None, repr=False, compare=False)
     _discover: DiscoverView | None = field(default=None, repr=False, compare=False)
+    _diagrams: Diagrams | None = field(default=None, repr=False, compare=False)
     _outside_links: Mapping[str, int] | None = field(default=None, repr=False, compare=False)
     _refresh_diagnostics: RefreshDiagnostics | None = field(default=None, repr=False, compare=False)
 
@@ -373,6 +375,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         manual_review=manual,
         execution_links=execution,
         roadmap=build_roadmap(ws, project, report),
+        _diagrams=load_diagrams(inputs.workspace, project),
         _outside_links=outside_link_counts(ws.features),
         _refresh_diagnostics=refresh.snapshot(),
     )
@@ -423,7 +426,7 @@ def inputs_from_args(args: Namespace) -> PlanningInputs:
 
 
 def planning_payload(view: PlanningView) -> dict:
-    private = ("_understand", "_discover", "_outside_links", "_refresh_diagnostics")
+    private = ("_understand", "_discover", "_diagrams", "_outside_links", "_refresh_diagnostics")
     payload = asdict(replace(view, **dict.fromkeys(private)))
     for field_name in private:
         payload.pop(field_name)
