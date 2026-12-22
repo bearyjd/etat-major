@@ -81,6 +81,25 @@ is present or stale. A missing or invalid file leaves the link unverified. Seed 
 The root build's `**` catch-all can own files outside named modules, so full
 ownership coverage would not imply module-level precision.
 
+Each feature lists its architecture links in two groups: **Planned (new)**, and
+**Existing code (modifies, uses)**. A link shows its relation and the state
+`etat-major trace` computes for the same recordings:
+
+| State | Meaning |
+| --- | --- |
+| `built` | A `new` target is in the recorded graph or wiring. |
+| `gap` | A `new` target is not in the recording. |
+| `existing` | A `modifies` or `uses` target is in the recording, or a component is declared in the component model, whatever the relation. |
+| `stale` | A `modifies` or `uses` target is not in the recording, or a component is not declared. |
+| `unverified` | No usable recording or component model was supplied for this kind of link. |
+
+These states compare intent with recordings. None of them is progress, which
+comes only from task evidence. Planning reads the workspace component file by
+default, while `trace` needs `--components`, so pass the same file to compare
+the two. The page lists the first 20 links of a feature and counts the rest by
+state. Links to another project are counted without their name. The JSON export
+is unchanged: it has no such count and no 20-link cap.
+
 The same view is available as JSON at `/project.json`. Both routes use the
 startup configuration. The browser page includes its styles inline and uses
 fragment links for task navigation.
