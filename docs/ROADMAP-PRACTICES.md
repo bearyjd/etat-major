@@ -1,6 +1,6 @@
 # Proposal: brainstorming and roadmap practices from existing tools
 
-Status: proposal for maintainer review. Nothing here is decided or built. Survey date: 2026-12-12.
+Status: proposal for maintainer review; it is not decided as a whole. Parts of it are built, as noted under [Proposed next steps](#proposed-next-steps). Survey date: 2026-12-12.
 
 ## Direction
 
@@ -69,6 +69,6 @@ The System Usability Scale needs real participants, so a brief should offer it o
 
 1. Done (2026-12-12): the goals in [CLAUDE.md](../CLAUDE.md) and the architecture document now state the north star.
 2. Done: the project brief asks for approaches, clarifying questions, a prioritization rationale and the UX checklist (practices 1, 2, 6 and 8). The feature brief asks for approaches, clarifying questions and the same UX checklist (practices 1, 2 and 8); it carries no roadmap JSON or prioritization rationale.
-3. Done in the plugin repository: milestone checkpoints and UX finding labels (plugin PR #61). A plugin release and deployment remain the maintainer's call.
+3. Done in the plugin repository: milestone checkpoints and UX finding labels ([plugin PR #61](https://github.com/bearyjd/paseo-etat-major/pull/61)), released in [plugin v0.9.6](https://github.com/bearyjd/paseo-etat-major/releases/tag/v0.9.6).
 4. Practice 4 (acceptance items no checkpoint covers): build later, as a read-only list in the planning export with no stored status. Wait for the first real milestone with checkpoints. Design proposal: [ACCEPTANCE-COVERAGE.md](ACCEPTANCE-COVERAGE.md).
 5. Practice 7 (fold finished work into the living record): not planned. It would rewrite records that Git already versions and could blur human decisions with derived data. Reopen only for a concrete need.

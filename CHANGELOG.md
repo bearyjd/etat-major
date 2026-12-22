@@ -13,6 +13,13 @@ All notable changes to État-major are listed here. The format follows
   the derived board state of each, and the unmet dependencies that block it, plus a project list
   in dependency order. It is read-only, and the Planning JSON export is unchanged.
 
+### Changed
+
+- The Planning page groups each feature's architecture links into planned (`new`) and existing
+  code (`modifies`, `uses`), explains the states `trace` computes and says that they are not
+  progress. It shows at most 20 links per feature, counts the rest by state, and counts links to
+  other projects without naming them. The Planning JSON export is unchanged.
+
 ## [0.8.0] - 2026-12-18
 
 No breaking changes: no command, flag, exit code or JSON key of 0.7.0 is removed or changed. The

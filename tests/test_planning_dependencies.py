@@ -56,6 +56,19 @@ def test_demo_dependencies_link_both_ways(workspace_dir):
     assert '<a href="#dependencies">Dependencies</a>' in html
 
 
+def test_demo_shows_dependencies_beside_architecture_links(workspace_dir):
+    html = render(_view(workspace_dir, "netlens"))
+    assert "<h4>Architecture</h4>" in html
+    assert re.findall(r'<li id="dependency-([^"]+)">', _section(html)) == [
+        "netlens-0041",
+        "netlens-0042",
+    ]
+    for selector in ('.state[data-state="gap"]', '.state[data-state="existing"]', "ul, ol {"):
+        assert selector in html
+    ids = re.findall(r' id="([^"]*)"', html)
+    assert len(ids) == len(set(ids))
+
+
 def test_only_unmet_dependencies_block_a_task(tmp_path):
     _write(tmp_path, "0001", status="done")
     _write(tmp_path, "0002")
