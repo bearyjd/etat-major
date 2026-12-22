@@ -1,0 +1,96 @@
+# Proposal: full feature roadmap from a competitive survey
+
+**Status: proposal for maintainer review. Nothing here is decided, scheduled or built.** The [delivery roadmap](DELIVERY-ROADMAP.md) still governs current work. Survey date: 2026-12-22.
+
+**The research is AI-generated and unreviewed.** Codex ran four live web searches on the survey date: commercial products, open-source tools, user voice (Reddit, Hacker News, GitHub issues) and a skeptic told to argue against adding features. Claude then opened some of the cited pages again. The [source table](#sources) says which. No person has checked any of it, and no product was tried.
+
+## What the survey says
+
+1. **The research-to-evidence chain is still the gap.** The searches found no product that links reviewed research and rejected options to code and to proof of delivery, all in Git. That means "not found", not "does not exist".
+2. **The gap is narrowing.** Linear shipped Documents for specs, research and technical decisions on 2026-12-03 and lists an agent that captures project decisions as coming soon [S1, S2].
+3. **The clearest missing piece is proof per acceptance item.** État-major proves checkpoints and tasks. StrictDoc and Sphinx-Test-Reports connect test results to single requirements, and OpenSpec users have asked for both halves [S3 to S6].
+4. **Most planning tools can hand a stakeholder a view of the plan.** État-major cannot.
+5. **More features are a risk.** The skeptic run argued for a freeze: upkeep nobody benefits from is why traceability and decision records get dropped [S14, S15]. So each item below must save a reader work and must not add a mandatory field.
+
+## Before any of this
+
+The items already approved on 2026-12-22 come first, then their releases, then one real research loop and the two-reviewer pilot in the delivery roadmap. If the pilot shows a different problem, it outranks this list.
+
+## Now: make review and sharing work
+
+| # | Feature | Problem | Who has it, and demand | Done when |
+| --- | --- | --- | --- | --- |
+| N1 | **Changes since review.** On a reviewed research record, a decided Decision or an accepted feature or task, show the Git diff since the commit that recorded the review. | A record can change after a person approved it, and nobody notices. | GitHub shows diffs in pull requests. Cursor users asked for visible plan changes [S7]. The only addition the skeptic run supported. | An edit made after review is shown with its diff, and an unchanged record says so. Unknown history reads `unverified`. |
+| N2 | **Task context pack.** Copy one Markdown block for a task: goal, acceptance items, decisions with rejected options, constraints, evidence so far and open questions. | Settled choices get lost between agent sessions. Today's handoff carries a session link, not the reasoning. | Requests for file-backed handoffs [S8, S9]. | A person starts a session from the pack without reopening the records. Unreviewed content keeps its label. |
+| N3 | **Shareable roadmap snapshot.** Export chosen milestones to one self-contained HTML or Markdown file with the source revision and date. Private research is left out unless picked. | People keep a second roadmap just to show others. | ProductPlan exports PDF, PNG and XLS. airfocus shares filtered links. Jira users asked about PDF export and outside sharing [S10 to S13]. | A test proves that nothing unpicked is in the file. The page shows its revision, so an old copy is recognizable. |
+
+## Next: close the proof gap
+
+| # | Feature | Problem | Who has it, and demand | Done when |
+| --- | --- | --- | --- | --- |
+| X1 | **Proof per acceptance item.** Read a recorded JUnit XML file whose tests name an acceptance item, and show which items had a passing test at which revision. | A green check does not say which behavior it covers. | StrictDoc, Sphinx-Test-Reports, reqstool. GitLab can mark requirements satisfied from CI [S3 to S6]. | An item shows the test, result and revision. A result from another revision is never shown as current. A pass is not human acceptance. |
+| X2 | **Closeout comparison.** When work finishes, show the approved wording beside what was delivered, deferred or changed, and prepare a patch for the person to apply. | Plans drift after small fixes, and the record goes stale. | OpenSpec folds changes into its living spec, and users still report drift [S16]. | One real milestone is closed with it. Skipping it is allowed and shown plainly. |
+| X3 | **Import an existing plan.** Turn Spec Kit or OpenSpec Markdown from a local folder into a reviewable patch of `proposed` records. | Adopting État-major means retyping a plan. | A Spec Kit user asked to import an existing requirements document [S17]. | One real public project of each format imports with its source paths kept. Nothing is written without a patch review. |
+| X4 | **Request intake.** Import requests from a pasted list or a local export as unreviewed findings, and let a person group duplicates and link them to a feature. | Repeated requests lose their origin and their link to a decision. | Productboard, Linear and Fider have intake. Demand evidence for a Git-based version: not found. | A feature lists its requests with sources. Counts are context and never a priority. |
+
+X1 needs one contract decision first: how a test names an acceptance item. It should be settled together with the stored-link options in [ACCEPTANCE-COVERAGE.md](ACCEPTANCE-COVERAGE.md).
+
+## Later: only after a real need appears
+
+| # | Feature | Trigger to start |
+| --- | --- | --- |
+| L1 | **Decision record import and export** in the common MADR Markdown format, keeping supersession links [S18]. | A repository with existing decision records adopts État-major. |
+| L2 | **Spec readiness checklist**: ambiguous items, missing failure cases, open choices. Advice, never a gate. | The pilot shows agents building from unclear acceptance items. |
+| L3 | **Shipped-work draft**: a release note or reply built from accepted evidence, for a person to send. | X4 is in use and people ask what happened to a request. |
+| L4 | **Ownership import** from Backstage YAML into proposed components. | A real multi-team repository needs owners on the map. |
+| L5 | **Plan export** to Spec Kit, OpenSpec or Backlog.md files. | X3 is in use and someone needs the return trip. |
+
+## Do not build
+
+| Idea | Reason |
+| --- | --- |
+| Agent dispatch, scheduled research, automatic acceptance | Breaks hard constraints 4, 5b and 5c in [CLAUDE.md](../CLAUDE.md), and agent platforms already compete there [S2]. |
+| Percentages, burndown, velocity, rollups | Breaks the evidence rule (hard constraint 3). |
+| A stored priority score | Common in commercial tools, but [ROADMAP-PRACTICES.md](ROADMAP-PRACTICES.md) already chose a written rationale over a score. |
+| Live sync with Jira, Linear or GitHub Issues | Needs credentials and network calls in the core, and creates a second source of truth. |
+| A mandatory link from every requirement to code | Upkeep without a reader is how traceability fails [S14]. |
+| A hosted feedback portal with voting | Needs public accounts and hosting. Fider already does it. |
+| A fuller kanban or Gantt chart | Duplicates GitHub Projects and Linear. Keep the board thin. |
+
+## Weak spots to watch
+
+The skeptic run named three existing parts as weakest: the kanban as a daily destination, the client as a general agent-session interface, and feature-to-symbol links kept by hand. The pilot should record whether reviewers use them.
+
+## Decisions for the maintainer
+
+1. Adopt N1 to N3 as the next milestone, trim it, or wait for the pilot?
+2. X1: should a test name an acceptance item through a JUnit property, or through a stored link on the checkpoint?
+3. N3: HTML, Markdown or both?
+4. X3: Spec Kit or OpenSpec first?
+
+## Sources
+
+"Reopened" means Claude loaded the page on 2026-12-22 and found text supporting the claim. "Codex only" means it was not confirmed a second time.
+
+| Ref | Source | Date | Check |
+| --- | --- | --- | --- |
+| S1 | [Linear Documents](https://linear.app/changelog/2026-12-03-linear-documents) | 2026-12-03 | Reopened (vendor claim) |
+| S2 | [Linear Orbit launches](https://linear.app/changelog/2026-12-17-orbit-launches) | 2026-12-17 | Reopened (vendor claim) |
+| S3 | [StrictDoc user guide](https://strictdoc.readthedocs.io/en/stable/stable/docs/strictdoc_01_user_guide.sdoc.html), JUnit XML section | 2026-12-11 (date from Codex) | Reopened, contents list only |
+| S4 | [Sphinx-Test-Reports](https://sphinx-test-reports.readthedocs.io/en/latest/index.html) and [property mapping](https://github.com/useblocks/sphinx-needs-demo/issues/62) | not shown; 2026-05-21 | Reopened |
+| S5 | [reqstool 1.1.0](https://github.com/reqstool/reqstool-client/releases/tag/1.1.0) | 2026-11-29 | Codex only (repository and MIT license confirmed) |
+| S6 | [OpenSpec #1967](https://github.com/Fission-AI/OpenSpec/issues/1967), [OpenSpec #381](https://github.com/Fission-AI/OpenSpec/issues/381), [GitLab requirements](https://docs.gitlab.com/user/project/requirements/) | 2026-09-24; 2025-12-21; not shown | Reopened |
+| S7 | [Cursor forum request](https://forum.cursor.com/t/please-add-green-red-diff-highlights-to-plan-document/156122) | 2026-03-28 | Reopened |
+| S8 | [Claude Code #17428](https://github.com/anthropics/claude-code/issues/17428) | 2026-01-11 | Reopened |
+| S9 | [r/ChatGPTCoding thread](https://www.reddit.com/r/ChatGPTCoding/comments/1qaomxf/workflows_for_sharing_information_between_chatgpt/) | 2026-01-12 | Codex only |
+| S10 | [ProductPlan export](https://support.productplan.com/exporting-your-roadmap) | not shown | Reopened |
+| S11 | [airfocus shared views](https://help.lucid.co/hc/en-us/articles/43200662995092-Share-views-in-airfocus) | 2026-11-06 (date from Codex) | Reopened |
+| S12 | [Jira Product Discovery Q&A](https://community.atlassian.com/forums/discussion/2375106/how-to-get-started-with-jira-product-discovery-webinar-recording-q-a) | not shown | Reopened |
+| S13 | [Jira external sharing request](https://community.atlassian.com/forums/discussion/3015811/external-sharing-roadmap) | not shown | Reopened |
+| S14 | [When Traceability Goes Awry](https://arxiv.org/abs/2206.04462); [traceability case study](https://d-nb.info/1174791950/34) | 2022-06-09; 2018-11-21 | First: paper confirmed, abstract opening only. Second: Codex only |
+| S15 | [Decision record adoption study](https://phaidra.ustp.at/api/object/o%3A5493/get) | 2023-06-19 | Codex only; its text could not be extracted |
+| S16 | [OpenSpec discussion 169](https://github.com/Fission-AI/OpenSpec/discussions/169) | opened 2025-10-13 | Reopened |
+| S17 | [Spec Kit #1527](https://github.com/github/spec-kit/issues/1527) | 2026-01-26 | Reopened (closed issue) |
+| S18 | [Log4brains discussion 22](https://github.com/Thomvaill/log4brains/discussions/22) | 2021-01-26 | Reopened |
+
+Statements about products without a reference come from the Codex runs and were not checked again. Most demand evidence is one person's request, which is a reason to test an idea and not proof of a market.
