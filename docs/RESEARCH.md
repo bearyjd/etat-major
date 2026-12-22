@@ -4,6 +4,8 @@ Compiled 2026-11-21 from Reddit threads (searched by ChatGPT, not independently 
 
 These findings are dated research. For the current comparison of planning and review workflows, see the [Paseo plugin roadmap](https://github.com/bearyjd/paseo-etat-major/blob/main/ROADMAP.md#competitive-landscape). The current NetLens workflow uses Paseo. The Codeman findings below apply to the legacy host.
 
+To collect new research, write a brief with `etat-major research brief project:PROJECT --workspace D --out FILE`. Add `--type comparison` for products against capabilities, or `--type market` for users and jobs, segments, pricing and positioning. You paste the brief and import the answer by hand; see the [answer format](contracts/research-answer-format.md). Imported findings are workspace records and are not added to this page.
+
 Three distinctions drive the design:
 
 - Session persistence is not task autonomy. tmux keeps a process alive after a phone disconnects; it does not resolve permission prompts, exhausted quotas or failing tests.

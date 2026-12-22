@@ -36,7 +36,7 @@ from etat_major.record_proposal import record_patch
 from etat_major.refs import RefError, parse_ref
 from etat_major.render import render_trace
 from etat_major.repo_index import load_repo_index
-from etat_major.research_brief import write_brief
+from etat_major.research_brief import BRIEF_TYPES, write_brief
 from etat_major.research_import import import_answer, preview_import
 from etat_major.research_review import StaleResearch, research_revision_of, review_patch
 from etat_major.roadmap_preview import roadmap_preview
@@ -134,6 +134,11 @@ def _research_parser(parser: argparse.ArgumentParser) -> None:
     brief.add_argument("ref", help="feature:<project>/<id> or project:<project>")
     brief.add_argument("--workspace", type=Path, required=True)
     brief.add_argument("--out", type=Path, required=True)
+    brief.add_argument(
+        "--type",
+        choices=BRIEF_TYPES,
+        help="project brief to write: competitor (default), comparison or market",
+    )
     paste = actions.add_parser("import", help="save a pasted answer as an unreviewed artifact")
     paste.add_argument("file", type=Path)
     paste.add_argument("--workspace", type=Path, required=True)
@@ -385,7 +390,7 @@ def _review(args: argparse.Namespace) -> int:
 def _research(args: argparse.Namespace) -> int:
     try:
         if args.action == "brief":
-            write_brief(args.ref, args.workspace, args.out)
+            write_brief(args.ref, args.workspace, args.out, args.type)
         elif args.action == "review":
             return _review(args)
         elif args.action == "roadmap-preview":

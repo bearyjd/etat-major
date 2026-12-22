@@ -157,7 +157,9 @@ roadmap brief. It asks an external research tool for sourced findings and
 separate feature and milestone drafts. The same brief is available from
 `research brief project:PROJECT`. See the [answer format](contracts/research-answer-format.md)
 for research import and the `research roadmap-preview` command, which validates
-the proposed records and prints a patch for review.
+the proposed records and prints a patch for review. The feature-comparison and
+market briefs (`--type comparison` and `--type market`) are written by the CLI
+only. A finding that carries a `capability` shows it next to its source.
 
 The page also shows a research brief for each feature of the served project, up
 to 20, in a read-only text box. It is the text `research brief` writes (findings questions, approaches, clarifying

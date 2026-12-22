@@ -25,7 +25,7 @@ from pydantic import (
 
 from etat_major.refs import PROJECT_ID, Ref, parse_ref
 from etat_major.taskfile import CalendarDate, load_frontmatter_model
-from etat_major.text_safety import bounded_repr, is_control
+from etat_major.text_safety import bounded_repr, is_control, safe
 
 Text = Annotated[StrictStr, Field(min_length=1)]
 RecordId = Annotated[str, Field(pattern=r"^[0-9]+$")]
@@ -66,6 +66,18 @@ Url = Annotated[
     Field(pattern=r"(?i)^https?://\S+$"),
     BeforeValidator(_reject_url_controls),
     AfterValidator(_validate_url_host),
+]
+MAX_CAPABILITY = 80
+
+
+def _capability_text(value: str) -> str:
+    if not value.strip() or safe(value) != value:
+        raise ValueError("expected a nonempty single line without control characters")
+    return value
+
+
+Capability = Annotated[
+    StrictStr, Field(max_length=MAX_CAPABILITY), AfterValidator(_capability_text)
 ]
 SourceKind = Literal["reddit", "github-issue", "docs", "article", "store-review", "ux", "other"]
 Evidence = Literal["firsthand", "author", "secondhand", "opinion", "unverified"]
@@ -116,6 +128,7 @@ class Finding(_Record):
     evidence: Evidence | None = Field(default=None, validate_default=True)
     confidence: Literal["low", "medium", "high"] | None = None
     conflicts_with: tuple[FindingId, ...] = ()
+    capability: Capability | None = None
 
     @field_validator("evidence")
     @classmethod

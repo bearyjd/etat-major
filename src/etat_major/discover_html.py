@@ -45,7 +45,8 @@ def _finding(row, *, numbered=False):
         source = f"{escape(row.source or '[source redacted]')} · {row.source_date}"
     state = "unsourced" if row.unsourced else "sourced"
     number = f" · {_id(row.id)}" if numbered else ""
-    return f"<li>{_badges(state)}{_t(row.text)} <small>{source}{number}</small></li>"
+    capability = f"Capability: {_t(row.capability)} · " if row.capability else ""
+    return f"<li>{_badges(state)}{_t(row.text)} <small>{capability}{source}{number}</small></li>"
 
 
 def _checklist(row):
