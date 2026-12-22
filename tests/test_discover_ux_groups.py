@@ -16,7 +16,17 @@ URL = "https://example.org/ux"
 HOSTILE = "<img src=x onerror=alert(1)></li><script>x</script> /srv/private/key"
 
 
-def _research(root, id_="0001", findings=("f1",), *, text=None, undated=(), kind="ux"):
+def _research(
+    root,
+    id_="0001",
+    findings=("f1",),
+    *,
+    text=None,
+    undated=(),
+    kind="ux",
+    status="unreviewed",
+    name="ux",
+):
     folder = root / "research"
     folder.mkdir(exist_ok=True)
     rows = "".join(
@@ -25,8 +35,8 @@ def _research(root, id_="0001", findings=("f1",), *, text=None, undated=(), kind
         f"{'    source_date_missing: true' + chr(10) if f in undated else ''}"
         for f in findings
     )
-    (folder / f"{id_}-ux.md").write_text(
-        f"---\nid: '{id_}'\ntitle: UX review\nstatus: unreviewed\nprovenance: ai-generated\n"
+    (folder / f"{id_}-{name}.md").write_text(
+        f"---\nid: '{id_}'\ntitle: UX review\nstatus: {status}\nprovenance: ai-generated\n"
         f"sources:\n  - {{url: '{URL}', date: 2026-09-14, kind: {kind}, evidence: author}}\n"
         f"findings:\n{rows}---\n"
     )
@@ -105,6 +115,23 @@ def test_other_kinds_are_not_grouped(tmp_path):
     _research(tmp_path, kind="docs")
     _feature(tmp_path, "0010", "research:0001")
     assert "UI and UX findings" not in _page(tmp_path)
+
+
+@pytest.mark.parametrize("other_kind", ["docs", "ux"])
+@pytest.mark.parametrize("linked", [True, False])
+def test_records_sharing_an_id_keep_their_own_finding_and_labels(tmp_path, other_kind, linked):
+    _research(tmp_path, text="Claim A", name="a")
+    _research(tmp_path, text="Claim B", name="b", kind=other_kind, status="reviewed")
+    _feature(tmp_path, "0010", *(["research:0001"] if linked else []))
+    [group] = _groups(_page(tmp_path)).values()
+    entries = group.split('href="#research-0001"')[1:]
+    assert len(entries) == (2 if other_kind == "ux" else 1)
+    assert "Claim A" in entries[0] and ">unreviewed<" in entries[0]
+    assert ">reviewed<" not in entries[0]
+    if other_kind == "ux":
+        assert "Claim B" in entries[1] and ">reviewed<" in entries[1]
+    else:
+        assert "Claim B" not in group
 
 
 def test_hostile_text_is_escaped_and_redacted(tmp_path):

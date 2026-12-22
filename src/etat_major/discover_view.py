@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, replace
 from datetime import date
-from itertools import groupby
+from itertools import groupby, zip_longest
 from operator import itemgetter
 from pathlib import Path
 
@@ -209,11 +209,11 @@ def _ux_groups(
     if not shown:
         return (), 0
     cited, elsewhere = _cited_by(ws.features), _cited_by(other_features)
-    rows = {(row.id, finding.id): (row, finding) for row in shown for finding in row.findings}
     entries = []
-    for research in ws.research:
+    # Pair by position, because records with a duplicate ID still load. Hidden ones pair with None.
+    for research, row in zip_longest(ws.research, shown):
         kinds = {s.url: s.kind for s in research.sources}
-        for finding in research.findings:
+        for finding, cell in zip_longest(research.findings, row.findings if row else ()):
             if kinds.get(finding.source) != "ux":
                 continue
             wanted = (None, finding.id)
@@ -221,7 +221,7 @@ def _ux_groups(
             if not keys:
                 other = any(part in wanted for part, _ in elsewhere.get(research.id, ()))
                 keys = {_OTHER_PROJECTS if other else _UNLINKED}
-            entries += [(key, rows.get((research.id, finding.id))) for key in keys]
+            entries += [(key, (row, cell) if cell else None) for key in keys]
     # Features first, then the two groups without one; the sort keeps the record order.
     order = {_OTHER_PROJECTS: 1, _UNLINKED: 2}
     entries.sort(key=lambda entry: (order.get(entry[0], 0), entry[0]))
