@@ -38,4 +38,4 @@ GET /discover      discover_html.register  <- discover_view (records, citations,
 GET /understand    understand_html.register -> _selection -> render(nav)   (query params; 400 invalid, 404 no snapshot)
 GET /refresh, /fleet-refresh  (token-gated, 403 otherwise)  -> _Snapshots.update(reload) re-runs load_planning_view
 ```
-`load_planning_view` loads workspace, components, indexes, prs, releases, git, meute, manual review, execution links, then `derive_progress`, `understand.build`.
+`load_planning_view` loads workspace, components, indexes, prs, releases, git, meute, manual review, execution links, then `derive_progress`, `understand.build` (which keeps the `HEAD` read by `load_git`). `freshness.freshness_notice` renders the revision notice on Planning and Understand.

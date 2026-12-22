@@ -31,6 +31,7 @@ class GitEvidence:
     default_commits: frozenset[str]
     files: frozenset[str] | None
     releases: Mapping[str, tuple[str, ...]]
+    head: str | None = None
 
 
 _EMPTY_MAP = MappingProxyType({})
@@ -177,14 +178,16 @@ def _collect(
         _oids(_read(fd, ("rev-list", default, "--")).splitlines()) if default else frozenset()
     )
     log = _log(fd)
+    head = _resolve_commit(fd, "HEAD")
     merges = {pr.merge_commit.oid for pr in prs if pr.state == "MERGED" and pr.merge_commit}
     return GitEvidence(
         commits=_branch_commits(fd, heads, default, log, known),
         trailers=MappingProxyType(log),
         heads=MappingProxyType(heads),
         default_commits=default_commits,
-        files=_tracked_files(fd, _resolve_commit(fd, "HEAD")),
+        files=_tracked_files(fd, head),
         releases=_release_matches(fd, releases, merges & log.keys()),
+        head=head,
     )
 
 

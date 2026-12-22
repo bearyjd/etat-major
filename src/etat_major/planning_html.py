@@ -7,6 +7,7 @@ from dataclasses import dataclass, fields
 from html import escape
 from typing import TYPE_CHECKING
 
+from etat_major.freshness import freshness_notice
 from etat_major.manual_review import MANUAL_REVIEW_LABEL
 from etat_major.planning_architecture import ARCHITECTURE_NOTE, architecture_section
 from etat_major.planning_checkpoints import checkpoint_links_section, milestones_section
@@ -338,7 +339,8 @@ def render(
         '<a href="#features">Features</a><a href="#components">Components</a>'
         f'<a href="#tasks">Tasks</a>{jump}<a href="#sources">Sources</a>'
         f"{inspect}</nav>"
-        f"{_update_control(status, './refresh', 'Update Planning')}</header>"
+        f"{_update_control(status, './refresh', 'Update Planning')}"
+        f"{freshness_notice(view._understand)}</header>"
         f'<main><div class="columns">{features}{components}{progress}</div>'
         f"{dependencies.section()}{milestones_section(view.roadmap)}"
         f"{checkpoint_links_section(view._checkpoint_links)}{_sources(view)}</main></body></html>"

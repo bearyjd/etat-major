@@ -27,6 +27,11 @@ key. Remove the key before rolling back.
 - The loopback Planning page lists milestones without checkpoints and checkpoints that no task
   links to, with what would have to be recorded for each. The list is derived, stores nothing
   and is not a status or a score. The Planning JSON export is unchanged.
+- The loopback Planning and Understand pages show a notice when the Floorplan or Trail recording was
+  made at a revision other than the `HEAD` of `--repo`. It names the recording, both revisions, the
+  facts that may be out of date and the documented step a person runs to refresh it. A recording
+  without a known revision, or a missing repository, is listed as not compared. No Git command is
+  added and the JSON exports are unchanged.
 
 ### Changed
 
