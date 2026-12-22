@@ -21,6 +21,13 @@ key. Remove the key before rolling back.
   last `Capability:` line in the answer format. The import refuses oversized or sensitive values.
   The Discover page shows it. The Discover JSON export and the revision of records without the
   field are unchanged.
+- `trace` also accepts a code reference (`component:<project>/<id>`, `fp:f:<path>` or
+  `trail:<path>#<symbol>`) and lists the features whose architecture links reference that code,
+  with their decisions, rejected and postponed included, and research. Links to the same file
+  but not the exact reference are labelled `same_file`. With `--components`, matches made only
+  through component ownership are labelled `derived`. Code no feature links reads
+  `no feature references this`. `etat-major/trace@1` gains a second `data` shape, returned only for
+  code references; output for `feature:` references is unchanged.
 - The loopback Planning page shows task dependencies: what each task depends on, what needs it,
   the derived board state of each, and the unmet dependencies that block it, plus a project list
   in dependency order. It is read-only, and the Planning JSON export is unchanged.
@@ -32,6 +39,11 @@ key. Remove the key before rolling back.
 - The loopback Planning page lists milestones without checkpoints and checkpoints that no task
   links to, with what would have to be recorded for each. The list is derived, stores nothing
   and is not a status or a score. The Planning JSON export is unchanged.
+- The loopback Planning and Understand pages show a notice when the Floorplan or Trail recording was
+  made at a revision other than the `HEAD` of `--repo`. It names the recording, both revisions, the
+  facts that may be out of date and the documented step a person runs to refresh it. A recording
+  without a known revision, or a missing repository, is listed as not compared. No Git command is
+  added and the JSON exports are unchanged.
 
 ### Changed
 

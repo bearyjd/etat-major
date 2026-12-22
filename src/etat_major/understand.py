@@ -53,19 +53,24 @@ class Understand:
     artifacts: tuple[Artifact, Artifact]
     root: Path | None
     unmatchable: int
+    head: str | None = None
+
+
+def revision_freshness(recorded: str | None, current: str | None) -> str:
+    """Compare two commit revisions; without both of them the answer is ``unknown``."""
+    if not recorded or not current:
+        return "unknown"
+    return "fresh" if recorded == current else "stale"
 
 
 def _artifact(label, status, revision, source, digest):
     status = "present" if status == "recorded" else status
     if digest is None:
         return Artifact(label, status, "unknown", None, None)
-    freshness = "unknown"
-    if revision and source:
-        freshness = "fresh" if revision == source else "stale"
     return Artifact(
         label,
         status,
-        freshness,
+        revision_freshness(revision, source),
         revision,
         digest,
     )
@@ -135,6 +140,7 @@ def build(
     indexes: ArchitectureIndexes,
     sources: list[SourceRow],
     digests: tuple[str | None, str | None],
+    head: str | None = None,
 ) -> Understand:
     for name in ("source_revision", "trail_revision", "floorplan_revision"):
         rev = getattr(inputs, name)
@@ -174,6 +180,7 @@ def build(
         ),
         inputs.immutable_source,
         unmatchable,
+        head,
     )
 
 

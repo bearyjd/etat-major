@@ -20,4 +20,4 @@
 - Report only what you ran. Never claim a test passes unless you ran it.
 
 ## Commands
-`etat-major trace | index | decisions list | research brief|import [--preview] | research review propose|revision | decision propose | gradle deps|drift | progress | workspace validate`. Most support `--format json` (see `docs/contracts/cli-json.md`).
+`etat-major trace | index | decisions list | research brief|import [--preview] | research review propose|revision | decision propose | gradle deps|drift | progress | workspace validate`. `trace` takes a `feature:` reference, or a code reference (`component:`, `fp:f:`, `trail:`) to find the features, decisions and research behind that code. Most support `--format json` (see `docs/contracts/cli-json.md`).

@@ -100,9 +100,14 @@ class Trace:
 
     @property
     def has_problems(self) -> bool:
+        return self.has_missing_records or any(
+            a.state in ARCHITECTURE_PROBLEM_STATES for a in self.architecture
+        )
+
+    @property
+    def has_missing_records(self) -> bool:
         return (
-            any(a.state in ARCHITECTURE_PROBLEM_STATES for a in self.architecture)
-            or any(not r.found for r in self.research)
+            any(not r.found for r in self.research)
             or any(not d.found for d in self.decisions)
             or any(c.state == "missing" for d in self.decisions for c in d.cites)
         )
@@ -178,6 +183,17 @@ def _architecture_line(
     return ArchLine(ref, relation, "stale")
 
 
+def link_state(
+    link: ArchitectureLink,
+    graph: FloorplanIndex | None,
+    *,
+    trail: SymbolIndex | None = None,
+    components: Mapping[str, ComponentModel] | None = None,
+) -> str:
+    """Derived state of one architecture link against the supplied inputs."""
+    return _architecture_line(link, graph, None, trail, components).state
+
+
 def _research_ids(feature: Feature, linked: tuple[Decision, ...]) -> list[str]:
     ids = [r.id for r in feature.research]
     ids += [e.id for d in linked for e in d.evidence]
@@ -231,6 +247,19 @@ def trace_feature(
     feature = ws.get_feature_by_ref(ref)
     if feature is None:
         raise TraceError(f"{bounded_repr(str(ref))} not found in the workspace")
+    return trace_record(ws, feature, graph, renames=renames, trail=trail, components=components)
+
+
+def trace_record(
+    ws: Workspace,
+    feature: Feature,
+    graph: FloorplanIndex | None = None,
+    *,
+    renames: Mapping[str, str] | None = None,
+    trail: SymbolIndex | None = None,
+    components: Mapping[str, ComponentModel] | None = None,
+) -> Trace:
+    """Trace a loaded feature record."""
     research_ids = _research_ids(feature, linked_decisions(ws, feature))
     research = tuple(
         _research_line(Ref("research", rid), ws.get_research(rid)) for rid in research_ids

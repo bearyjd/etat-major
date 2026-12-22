@@ -369,7 +369,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         _task_rows(report, titles),
         tuple(sources),
         tuple(map(public_issue, (*workspace_issues, *issues))),
-        _understand=build(inputs, model, indexes, sources, digests),
+        _understand=build(inputs, model, indexes, sources, digests, git.head),
         _discover=build_discover_page(
             ws, project, sum(shared.values()), workspace=inputs.workspace, inventory=inventory
         ),
