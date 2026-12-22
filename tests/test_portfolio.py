@@ -40,7 +40,9 @@ def _task(root, project, id_, *extra, status="ready", title="A task"):
     )
 
 
-def _milestone(root, project, id_, *checkpoints, horizon="now", title="A milestone"):
+def _milestone(
+    root, project, id_, *checkpoints, horizon="now", title="A milestone", outcome="It works"
+):
     steps = [f"  - {{id: {i}, title: {t}, proof: {p}}}" for i, t, p in checkpoints]
     return _write(
         root,
@@ -48,7 +50,7 @@ def _milestone(root, project, id_, *checkpoints, horizon="now", title="A milesto
         f"id: {id_}",
         f"title: {title}",
         f"horizon: {horizon}",
-        "outcome: It works",
+        f"outcome: {outcome}",
         *(["checkpoints:", *steps] if steps else []),
     )
 
@@ -258,7 +260,7 @@ def test_a_long_blocker_list_says_it_may_be_cut(many):
 def test_hostile_text_is_escaped_and_private_paths_are_redacted(many):
     quoted = f"'{HOSTILE} /home/someone/private \u202e'"
     _vision(many, "alpha", quoted)
-    _milestone(many, "alpha", "m1", ("c1", quoted, "pr"), title=quoted)
+    _milestone(many, "alpha", "m1", ("c1", quoted, "pr"), title=quoted, outcome=quoted)
     _task(many, "alpha", "0002", "depends_on: ['0001']", title=quoted)
     _write(many, "tasks/alpha/<img src=x>.md", "id: [")
     _write(many, "tasks/alpha/0009-x.md", f"{quoted}: 1")
@@ -270,6 +272,19 @@ def test_hostile_text_is_escaped_and_private_paths_are_redacted(many):
     assert "/home/someone" not in html and "\u202e" not in html
     assert str(many) not in html
     assert "1 folder or file name is not a project identifier" in html
+
+
+def test_error_messages_are_escaped_and_redacted(many):
+    # An invalid reference is quoted in the error message, so record text reaches it.
+    bad = f"'{HOSTILE} /home/someone/private'"
+    lines = ('id: "0001"', "project: alpha", "title: x", "status: idea", f"decisions: [{bad}]")
+    _write(many, "features/alpha/0001-x.md", *lines)
+    card = _cards(render(_view(many)))["alpha"]
+    assert "<h4>Record errors</h4>" in card and "features/alpha/0001-x.md" in card
+    assert "[redacted location]" in card
+    assert "&lt;script&gt;alert(1)" in card
+    assert {"script", "img"}.isdisjoint(Page(card).tags)
+    assert "/home/someone" not in card
 
 
 def test_symlinks_are_not_followed(many, tmp_path):
@@ -333,6 +348,18 @@ def test_refresh_follows_the_snapshot_model(many, client_for):
         assert "Alpha changed again" not in failed
         assert _status_timestamp(failed) == _status_timestamp(kept)
         assert "Showing the previous snapshot" in client.get("/planning").text
+
+
+def test_a_vision_that_becomes_unreadable_does_not_refuse_the_update(many, client_for):
+    """The Planning snapshot does not check visions, so its refusal rule leaves them out."""
+    with client_for(many) as client:
+        refresh = _refresh_href(client.get("/portfolio").text)
+        _write(many, "visions/netlens.md", "project: wrong")
+        updated = client.get(refresh).text
+    card = _cards(updated)["netlens"]
+    assert "Snapshot updated" in updated
+    assert "The vision could not be read. See the record errors." in card
+    assert "visions/netlens.md" in card
 
 
 def test_planning_links_here_and_exports_do_not_carry_the_portfolio(many, client_for):

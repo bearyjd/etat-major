@@ -225,9 +225,9 @@ it counts in every project.
 The page lists up to 50 projects and 20 milestones, blocked tasks and record
 errors per project, stays under 256 KiB, and says what was cut. The order is not
 a ranking, and nothing is scored or added up across projects. **Update
-Portfolio** reloads the snapshot of all the pages. A new error in another project
-appears on its card and does not refuse the update. The data is in no export.
-See the [design](PORTFOLIO.md).
+Portfolio** reloads the snapshot of all the pages. A new error in another project,
+or in any vision, appears on the card and does not refuse the update. The data is
+in no export. See the [design](PORTFOLIO.md).
 
 ## Add a legacy Codeman Planning tab
 

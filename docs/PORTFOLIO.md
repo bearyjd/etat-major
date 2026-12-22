@@ -38,7 +38,8 @@ Every cut leaves a notice. If the page is too large, the largest card is shorten
 ## Snapshot and safety
 
 - The page uses the read of the workspace that Planning uses, at startup and on update. Vision files are read right after it. **Update Portfolio** (`/portfolio-refresh`, with the same token) updates every page.
-- The refusal rule is unchanged. A new error in the configured project or in shared records keeps the previous snapshot. A new error in another project is shown on its card and refuses nothing.
+- The refusal rule is Planning's, unchanged. A new error in the configured project's features, tasks or milestones, or in shared records, keeps the previous snapshot. A new error in another project is shown on its card and refuses nothing.
+- The Planning snapshot does not check visions, so a vision problem refuses nothing in any project, the configured one included. The update succeeds, and the card says that the vision could not be read and counts it as a record error.
 - Record text is redacted and escaped as on Planning. There is no script, symlinks are not followed, and problems in shared records are counted without their names.
 
 ## Left out
