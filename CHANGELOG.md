@@ -28,6 +28,9 @@ key. Remove the key before rolling back.
   through component ownership are labelled `derived`. Code no feature links reads
   `no feature references this`. `etat-major/trace@1` gains a second `data` shape, returned only for
   code references; output for `feature:` references is unchanged.
+- The loopback Planning page shows task dependencies: what each task depends on, what needs it,
+  the derived board state of each, and the unmet dependencies that block it, plus a project list
+  in dependency order. It is read-only, and the Planning JSON export is unchanged.
 
 ### Changed
 
