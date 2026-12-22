@@ -3,7 +3,7 @@
 import re
 from argparse import ArgumentParser, Namespace
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, fields, replace
 from functools import partial
 from pathlib import Path
@@ -31,6 +31,7 @@ from etat_major.floorplan import load_graph_recording
 from etat_major.localfiles import entry_mode, open_directory
 from etat_major.manual_review import MANUAL_REVIEW_LABEL, ManualReview, load_manual_review
 from etat_major.meute import MeuteEvidence, MeuteSnapshot, load_meute
+from etat_major.planning_architecture import ArchRow, architecture_rows, outside_link_counts
 from etat_major.planning_issues import (
     RefreshDiagnostics,
     RefreshIssueLog,
@@ -42,7 +43,7 @@ from etat_major.planning_issues import (
 )
 from etat_major.planning_roadmap import Roadmap, build_roadmap
 from etat_major.records import Feature
-from etat_major.refs import PROJECT_ID, Ref
+from etat_major.refs import PROJECT_ID
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe
 from etat_major.trace import trace_feature
@@ -78,15 +79,6 @@ class PlanningInputs:
 class SourceRow:
     label: str
     status: Literal["recorded", "missing", "invalid"]
-
-
-@dataclass(frozen=True)
-class ArchRow:
-    ref: str
-    relation: str
-    state: str
-    provenance: str
-    target: str | None
 
 
 @dataclass(frozen=True)
@@ -137,14 +129,8 @@ class PlanningView:
     roadmap: Roadmap | None = None
     _understand: Understand | None = field(default=None, repr=False, compare=False)
     _discover: DiscoverView | None = field(default=None, repr=False, compare=False)
+    _outside_links: Mapping[str, int] | None = field(default=None, repr=False, compare=False)
     _refresh_diagnostics: RefreshDiagnostics | None = field(default=None, repr=False, compare=False)
-
-
-def _architecture_ref(ref: Ref) -> str:
-    if ref.kind == "component":
-        return str(ref)
-    label = f"{ref.kind}:{planning_text(ref.id)}"
-    return label if ref.fragment is None else f"{label}#{planning_text(ref.fragment)}"
 
 
 def _load_component_model(
@@ -229,19 +215,7 @@ def _feature_row(
                 f"{ref.project}/{ref.id}" for ref in feature.tasks if ref.project == feature.project
             )
         ),
-        tuple(
-            ArchRow(
-                _architecture_ref(link.ref),
-                link.relation,
-                link.state,
-                link.provenance,
-                f"{feature.project}/{link.ref.id}"
-                if link.ref.kind == "component" and link.state == "existing"
-                else None,
-            )
-            for link in trace.architecture
-            if link.ref.project in (None, feature.project)
-        ),
+        architecture_rows(trace.architecture, feature.project),
     )
 
 
@@ -399,6 +373,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         manual_review=manual,
         execution_links=execution,
         roadmap=build_roadmap(ws, project, report),
+        _outside_links=outside_link_counts(ws.features),
         _refresh_diagnostics=refresh.snapshot(),
     )
 
@@ -448,10 +423,10 @@ def inputs_from_args(args: Namespace) -> PlanningInputs:
 
 
 def planning_payload(view: PlanningView) -> dict:
-    payload = asdict(replace(view, _refresh_diagnostics=None, _understand=None, _discover=None))
-    payload.pop("_refresh_diagnostics")
-    payload.pop("_understand")
-    payload.pop("_discover")
+    private = ("_understand", "_discover", "_outside_links", "_refresh_diagnostics")
+    payload = asdict(replace(view, **dict.fromkeys(private)))
+    for field_name in private:
+        payload.pop(field_name)
     for field_name in ("meute", "manual_review", "execution_links", "roadmap"):
         if payload[field_name] is None:
             payload.pop(field_name)

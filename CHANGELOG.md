@@ -16,6 +16,13 @@ All notable changes to État-major are listed here. The format follows
   `no feature references this`. `etat-major/trace@1` gains a second `data` shape, returned only for
   code references; output for `feature:` references is unchanged.
 
+### Changed
+
+- The Planning page groups each feature's architecture links into planned (`new`) and existing
+  code (`modifies`, `uses`), explains the states `trace` computes and says that they are not
+  progress. It shows at most 20 links per feature, counts the rest by state, and counts links to
+  other projects without naming them. The Planning JSON export is unchanged.
+
 ## [0.8.0] - 2026-12-18
 
 No breaking changes: no command, flag, exit code or JSON key of 0.7.0 is removed or changed. The

@@ -1,6 +1,6 @@
 # Proposal: hand the research brief to an existing agent session with one click
 
-**Status: decided on 2026-12-18 (see section 8). Nothing in this document is built.** The decision amends hard constraints 4 and 5c in `CLAUDE.md`. No code and no contract changed with it. The maintainer asked on 2026-12-18 for this to be on the roadmap and ran the first real loop by hand.
+**Status: decided on 2026-12-18 (see section 8). The send (option C) shipped in [plugin v0.11.9](https://github.com/bearyjd/paseo-etat-major/releases/tag/v0.11.9) ([#124](https://github.com/bearyjd/paseo-etat-major/pull/124)) for the project brief, and needs Paseo 0.18.2 or newer.** It goes to the one session labelled `etat-major-research=<project>` and writes no ExecutionLink. Creating a session is not built. No public record shows a brief sent to a real session from a phone, so the maintainer's walk stays open. Sections 1 to 7 are the proposal text as written before the build, and the gaps listed in section 8 items 3 and 4 are as of 2026-12-18. The decision amends hard constraints 4 and 5c in `CLAUDE.md`. No code and no contract changed with the decision itself. The maintainer asked on 2026-12-18 for this to be on the roadmap and ran the first real loop by hand.
 
 ## 1. Goal
 
