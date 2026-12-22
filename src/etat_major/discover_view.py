@@ -32,6 +32,7 @@ class FindingRow:
     source_date: date | None
     unsourced: bool
     kind: str | None = None
+    capability: str | None = None  # page only: never part of the exported document
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,7 @@ def _finding(research: ResearchArtifact, finding) -> FindingRow:
         None if unsourced else dates.get(finding.source),
         unsourced,
         None if unsourced else kinds.get(finding.source),
+        _text(finding.capability) if finding.capability else None,
     )
 
 
@@ -253,4 +255,7 @@ def discover_payload(view: DiscoverView) -> dict:
     data = asdict(view)
     for page_only in ("briefs", "omitted_briefs", "project_brief", "ux_findings", "omitted_ux"):
         del data[page_only]
+    for research in data["research"]:
+        for finding in research["findings"]:
+            del finding["capability"]
     return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(data)}

@@ -13,7 +13,17 @@ from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from etat_major.localfiles import open_directory, read_text, write_new_text
 from etat_major.proposal_input import new_file_patch, next_free_id, record_names, used_ids
-from etat_major.records import Evidence, Finding, ResearchArtifact, Source, SourceKind, Text, Url
+from etat_major.records import (
+    Capability,
+    Evidence,
+    Finding,
+    ResearchArtifact,
+    Source,
+    SourceKind,
+    Text,
+    Url,
+)
+from etat_major.research_brief import _contains_sensitive
 from etat_major.taskfile import TaskFileError, first_error
 from etat_major.text_safety import is_control
 
@@ -26,6 +36,8 @@ _FIELDS = {
     "conflicts": "Conflicts",
     "not_verified": "Not verified",
 }
+_CAPABILITY = "Capability"  # optional last line of a block
+_BLANKABLE = {"url", "date", "conflicts", "not_verified", "capability"}
 _FINDING_ID = r"F[1-9][0-9]*"
 _EXISTS = "a research file with this ID already exists"
 _HUMAN_ONLY_FIELDS = frozenset({"approved", "reviewed", "decided_by", "accepted_by", "accepted_on"})
@@ -41,6 +53,14 @@ class _AnswerFinding(BaseModel):
     evidence: Evidence
     conflicts: str | None
     not_verified: str | None
+    capability: Capability | None = None
+
+    @field_validator("capability")
+    @classmethod
+    def _reject_sensitive(cls, value: str | None) -> str | None:
+        if value is not None and _contains_sensitive(value, prose=True):
+            raise ValueError("redaction check found sensitive content")
+        return value
 
     @field_validator("url")
     @classmethod
@@ -76,23 +96,24 @@ def _field_value(path: Path, lines: list[str], index: int, field: str) -> str:
     return text.strip()
 
 
-def _parse_block(path: Path, lines: list[str], index: int) -> _AnswerFinding:
+def _parse_block(path: Path, lines: list[str], heading: int) -> tuple[_AnswerFinding, int]:
+    """Return the finding under a heading and the index of the line after its block."""
+    fields = dict(_FIELDS)
+    end = heading + len(_FIELDS) + 1
+    if end < len(lines) and lines[end].startswith(f"{_CAPABILITY}:"):
+        fields["capability"] = _CAPABILITY
+        end += 1
     data = {}
-    for name, field in _FIELDS.items():
-        index += 1
+    for index, (name, field) in enumerate(fields.items(), heading + 1):
         value = _field_value(path, lines, index, field)
-        data[name] = (
-            None
-            if name in {"url", "date", "conflicts", "not_verified"} and (value in {"", "not found"})
-            else value
-        )
+        data[name] = None if name in _BLANKABLE and value in {"", "not found"} else value
     try:
-        return _AnswerFinding.model_validate(data)
+        return _AnswerFinding.model_validate(data), end
     except ValidationError as exc:
         error = first_error(path, exc)
         field = error.field or "claim"
-        line = index - len(_FIELDS) + 2 + list(_FIELDS).index(field)
-        raise TaskFileError(path, _FIELDS[field], f"line {line}: {error.message}") from None
+        line = heading + 2 + list(fields).index(field)
+        raise TaskFileError(path, fields[field], f"line {line}: {error.message}") from None
 
 
 def _parse_answer(path: Path, text: str) -> dict[str, tuple[int, _AnswerFinding]]:
@@ -109,8 +130,9 @@ def _parse_answer(path: Path, text: str) -> dict[str, tuple[int, _AnswerFinding]
         record_id = heading[1].lower()
         if record_id in blocks:
             raise TaskFileError(path, "heading", f"line {index + 1}: duplicate finding ID")
-        blocks[record_id] = (index + 1, _parse_block(path, lines, index))
-        index += len(_FIELDS) + 1
+        line = index + 1
+        block, index = _parse_block(path, lines, index)
+        blocks[record_id] = (line, block)
     if not blocks:
         raise TaskFileError(path, "heading", "line 1: expected at least one finding")
     return blocks
@@ -146,6 +168,7 @@ def _artifact(path: Path, record_id: str, text: str) -> ResearchArtifact:
                 source_date_missing=True if block.url and not block.date else None,
                 evidence=block.evidence if source else "unverified",
                 conflicts_with=conflicts,
+                capability=block.capability,
             )
         )
     return ResearchArtifact(

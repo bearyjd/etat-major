@@ -7,8 +7,20 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+Compatibility: exporter 0.8.0 and earlier refuse a research record that has a `capability`
+key. Remove the key before rolling back.
+
 ### Added
 
+- `research brief project:<id> --type comparison` writes a feature-comparison brief (products
+  against capabilities) and `--type market` writes a market brief (users and jobs, segments,
+  pricing and positioning). Both ask for a source and one label per claim: Shipped, Publicly
+  announced, User requested or Inferred. The default brief is unchanged, and the handoff stays
+  manual.
+- Research findings accept an optional `capability` of at most 80 characters, through an optional
+  last `Capability:` line in the answer format. The import refuses oversized or sensitive values.
+  The Discover page shows it. The Discover JSON export and the revision of records without the
+  field are unchanged.
 - `trace` also accepts a code reference (`component:<project>/<id>`, `fp:f:<path>` or
   `trail:<path>#<symbol>`) and lists the features whose architecture links reference that code,
   with their decisions, rejected and postponed included, and research. Links to the same file
