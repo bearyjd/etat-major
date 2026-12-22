@@ -36,7 +36,7 @@ Host allowlist 127.0.0.1/localhost; docs/openapi off; CSP `default-src 'none'`, 
 GET /, /planning   snapshots.responses[0]  <- planning_view.load_planning_view -> planning_html.render
 GET /fleet         responses[1]            <- planning_html.render_fleet
 GET /project.json  responses[2]            <- versioned Planning export
-GET /discover      discover_html.register  <- discover_view (records, citations, brief panels)
+GET /discover      discover_html.register  <- discover_view (records, citations, UX groups, brief panels)
 GET /understand    understand_html.register -> _selection -> render(nav)   (query params; 400 invalid, 404 no snapshot)
 GET /refresh, /fleet-refresh  (token-gated, 403 otherwise)  -> _Snapshots.update(reload) re-runs load_planning_view
 ```
