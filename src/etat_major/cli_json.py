@@ -5,6 +5,7 @@ import sys
 from dataclasses import fields, is_dataclass
 
 from etat_major.code_trace import CodeTrace, FeatureReason
+from etat_major.consequences import Consequences, FeatureLine
 from etat_major.records import Decision, Feature
 from etat_major.refs import Ref
 from etat_major.taskfile import TaskFileError
@@ -181,3 +182,36 @@ def decisions_data(decisions: list[Decision], omitted_issues: int) -> dict[str, 
         ],
         "omitted_issues": omitted_issues,
     }
+
+
+def _consequence_feature(row: FeatureLine) -> dict[str, object]:
+    return {
+        "ref": public_text(str(row.ref)),
+        "found": row.found,
+        "status": row.status,
+        "provenance": row.provenance,
+        "title": public_text(row.title),
+        "reached_by": _trace_value(row.reached_by),
+        "outcome": _trace_value(row.outcome),
+        "architecture": [_trace_architecture(link) for link in row.architecture],
+        "tasks": _trace_value(row.tasks),
+    }
+
+
+def consequences_data(found: Consequences, omitted_issues: int) -> dict[str, object]:
+    return {
+        "subject": public_text(str(found.subject)),
+        "research": _trace_value(found.research),
+        "decisions": _trace_value(found.decisions),
+        "features": [_consequence_feature(row) for row in found.features],
+        "omitted_issues": omitted_issues,
+    }
+
+
+def consequences_issues(found: Consequences) -> tuple[Issue, ...]:
+    return tuple(
+        Issue(str(row.ref), "architecture", f"{link.state}: {link.ref}")
+        for row in found.features
+        for link in row.architecture
+        if link.state in ARCHITECTURE_PROBLEM_STATES
+    )

@@ -150,8 +150,8 @@ Not every idea moves forward. Moving a Feature to Approved needs a human-recorde
 
 - **Module → why.** Given a file or symbol, find Features whose ArchitectureLinks reference it, then their Decisions and ResearchArtifacts. `etat-major trace` answers this for a code reference; see [Trace from code](#trace-from-code).
 - **Feature → everything.** Research, decision, tasks, target components and files, progress rungs (see ProgressEvidence), open acceptance items, gaps and stale links.
-- **Research → what it caused.** Decisions citing it, and the Features and code those led to, including rejected outcomes.
-- **Decision → consequences.** Features, tasks and evidence; whether the original goal was met (the Verified stage compared with the stated outcome).
+- **Research → what it caused.** Decisions citing it, and the Features and code those led to, including rejected outcomes. `etat-major trace research:<id>` answers this; see [Trace from research or a decision](#trace-from-research-or-a-decision).
+- **Decision → consequences.** Features, tasks and evidence; whether the original goal was met (the Verified stage compared with the stated outcome). `etat-major trace decision:<id>` lists the features, tasks and code links and leaves every outcome `unverified`; `etat-major progress` reports the evidence.
 
 The minimum trace query, `etat-major trace feature:<project>/<id>`, prints that chain with provenance and marks each missing link `unverified` or `gap`.
 
@@ -167,15 +167,22 @@ Ownership follows the [component contract](contracts/components.md): the most sp
 
 The code reads `existing` or `missing` against the matching input (`--graph`, `--trail` or `--components`) and `unverified` without it. Component matches read `unverified` when no component model covers the query. For a component, that means its project has no model, or a linked path cannot be expressed in it. For a file or symbol, it means that no supplied component owns or ties for the path, that a model cannot express the path, or that a Feature links a component of a project whose model was not supplied, because that component might own the path. Derived matches that were found are still listed. Code that no Feature links prints `no feature references this`.
 
+### Trace from research or a decision
+
+- `etat-major trace research:<id> --workspace D` prints the research, every Decision that cites it (rejected and postponed included), and the Features those Decisions link to. Features that cite the research themselves are listed too.
+- `etat-major trace decision:<id> --workspace D` prints the Decision, the research it cites and the Features linked from either side.
+
+Each Feature shows the link that brought it in, with the status of that record, so a Feature linked only to a rejected Decision is visible as such. It also shows its stated outcome, architecture links and tasks. Architecture states follow the same rules as a feature trace. Research keeps its `unreviewed` and `unsourced` labels. The outcome is always `unverified`, because this command reads intent and not evidence, and only a person can judge whether the goal was met.
+
 Feature–Decision links are read from either record, and the workspace and trace warn when only one side lists the link.
 
 Validation processes at most 2,000 entries per directory, including the `features/` directory itself. It reports unexpected directories without scanning their contents. `etat-major workspace validate --workspace D` reports all detected issues. Other workspace commands retain up to 200 validation issues and report the additional count. Each text `invalid:` line is limited to 512 characters after escaping. See the [CLI JSON contract](contracts/cli-json.md) for structured results.
 
 ### CLI exit codes
 
-- `0` for success, including traces with warnings or unsourced findings, and code that no feature references.
+- `0` for success, including traces with warnings or unsourced findings, code that no feature references, and research or decisions that led to nothing.
 - `1` for missing, stale or gap trace items, code missing from a supplied input, or workspace validation issues.
-- `2` for usage errors, including malformed references, unknown features, missing or invalid workspace directories, and unavailable or invalid Floorplan graphs.
+- `2` for usage errors, including malformed references, unknown features, research and decisions, missing or invalid workspace directories, and unavailable or invalid Floorplan graphs.
 
 ## Manual ChatGPT research handoff
 

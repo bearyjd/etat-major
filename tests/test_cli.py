@@ -118,7 +118,7 @@ def test_trace_unknown_feature_exit_2(capsys, workspace_dir):
         ["trace", "feature:netlens/0031"],  # workspace required
         ["bogus"],
         ["trace", "feature:0031", "--workspace", "."],  # bad ref spelling
-        ["trace", "research:0007", "--workspace", "."],  # not a feature
+        ["trace", "research:0007", "--workspace", "."],  # unknown record
         ["trace", "feature:netlens/0031", "--workspace", "nonexistent-dir-xyz"],
         ["decisions"],
         ["decisions", "list"],
