@@ -330,6 +330,7 @@ def render(
     inspect = '<a href="./understand">Understand</a>' if view._understand is not None else ""
     found = view._discover is not None and view._discover.has_data
     inspect += '<a href="./discover">Discover</a>' if found else ""
+    inspect += '<a href="./portfolio">Portfolio</a>' if view._portfolio is not None else ""
     style = _STYLE + _UPDATE_STYLE if status is not None else _STYLE
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'

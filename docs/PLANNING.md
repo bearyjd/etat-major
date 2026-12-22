@@ -208,6 +208,27 @@ read it before it leaves your machine. Importing the answer stays a CLI step.
 Unreviewed research gets a short review checklist; marking it `reviewed` is
 still your own edit of the record file. Briefs are in no export.
 
+## Portfolio page
+
+`GET /portfolio` is a read-only page of every project in the workspace: vision,
+Now, Next and Later milestones, checkpoint states, blocked tasks and record
+errors. Planning links to it. A project with no records or only invalid ones
+still has a card, so it does not hide the others. Component files are not
+checked there.
+
+Evidence is configured for one project. Its card shows the same states as this
+page. In the other projects, checkpoints that need a commit, pull request, check
+or release read `unverified`, and the page says why. To see their evidence, start
+another service with that `--project`. Acceptance is part of the task record, so
+it counts in every project.
+
+The page lists up to 50 projects and 20 milestones, blocked tasks and record
+errors per project, stays under 256 KiB, and says what was cut. The order is not
+a ranking, and nothing is scored or added up across projects. **Update
+Portfolio** reloads the snapshot of all the pages. A new error in another project
+appears on its card and does not refuse the update. The data is in no export.
+See the [design](PORTFOLIO.md).
+
 ## Add a legacy Codeman Planning tab
 
 Historical setup for the Codeman pilot. The current session host uses the [Paseo plugin](#open-planning-in-paseo).
