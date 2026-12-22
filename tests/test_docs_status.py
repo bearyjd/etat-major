@@ -25,6 +25,7 @@ def read(name):
         ("docs/NEXT.md", "Checkpoint proofs (unreleased)"),
         ("docs/NEXT.md", "is the current plugin release (it adds the copyable"),
         ("docs/RESEARCH-EXPANSION.md", "Nothing here is implemented"),
+        ("docs/RESEARCH-EXPANSION.md", "UX review section of the briefs"),
         ("docs/ROADMAP-PRACTICES.md", "Nothing here is decided or built"),
         ("docs/ROADMAP-PRACTICES.md", "release and deployment remain"),
     ],
@@ -42,6 +43,8 @@ def test_stale_status_is_gone(name, stale):
         ("docs/VISUALIZATION-ROADMAP.md", "v0.11.9"),
         ("docs/NEXT.md", "v0.11.13"),
         ("docs/NEXT.md", "unreleased decision-draft"),
+        ("docs/RESEARCH-EXPANSION.md", "UX review section of the project brief"),
+        ("docs/RESEARCH-EXPANSION.md", "the feature brief gained the checklist in v0.6.2"),
     ],
 )
 def test_current_status_is_stated(name, fact):
