@@ -246,6 +246,40 @@ def test_model_without_the_project_leaves_component_matches_unverified(tmp_path,
     assert value["data"]["code"]["component_matches"] == "unverified"
 
 
+UNRELATED = """version: 1
+project: other
+components:
+  - {id: z, label: Z, kind: module, paths: [%s]}
+"""
+
+
+@pytest.mark.parametrize("ref", ["fp:f:app/src/net/Other.kt", "trail:app/src/net/Other.kt#main"])
+@pytest.mark.parametrize(("paths", "owners"), [("zz", []), ("app", ["component:other/z"])])
+def test_path_query_without_the_linked_projects_model_reads_unverified(
+    workspace_dir, tmp_path, model, run_json, run_text, ref, paths, owners
+):
+    add_feature(workspace_dir, "0040", ["component:netlens/net"])
+    models = tmp_path / "models"
+    models.mkdir()
+    (models / "other.yaml").write_text(UNRELATED % paths)
+    value = run_json(ref, "--components", models)
+    assert value["data"]["code"]["component_matches"] == "unverified"
+    assert value["data"]["code"]["owners"] == owners
+    assert value["data"]["result"] == "unreferenced"
+    assert "  component matches: unverified\n" in run_text(ref, "--components", models).out
+
+    (models / "netlens.yaml").write_text(model.read_text())
+    value = run_json(ref, "--components", models)
+    assert value["data"]["code"]["component_matches"] == "checked"
+    assert set(matches(value)) == {"feature:netlens/0040"}
+
+
+@pytest.mark.parametrize("ref", ["fp:f:docs/x.md", "trail:docs/x.py#main"])
+def test_path_no_component_covers_reads_unverified(model, run_json, ref):
+    code = run_json(ref, "--components", model)["data"]["code"]
+    assert (code["component_matches"], code["owners"], code["ties"]) == ("unverified", [], [])
+
+
 @pytest.mark.parametrize("ref", ["component:netlens/a", "fp:f:lib/x.kt"])
 def test_tied_ownership_is_reported_and_never_matched(
     workspace_dir, tmp_path, run_json, run_text, ref

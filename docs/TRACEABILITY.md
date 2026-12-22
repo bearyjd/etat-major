@@ -163,7 +163,7 @@ The minimum trace query, `etat-major trace feature:<project>/<id>`, prints that 
 
 Ownership follows the [component contract](contracts/components.md): the most specific component owns a path, so parent and child components are not matched, and a tied path has no owner and is listed as tied. Component paths belong to one repository, so a component matches file and symbol links only in its own project's Features. File and symbol references carry no project, so a direct match can come from any project. A file does not match a link to a symbol inside it unless the component model connects them; trace the symbol itself.
 
-The code reads `existing` or `missing` against the matching input (`--graph`, `--trail` or `--components`) and `unverified` without it. Component matches read `unverified` when no component model covers the query. Code that no Feature links prints `no feature references this`.
+The code reads `existing` or `missing` against the matching input (`--graph`, `--trail` or `--components`) and `unverified` without it. Component matches read `unverified` when no component model covers the query. For a component, that means its project has no model, or a linked path cannot be expressed in it. For a file or symbol, it means that no supplied component owns or ties for the path, that a model cannot express the path, or that a Feature links a component of a project whose model was not supplied, because that component might own the path. Derived matches that were found are still listed. Code that no Feature links prints `no feature references this`.
 
 Feature–Decision links are read from either record, and the workspace and trace warn when only one side lists the link.
 

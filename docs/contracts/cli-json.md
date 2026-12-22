@@ -75,7 +75,7 @@ feature shape. Tell the two apart by the `code` or `feature` key. An error has
 | --- | --- |
 | `code.ref` | The reference asked about |
 | `code.state` | `existing` or `missing` in the matching input (`--components`, `--graph` or `--trail`), or `unverified` without that input |
-| `code.component_matches` | `checked`, or `unverified` when there is no component model for the query or a path that the model cannot express |
+| `code.component_matches` | `checked`, or `unverified` when derived matches may be incomplete: a component's project has no model; no supplied component owns or ties for a file or symbol's path; a feature links a component of a project with no supplied model (file or symbol query); or a model cannot express a path |
 | `code.owners` | For a file or symbol, the components that own its path, at most one per supplied project. Empty for a component |
 | `code.ties` | Paths that several components claim equally, each with `path` and `components`. A tied path is never matched |
 | `result` | `referenced`, or `unreferenced` when no feature references the code. `features` is then empty |

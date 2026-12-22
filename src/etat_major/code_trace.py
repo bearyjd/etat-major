@@ -112,8 +112,15 @@ def _derive_component(ws: Workspace, ref: Ref, model: ComponentModel) -> _Deriva
     )
 
 
-def _derive_path(path: str, models: Mapping[str, ComponentModel]) -> _Derivation:
-    owners, ties, checked = [], [], bool(models)
+def _derive_path(ws: Workspace, path: str, models: Mapping[str, ComponentModel]) -> _Derivation:
+    # The path names no project, so any linked component without a model might own it.
+    linked = {
+        link.ref.project
+        for feature in ws.features
+        for link in feature.architecture
+        if link.ref.kind == "component"
+    }
+    owners, ties, checked = [], [], linked <= models.keys()
     for _, model in sorted(models.items()):
         owner = _ownerships(model, {path})[path]
         if owner is None:
@@ -122,12 +129,14 @@ def _derive_path(path: str, models: Mapping[str, ComponentModel]) -> _Derivation
             owners.append(Ref("component", owner.component.id, project=model.project))
         elif owner.ties:
             ties.append(_tie(model, path, owner))
+    # A model that claims no owner for the path may belong to another repository.
+    checked = checked and bool(owners or ties)
     return _Derivation("checked" if checked else "unverified", tuple(owners), tuple(ties))
 
 
 def _derive(ws: Workspace, ref: Ref, models: Mapping[str, ComponentModel]) -> _Derivation:
     if ref.kind != "component":
-        return _derive_path(ref.id, models)
+        return _derive_path(ws, ref.id, models)
     model = models.get(ref.project or "")
     return _Derivation() if model is None else _derive_component(ws, ref, model)
 
