@@ -150,6 +150,34 @@ def test_code_refs_match_owning_component_on_real_recordings(workspace_dir, mode
     }
 
 
+SAME_FILE = "app/src/net/Foo.kt"
+
+
+@pytest.mark.parametrize("with_model", [False, True])
+@pytest.mark.parametrize(
+    ("ref", "link"),
+    [
+        (f"fp:f:{SAME_FILE}", f"trail:{SAME_FILE}#Foo.bar"),
+        (f"trail:{SAME_FILE}#Foo.bar", f"fp:f:{SAME_FILE}"),
+        (f"trail:{SAME_FILE}#Foo.bar", f"trail:{SAME_FILE}#Foo.other"),
+    ],
+)
+def test_links_on_the_same_path_match_as_same_file(
+    workspace_dir, model, run_json, run_text, ref, link, with_model
+):
+    add_feature(workspace_dir, "0050", [link])
+    add_feature(workspace_dir, "0051", [ref, f"fp:f:{SAME_FILE}x", "fp:f:app/src/net/Bar.kt"])
+    extra = ["--components", model] if with_model else []
+    value = run_json(ref, *extra)
+    assert value["data"]["result"] == "referenced"
+    assert matches(value) == {
+        "feature:netlens/0050": [("same_file", None, link, "unverified")],
+        "feature:netlens/0051": [("direct", None, ref, "unverified")],
+    }
+    out = run_text(ref, *extra).out
+    assert f"    same file, not this reference  {link}  modifies  unverified  human\n" in out
+
+
 def test_component_ref_matches_links_to_files_it_owns(workspace_dir, model, run_json, run_text):
     add_feature(workspace_dir, "0040", [HISTORY_COMPONENT, HISTORY_SYMBOL])
     add_feature(workspace_dir, "0041", [f"fp:f:{HISTORY_FILE}"])

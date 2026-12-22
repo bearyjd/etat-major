@@ -64,7 +64,10 @@ def render_trace(trace: Trace) -> str:
 
 
 def _match(m: Match) -> str:
-    label = m.match if m.via is None else f"{m.match} through the component model via {m.via}"
+    if m.via is not None:
+        label = f"{m.match} through the component model via {m.via}"
+    else:
+        label = "same file, not this reference" if m.match == "same_file" else m.match
     return f"    {label}  {public_text(str(m.ref))}  {m.relation}  {m.state}  {m.provenance}"
 
 

@@ -11,8 +11,9 @@ All notable changes to État-major are listed here. The format follows
 
 - `trace` also accepts a code reference (`component:<project>/<id>`, `fp:f:<path>` or
   `trail:<path>#<symbol>`) and lists the features whose architecture links reference that code,
-  with their decisions, rejected and postponed included, and research. With `--components`,
-  matches made only through component ownership are labelled `derived`. Code no feature links reads
+  with their decisions, rejected and postponed included, and research. Links to the same file
+  but not the exact reference are labelled `same_file`. With `--components`, matches made only
+  through component ownership are labelled `derived`. Code no feature links reads
   `no feature references this`. `etat-major/trace@1` gains a second `data` shape, returned only for
   code references; output for `feature:` references is unchanged.
 

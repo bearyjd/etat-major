@@ -83,6 +83,10 @@ feature shape. Tell the two apart by the `code` or `feature` key. An error has
 | `features[].matches[]` | The architecture link (`ref`, `relation`, `state`, `provenance`) plus `match` and `via` |
 
 `match` is `direct` when the link is the reference itself, with `via: null`.
+It is `same_file`, also with `via: null`, when a file or symbol was asked about
+and the link names the same path but not that reference: the file of the symbol,
+a symbol in the file, or another symbol in the same file. This needs no optional
+input. Read `ref` to see what the feature links.
 It is `derived` when only the component model connects them, and `via` names
 the component. `provenance` describes the link, not the match. `decisions` and
 `research` have the same rows as a feature trace, so a decision with

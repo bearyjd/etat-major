@@ -146,12 +146,12 @@
         "relation": {"enum": ["new", "modifies", "uses"]},
         "state": {"enum": ["gap", "built", "existing", "stale", "unverified"]},
         "provenance": {"const": "human"},
-        "match": {"enum": ["direct", "derived"]},
+        "match": {"enum": ["direct", "same_file", "derived"]},
         "via": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/component_ref"}]}
       },
-      "if": {"properties": {"match": {"const": "direct"}}},
-      "then": {"properties": {"via": {"type": "null"}}},
-      "else": {"properties": {"via": {"type": "string"}}}
+      "if": {"properties": {"match": {"const": "derived"}}},
+      "then": {"properties": {"via": {"type": "string"}}},
+      "else": {"properties": {"via": {"type": "null"}}}
     },
     "data": {
       "type": "object",

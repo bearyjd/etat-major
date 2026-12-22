@@ -1,7 +1,8 @@
 """Answer "Module -> why" for one code reference (docs/TRACEABILITY.md).
 
 Pure and read-only. A match is ``direct`` when a Feature's architecture link is the
-reference itself, and ``derived`` when only the component model connects the two.
+reference itself, ``same_file`` when it names the same path but not the reference (the
+file, or another symbol in it), and ``derived`` when only the component model connects them.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ class Match:
     ref: Ref
     relation: str
     state: str
-    match: str  # direct | derived
+    match: str  # direct | same_file | derived
     via: Ref | None = None  # the component behind a derived match
     provenance: str = "human"
 
@@ -146,6 +147,8 @@ def _connection(
 ) -> tuple[str, Ref | None] | None:
     if link.ref == query:
         return "direct", None
+    if {query.kind, link.ref.kind} <= _FILE_KINDS and link.ref.id == query.id:
+        return "same_file", None
     if link.ref in derivation.owners:
         return "derived", link.ref
     if (
