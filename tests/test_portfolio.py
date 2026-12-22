@@ -351,7 +351,7 @@ def test_refresh_follows_the_snapshot_model(many, client_for):
 
 
 def test_a_vision_that_becomes_unreadable_does_not_refuse_the_update(many, client_for):
-    """The Planning snapshot does not check visions, so its refusal rule leaves them out."""
+    """The Planning refusal rule leaves visions out."""
     with client_for(many) as client:
         refresh = _refresh_href(client.get("/portfolio").text)
         _write(many, "visions/netlens.md", "project: wrong")

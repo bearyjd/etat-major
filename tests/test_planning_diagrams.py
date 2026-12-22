@@ -123,6 +123,48 @@ def test_refresh_follows_the_files_and_their_policy(diagram_workspace):
         assert http.get(href).headers["content-security-policy"] == BASE_POLICY
 
 
+def _with_portfolio(root):
+    return load_planning_view(PlanningInputs(root, "netlens", portfolio=True))
+
+
+def test_the_portfolio_never_allows_scripts(diagram_workspace):
+    """Both pages come from one snapshot, but only Planning draws, before and after an update."""
+    write_vision(diagram_workspace)
+
+    def reload():
+        return _with_portfolio(diagram_workspace)
+
+    with TestClient(create_app(reload(), reload=reload), base_url="http://127.0.0.1") as http:
+        first = http.get("/portfolio")
+        href = re.search(r'href="\.(/portfolio-refresh[^"]*)"', first.text).group(1)
+        assert http.get("/planning").headers["content-security-policy"] == BASE_POLICY
+        write_vision(diagram_workspace, "latency-flow.mmd")
+        for page in (first, http.get(href), http.get("/portfolio")):
+            assert page.status_code == 200
+            assert page.headers["content-security-policy"] == BASE_POLICY
+            assert "<script" not in page.text and "latency-flow" not in page.text
+        planning = http.get("/planning")
+        exported = http.get("/project.json").text
+    assert planning.headers["content-security-policy"] == DIAGRAM_POLICY
+    assert 'href="./portfolio"' in planning.text and 'href="#diagrams"' in planning.text
+    assert "latency-flow" not in exported and "portfolio" not in exported
+
+
+def test_an_unusable_vision_is_named_on_planning_and_portfolio(diagram_workspace):
+    def reload():
+        return _with_portfolio(diagram_workspace)
+
+    with TestClient(create_app(reload(), reload=reload), base_url="http://127.0.0.1") as http:
+        href = re.search(r'href="\.(/refresh[^"]*)"', http.get("/").text).group(1)
+        (diagram_workspace / "visions" / "netlens.md").write_text("---\nproject: other\n---\n")
+        planning = http.get(href)
+        portfolio = http.get("/portfolio").text
+    assert "Snapshot updated" in planning.text
+    assert "visions/netlens.md</code> cannot be read" in section(planning.text)
+    assert planning.headers["content-security-policy"] == BASE_POLICY
+    assert "The vision could not be read. See the record errors." in portfolio
+
+
 def test_the_json_export_does_not_change(diagram_workspace):
     with_diagram = planning_payload(view_of(diagram_workspace))
     write_vision(diagram_workspace)
