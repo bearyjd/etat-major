@@ -1,12 +1,16 @@
 """Read-only Discover view model: research and decisions, labelled and bounded."""
 
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, replace
 from datetime import date
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 
 from etat_major.discover_briefs import BriefRow, build_briefs
 from etat_major.planning_issues import planning_text
-from etat_major.records import Decision, ResearchArtifact
+from etat_major.records import Decision, Feature, ResearchArtifact
 from etat_major.research_brief import ambiguous_feature_ids, project_brief_text
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_source_url
@@ -22,6 +26,8 @@ MAX_UX_FINDINGS = 50
 MAX_ALTERNATIVES = 20
 MAX_CITES = 20
 MAX_FEATURES = 20
+_UNLINKED = "Not linked to a feature"
+_OTHER_PROJECTS = "Linked only to features of other projects"
 
 
 @dataclass(frozen=True)
@@ -37,12 +43,21 @@ class FindingRow:
 
 @dataclass(frozen=True)
 class UxFinding:
-    """A UI, UX or workflow finding with the research and features that carry it."""
+    """A UI, UX or workflow finding with the labels of the research that holds it."""
 
     research_id: str
     research_status: str
-    features: tuple[str, ...]
+    research_provenance: str
     finding: FindingRow
+
+
+@dataclass(frozen=True)
+class UxGroup:
+    """UX findings cited by one feature record, or by none when ``feature`` is empty."""
+
+    title: str
+    findings: tuple[UxFinding, ...]
+    feature: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,7 +107,7 @@ class DiscoverView:
     briefs: tuple[BriefRow, ...] = ()
     omitted_briefs: int = 0
     project_brief: str | None = None
-    ux_findings: tuple[UxFinding, ...] = ()
+    ux_groups: tuple[UxGroup, ...] = ()
     omitted_ux: int = 0
 
     @property
@@ -178,24 +193,68 @@ def _failed_records(ws: Workspace) -> int:
     return sum(1 for issue in ws.issues if issue.path.startswith(shared))
 
 
-def build_discover(ws: Workspace, filtered_issues: int = 0) -> DiscoverView:
-    """``filtered_issues`` counts decision/research issues the project filter moved out of ws."""
-    research = tuple(_research_row(ws, r) for r in ws.research[:MAX_RESEARCH])
-    all_ux = tuple(
-        UxFinding(row.id, row.status, row.features, finding)
-        for row in research
-        for finding in row.findings
-        if finding.kind == "ux"
+def _cited_by(features: Iterable[Feature]) -> dict[str, list[tuple[str | None, str]]]:
+    """Map each research ID to the (finding ID or None for all, feature key) that cite it."""
+    cited = defaultdict(list)
+    for feature in features:
+        for ref in feature.research:
+            cited[ref.id].append((ref.fragment, f"{feature.project}/{feature.id}"))
+    return cited
+
+
+def _ux_groups(
+    ws: Workspace, shown: tuple[ResearchRow, ...], other_features: Iterable[Feature]
+) -> tuple[tuple[UxGroup, ...], int]:
+    """Group UX findings by citing feature; also count the entries left out."""
+    if not shown:
+        return (), 0
+    cited, elsewhere = _cited_by(ws.features), _cited_by(other_features)
+    rows = {(row.id, finding.id): (row, finding) for row in shown for finding in row.findings}
+    entries = []
+    for research in ws.research:
+        kinds = {s.url: s.kind for s in research.sources}
+        for finding in research.findings:
+            if kinds.get(finding.source) != "ux":
+                continue
+            wanted = (None, finding.id)
+            keys = {key for part, key in cited.get(research.id, ()) if part in wanted}
+            if not keys:
+                other = any(part in wanted for part, _ in elsewhere.get(research.id, ()))
+                keys = {_OTHER_PROJECTS if other else _UNLINKED}
+            entries += [(key, rows.get((research.id, finding.id))) for key in keys]
+    # Features first, then the two groups without one; the sort keeps the record order.
+    order = {_OTHER_PROJECTS: 1, _UNLINKED: 2}
+    entries.sort(key=lambda entry: (order.get(entry[0], 0), entry[0]))
+    visible = [(key, row) for key, row in entries if row is not None][:MAX_UX_FINDINGS]
+    titles = {f"{f.project}/{f.id}": _text(f.title) for f in ws.features}
+    groups = tuple(
+        UxGroup(
+            titles.get(key, key),
+            tuple(UxFinding(r.id, r.status, r.provenance, f) for _, (r, f) in members),
+            key if key in titles else None,
+        )
+        for key, members in groupby(visible, key=itemgetter(0))
     )
-    ux = all_ux[:MAX_UX_FINDINGS]
+    return groups, len(entries) - len(visible)
+
+
+def build_discover(
+    ws: Workspace, filtered_issues: int = 0, *, other_features: Iterable[Feature] = ()
+) -> DiscoverView:
+    """``filtered_issues`` counts decision/research issues the project filter moved out of ws.
+
+    ``other_features`` are those of other projects, which the page counts but never names.
+    """
+    research = tuple(_research_row(ws, r) for r in ws.research[:MAX_RESEARCH])
+    ux, omitted_ux = _ux_groups(ws, research, other_features)
     return DiscoverView(
         research,
         tuple(_decision_row(ws, d) for d in ws.decisions[:MAX_DECISIONS]),
         max(0, len(ws.research) - MAX_RESEARCH),
         max(0, len(ws.decisions) - MAX_DECISIONS),
         _failed_records(ws) + filtered_issues,
-        ux_findings=ux,
-        omitted_ux=len(all_ux) - len(ux),
+        ux_groups=ux,
+        omitted_ux=omitted_ux,
     )
 
 
@@ -217,7 +276,11 @@ def build_discover_page(
     except TaskFileError:
         pass  # The CLI reports the field that prevented generating a brief.
     return replace(
-        build_discover(ws, filtered_issues),
+        build_discover(
+            ws,
+            filtered_issues,
+            other_features=[f for f in inventory.features if f.project != project],
+        ),
         briefs=briefs,
         omitted_briefs=omitted,
         project_brief=project_brief,
@@ -253,7 +316,7 @@ def _plain(value):
 def discover_payload(view: DiscoverView) -> dict:
     """The JSON-safe Discover document shared by the CLI export (and any web route)."""
     data = asdict(view)
-    for page_only in ("briefs", "omitted_briefs", "project_brief", "ux_findings", "omitted_ux"):
+    for page_only in ("briefs", "omitted_briefs", "project_brief", "ux_groups", "omitted_ux"):
         del data[page_only]
     for research in data["research"]:
         for finding in research["findings"]:
