@@ -71,6 +71,20 @@ page again if its Update link was loaded before a service restart.
 
 **Understand** opens the component inspector at `./understand`. Follow a component to an owned file and select a symbol to inspect its recorded callers and callees. The inspector uses the same refreshed snapshot as Planning and Fleet. Excerpts require an immutable source export and matching source and Trail revisions. Leave `--immutable-source` unset for a working tree. Revisions apply to the recording bytes loaded at startup. After a refresh replaces a recording, its revision is unknown and changed Trail recordings have no excerpts. Restart with the matching revisions to establish a new baseline.
 
+**Recordings differ from the repository HEAD** appears at the top of Planning and
+Understand when a usable Floorplan or Trail recording has a revision
+(`--floorplan-revision`, `--trail-revision`) other than the `HEAD` of `--repo`. It
+names the recording, both revisions, the facts that may be out of date and the step
+to refresh it: `etat-major floorplan refresh` ([Floorplan runner](FLOORPLAN-RUNNER.md))
+or `run_trail()` ([Trail adapter](contracts/trail-adapter.md#building-a-fresh-local-graph)).
+A person runs that step and restarts the service with the new revision. To keep
+excerpts, also update `--source-revision` and `--immutable-source`. Different
+revisions do not prove that a fact is wrong or which revision is older.
+With no known revision or no readable `HEAD`, the recording is listed as not
+compared. A match shows nothing. `HEAD` is read when the snapshot loads, so select
+**Update Planning** after new commits. Pull-request, release and Meute recordings
+carry no repository revision and are not compared. The JSON exports are unchanged.
+
 Missing or invalid optional inputs are listed under Sources. Planning shows
 details for diagnostics attributed to the selected project and counts for
 shared decision and research diagnostics. The shared counts are reported

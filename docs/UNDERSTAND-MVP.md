@@ -38,7 +38,8 @@ calls no models, and performs no Git writes.
    calls remain inferred even when both endpoints exist.
 4. Report each artifact as present, missing or invalid, with freshness shown
    independently as fresh, stale or unknown. Compare supplied, trusted
-   artifact revisions with the selected source revision. Keep stale records
+   artifact revisions with the selected source revision. A separate notice
+   compares them with the repository `HEAD` ([Planning](PLANNING.md)). Keep stale records
    navigable with their snapshot label. Missing Trail leaves component and
    available file navigation intact. Missing Floorplan leaves component, file,
    and symbol navigation intact wherever Trail records a path. With neither
