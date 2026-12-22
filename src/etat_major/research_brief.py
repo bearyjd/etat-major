@@ -8,6 +8,7 @@ from pathlib import Path
 from unicodedata import category, normalize
 
 from etat_major.brief_sections import FEATURE_PLANNING, UX_CHECKLIST
+from etat_major.brief_types import COMPARISON_QUESTIONS, MARKET_QUESTIONS
 from etat_major.localfiles import directory_names, open_directory, write_new_text
 from etat_major.planning import Vision, parse_vision
 from etat_major.records import Feature, load_feature
@@ -242,6 +243,17 @@ Keep the following in a separate section so only findings are pasted into the im
 """
 
 
+# The comparison answer adds one optional line at the end of each finding block.
+_COMPARISON_TEMPLATE = _TEMPLATE.replace("Not verified:\n", "Not verified:\nCapability:\n")
+DEFAULT_BRIEF = "competitor"
+_PROJECT_BRIEFS = {
+    DEFAULT_BRIEF: ("competitor research and roadmap", _PROJECT_QUESTIONS, _TEMPLATE),
+    "comparison": ("feature comparison", COMPARISON_QUESTIONS, _COMPARISON_TEMPLATE),
+    "market": ("market research", MARKET_QUESTIONS, _TEMPLATE),
+}
+BRIEF_TYPES = tuple(_PROJECT_BRIEFS)
+
+
 def _project_vision(workspace: Path, project: str) -> Vision:
     path = Path("visions") / f"{project}.md"
     try:
@@ -291,7 +303,11 @@ def project_brief_text(
     ws: Workspace | None = None,
     *,
     ambiguous: frozenset[str] | None = None,
+    brief_type: str = DEFAULT_BRIEF,
 ) -> str:
+    if brief_type not in _PROJECT_BRIEFS:
+        raise TaskFileError(_DIAGNOSTIC, "type", f"expected one of {', '.join(BRIEF_TYPES)}")
+    title, questions, template = _PROJECT_BRIEFS[brief_type]
     if len(project) > 128 or not re.fullmatch(PROJECT_ID, project) or _contains_sensitive(project):
         raise TaskFileError(_DIAGNOSTIC, "project", "expected a safe project identifier")
     vision = _project_vision(workspace, project)
@@ -304,19 +320,22 @@ def project_brief_text(
         expected = {feature.id for feature in ws.features if feature.project == project}
         ambiguous = ambiguous_feature_ids(workspace, project, expected)
     context = [
-        "# Project competitor research and roadmap brief",
+        f"# Project {title} brief",
         f"Project: {_context_value('project', project)}",
         f"Vision: {_context_value('vision', vision.vision)}",
         *(f"- Goal: {_context_value('goals', goal)}" for goal in vision.goals[:20]),
         *_project_inventory(ws, project, ambiguous),
     ]
-    return "\n\n".join([*context, _PROJECT_QUESTIONS, _TEMPLATE])
+    return "\n\n".join([*context, questions, template])
 
 
-def write_brief(reference: str, workspace: Path, out: Path) -> None:
+def write_brief(reference: str, workspace: Path, out: Path, brief_type: str | None = None) -> None:
     """Write a new brief after checking the selected context for sensitive content."""
     if reference.startswith("project:"):
-        brief = project_brief_text(workspace, reference.removeprefix("project:"))
+        project = reference.removeprefix("project:")
+        brief = project_brief_text(workspace, project, brief_type=brief_type or DEFAULT_BRIEF)
+    elif brief_type is not None:
+        raise TaskFileError(_DIAGNOSTIC, "type", "applies only to a project:<project> brief")
     else:
         brief = _feature_brief(reference, workspace)
     _write_brief(out, brief)

@@ -55,6 +55,7 @@ findings:
     source: https://example.org/thread/123
     confidence: medium      # low | medium | high
     conflicts_with: [f3]    # optional
+    capability: Subnet scan # optional, one line of at most 80 characters
   - id: f3
     text: The impact of slow scans on repeat users is unclear.
     evidence: unverified
@@ -168,7 +169,7 @@ Validation processes at most 2,000 entries per directory, including the `feature
 
 ChatGPT is the preferred external research and brainstorming partner, especially for Reddit, which Claude's search tools cannot reliably reach. The workflow uses **manual copy and paste** across the research boundary. The external tool searches and brainstorms. État-major prepares the brief, imports a draft and validates proposed roadmap records.
 
-1. **Brief.** `etat-major research brief feature:<project>/<id> --workspace D --out FILE` writes a Markdown prompt file. It contains the Feature's project context, the specific questions, the sources to examine (Reddit, GitHub, documentation), and the required answer format below. For project-wide competitor research, use `research brief project:<project>` with the same flags. It reads the project vision and asks for separate findings and draft features and milestones. The loopback Discover page and the Paseo plugin also present project briefs for review. The command refuses to write if it detects sensitive content.
+1. **Brief.** `etat-major research brief feature:<project>/<id> --workspace D --out FILE` writes a Markdown prompt file. It contains the Feature's project context, the specific questions, the sources to examine (Reddit, GitHub, documentation), and the required answer format below. For project-wide competitor research, use `research brief project:<project>` with the same flags; `--type comparison` or `--type market` selects a feature-comparison or market brief. It reads the project vision and asks for separate findings and draft features and milestones. The loopback Discover page and the Paseo plugin also present project briefs for review. The command refuses to write if it detects sensitive content.
 2. **Human review.** You read the brief and decide what leaves your machine. Nothing is sent by État-major.
 3. **Paste into ChatGPT**, then copy its answer.
 4. **Import.** `etat-major research import FILE --workspace D --id NNNN` parses the answer into a draft ResearchArtifact with `status: unreviewed` and `provenance: ai-generated`. Items without a URL and date are flagged `unsourced`. Source URLs are stored verbatim after credential checks. Trace output omits URL credentials, query strings and fragments.

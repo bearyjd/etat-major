@@ -17,6 +17,21 @@ section. The external researcher returns importable findings separately from
 feature ideas and draft Now, Next, and Later milestones. Paste only the findings
 into the import command. Save the separate roadmap JSON as described below.
 
+`--type` selects one of three project briefs. All three use the same project context and the
+same redaction check, and you paste and import each one by hand. A `feature:` brief refuses
+the option.
+
+| `--type` | Asks for |
+| --- | --- |
+| `competitor` (default) | The brief described above, unchanged when the option is omitted |
+| `comparison` | A table of capabilities against products. Every filled cell cites a source and comes back as one finding with a `Capability` line |
+| `market` | Users and jobs, segments, pricing and positioning, in the answer format without `Capability` |
+
+The `comparison` and `market` briefs ask for every claim to start with one label: Shipped,
+Publicly announced, User requested or Inferred. The label is part of the claim text. The
+importer does not check it, so check it when you review the sources. Neither brief asks for
+a roadmap JSON.
+
 ## Preview a proposed roadmap
 
 The JSON uses the two arrays shown below. Use provisional IDs that are free
@@ -84,7 +99,7 @@ import would create without writing it. All three print patches and write nothin
 ## Import the research findings
 
 Use one block per finding. Start each with `### F<n>`, where `n` is a unique
-positive integer without leading zeroes. Include every field once in the order
+positive integer without leading zeroes. Include every field below once in the order
 shown, with one line per field. Blank lines may separate blocks. Paste the blocks
 without an introduction or code fences.
 
@@ -99,12 +114,28 @@ Conflicts:
 Not verified:
 ~~~
 
+A block may end with one more line, `Capability:`, directly after `Not verified:`. It names
+the capability a feature-comparison finding is about:
+
+~~~text
+Not verified:
+Capability: Background scan
+~~~
+
+Capability is a single line of at most 80 characters. It is stored as `capability` on the
+finding. Leave the line out, leave it blank or write not found when it does not apply, and
+nothing is stored. The import refuses a value that is too long, holds a forbidden character
+or fails the brief's redaction check (paths, host names, addresses or credentials). The error
+names `Capability` and the line, and does not repeat the value. An unsourced cell is flagged
+like any other finding without a dated source. Discover shows the capability next to the
+finding; the Discover JSON export does not include it.
+
 Enter one listed value each for Kind and Evidence. Use a full HTTP(S) Source URL
 and a publication Date in YYYY-MM-DD format. Use Conflicts for a comma-separated
 list of other finding headings such as `F2, F3` or for a short description of
 conflicting views with their URLs. Use Not verified for details that need
 follow-up. When information is missing, do not invent threads or citations; write not found instead.
-Source URL, Date, Conflicts and Not verified may also be left blank.
+Source URL, Date, Conflicts, Not verified and Capability may also be left blank.
 
 `etat-major research import FILE --workspace D --id NNNN` imports at least one
 finding into `research/NNNN-chatgpt-research.md`. It refuses an existing ID and
