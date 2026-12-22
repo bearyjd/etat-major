@@ -1,7 +1,8 @@
-"""Plain-text rendering of a Trace. Deterministic: same input, same bytes."""
+"""Plain-text rendering of traces. Deterministic: same input, same bytes."""
 
 from __future__ import annotations
 
+from etat_major.consequences import Consequences, FeatureLine
 from etat_major.text_safety import public_source_url, public_text, safe
 from etat_major.trace import ArchLine, DecisionLine, ResearchLine, Trace
 
@@ -33,6 +34,40 @@ def _architecture(a: ArchLine) -> list[str]:
         chain = " -> ".join(a.ancestors) or "(none)"
         lines.append(f"    ancestors: {chain}")
     return lines
+
+
+def _feature(f: FeatureLine) -> list[str]:
+    lines = [f"  {f.ref}  {f.status}  {f.provenance}  {public_text(f.title)}".rstrip()]
+    for link in f.reached_by:
+        side = "both sides" if link.listed_by == "both" else link.listed_by
+        lines.append(f"    via {link.ref}  {link.status}  listed by {side}")
+    if not f.found:
+        return lines
+    if f.outcome is None:
+        lines.append("    outcome  (none stated)")
+    else:
+        lines.append(f"    outcome  {f.outcome.state}  {public_text(f.outcome.text)}")
+    lines.append("    ARCHITECTURE")
+    links = [line for a in f.architecture for line in _architecture(a)]
+    lines += [f"    {line}" for line in links or ["  (none)  unverified"]]
+    lines.append("    TASKS")
+    tasks = [f"  {task.ref}  {task.state}" for task in f.tasks]
+    return lines + [f"    {line}" for line in tasks or ["  (none)  unverified"]]
+
+
+def render_consequences(found: Consequences) -> str:
+    out = [f"CONSEQUENCES OF {found.subject}", "RESEARCH"]
+    out += [line for r in found.research for line in _research(r)] or ["  (none)  unverified"]
+    out.append("DECISIONS")
+    out += [line for d in found.decisions for line in _decision(d)] or [
+        "  (none)  no decision cites this"
+    ]
+    out.append("FEATURES")
+    out += [line for f in found.features for line in _feature(f)] or ["  (none)  no linked feature"]
+    if found.warnings:
+        out.append("WARNINGS")
+        out += [f"  {public_text(w)}" for w in found.warnings]
+    return "\n".join(map(safe, out)) + "\n"
 
 
 def render_trace(trace: Trace) -> str:

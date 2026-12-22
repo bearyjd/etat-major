@@ -164,7 +164,7 @@ def test_unavailable_inputs_have_file_and_field(capsys, cli_args, tmp_path, comm
     assert str(tmp_path) not in output and "\x1b" not in output
 
 
-@pytest.mark.parametrize("ref", ["invalid", "decision:0012", "feature:netlens/0999"])
+@pytest.mark.parametrize("ref", ["invalid", "milestone:netlens/m3", "feature:netlens/0999"])
 def test_bad_trace_ref_has_error_envelope(capsys, cli_args, ref):
     args = cli_args("trace")
     args[1] = ref

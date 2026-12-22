@@ -7,6 +7,7 @@ command results and errors. Help uses the regular CLI help format.
 | Command | Schema | `data` on a completed read |
 | --- | --- | --- |
 | `trace feature:<project>/<id>` | [`etat-major/trace@1`](schemas/trace.schema.json) | Feature summary, research and findings, linked and related decisions with citations, architecture states, acceptance items, and task and milestone references |
+| `trace research:<id>`, `trace decision:<id>` | [`etat-major/trace@1`](schemas/trace.schema.json) | [What the record led to](#trace-on-a-research-or-decision-record): research, decisions, and features with their outcome, architecture links and tasks |
 | `decisions list` | [`etat-major/decisions-list@1`](schemas/decisions-list.schema.json) | `decisions` sorted by ID, including proposed, approved, rejected, postponed, and superseded decisions |
 | `index` | [`etat-major/index@1`](schemas/index.schema.json) | [RepoIndex](repo-index.md) version 1 snapshot |
 | `progress` | [`etat-major/progress@1`](schemas/progress.schema.json) | [ProgressEvidence](progress-evidence.md) report and optional evaluation date |
@@ -63,6 +64,34 @@ Trace returns exit 2 for an invalid `--components` input, including an invalid
 model in a supplied component directory. A single file scopes this validation
 to that model. Ownership ties are warnings and count as unowned paths. Coverage uses distinct
 recorded paths and is 0 percent when the Floorplan file list is empty.
+
+## `trace` on a research or decision record
+
+`data` has `subject`, `research`, `decisions`, `features` and `omitted_issues`
+in place of the feature shape, which is unchanged. Tell the two apart by the
+`subject` or `feature` key. An error has `data: null` for both.
+
+| Key | Meaning |
+| --- | --- |
+| `subject` | The reference asked about |
+| `research[]` | The same rows as a feature trace, with `unreviewed` and `unsourced` kept. For `research:<id>`, that record. For `decision:<id>`, each record it cites, with `status: missing` when one does not exist |
+| `decisions[]` | For `research:<id>`, every decision citing it, whatever its status, with `relation: cites`. For `decision:<id>`, that decision, with `relation: subject`. The other keys match a feature trace |
+| `features[]` | `ref`, `found`, `status`, `provenance`, `title`, `reached_by`, `outcome`, `architecture` and `tasks` |
+| `features[].reached_by[]` | Each link that brings the feature in: the decision, or the research the feature cites itself, as `ref` with its `status`. `listed_by` is `both`, `feature` or `decision`, the record that holds the link |
+| `features[].outcome` | The feature's stated outcome as `text`, always with `state: unverified`, or `null` when none is stated |
+| `features[].architecture[]`, `features[].tasks[]` | The same rows as `architecture` and `links` in a feature trace. Tasks are always `unverified` |
+
+The command reads recorded intent, so it never says that an outcome was met,
+even for a feature that a person has accepted. A feature that only a decision
+lists and that does not exist has `found: false` and `status: missing`.
+
+A link between a feature and a listed decision that only one side records gives
+a warning, as does an approved decision that cites unreviewed research or an
+unsourced finding. Exit 1 covers a missing record, a `stale` or `gap`
+architecture link of any listed feature, and workspace validation errors. A
+record that led to nothing exits 0. An unknown ID, a malformed reference, a
+finding reference such as `research:0007#f1` and any other reference kind
+exit 2.
 
 ## `export planning --json`
 

@@ -21,6 +21,11 @@ key. Remove the key before rolling back.
   last `Capability:` line in the answer format. The import refuses oversized or sensitive values.
   The Discover page shows it. The Discover JSON export and the revision of records without the
   field are unchanged.
+- `trace` also accepts `research:<id>` and `decision:<id>` and lists what the record led to: the
+  decisions citing the research (rejected and postponed included) or the research behind the
+  decision, then the linked features with their code links, tasks and stated outcome. Outcomes
+  always read `unverified`. `etat-major/trace@1` gains a second `data` shape, returned only for
+  these references; output for `feature:` references is unchanged.
 - The loopback Planning page shows task dependencies: what each task depends on, what needs it,
   the derived board state of each, and the unmet dependencies that block it, plus a project list
   in dependency order. It is read-only, and the Planning JSON export is unchanged.

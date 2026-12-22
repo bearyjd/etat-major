@@ -5,7 +5,7 @@
   "properties": {
     "schema": {"const": "etat-major/trace@1"},
     "ok": {"type": "boolean"},
-    "data": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/data"}]},
+    "data": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/data"}, {"$ref": "#/$defs/consequences"}]},
     "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}}
   },
   "$defs": {
@@ -140,6 +140,91 @@
           }
         },
         "omitted_issues": {"type": "integer", "minimum": 0}
+      }
+    },
+    "consequences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "research", "decisions", "features", "omitted_issues"],
+      "properties": {
+        "subject": {"type": "string", "pattern": "^(research|decision):[0-9]+$"},
+        "research": {"$ref": "#/$defs/data/properties/research"},
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref", "relation", "found", "status", "provenance", "question", "cites"],
+            "properties": {
+              "ref": {"type": "string"},
+              "relation": {"enum": ["cites", "subject"]},
+              "found": {"const": true},
+              "status": {"enum": ["proposed", "approved", "rejected", "postponed", "superseded"]},
+              "provenance": {"enum": ["human", "none"]},
+              "question": {"type": "string"},
+              "cites": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["ref", "state"],
+                  "properties": {
+                    "ref": {"type": "string"},
+                    "state": {"enum": ["ok", "unsourced", "missing"]}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "features": {"type": "array", "items": {"$ref": "#/$defs/consequence_feature"}},
+        "omitted_issues": {"type": "integer", "minimum": 0}
+      }
+    },
+    "consequence_feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref", "found", "status", "provenance", "title", "reached_by", "outcome", "architecture", "tasks"
+      ],
+      "properties": {
+        "ref": {"type": "string"},
+        "found": {"type": "boolean"},
+        "status": {"enum": ["idea", "researching", "proposed", "planned", "missing"]},
+        "provenance": {"enum": ["human", "unverified"]},
+        "title": {"type": "string"},
+        "reached_by": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref", "status", "listed_by"],
+            "properties": {
+              "ref": {"type": "string"},
+              "status": {
+                "enum": [
+                  "proposed", "approved", "rejected", "postponed", "superseded",
+                  "unreviewed", "reviewed"
+                ]
+              },
+              "listed_by": {"enum": ["both", "feature", "decision"]}
+            }
+          }
+        },
+        "outcome": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "state"],
+              "properties": {"text": {"type": "string"}, "state": {"const": "unverified"}}
+            }
+          ]
+        },
+        "architecture": {"$ref": "#/$defs/data/properties/architecture"},
+        "tasks": {"$ref": "#/$defs/data/properties/links"}
       }
     }
   },

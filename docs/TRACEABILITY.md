@@ -150,10 +150,17 @@ Not every idea moves forward. Moving a Feature to Approved needs a human-recorde
 
 - **Module → why.** Given a file or symbol, find Features whose ArchitectureLinks reference it, then their Decisions and ResearchArtifacts.
 - **Feature → everything.** Research, decision, tasks, target components and files, progress rungs (see ProgressEvidence), open acceptance items, gaps and stale links.
-- **Research → what it caused.** Decisions citing it, and the Features and code those led to, including rejected outcomes.
-- **Decision → consequences.** Features, tasks and evidence; whether the original goal was met (the Verified stage compared with the stated outcome).
+- **Research → what it caused.** Decisions citing it, and the Features and code those led to, including rejected outcomes. `etat-major trace research:<id>` answers this; see [Trace from research or a decision](#trace-from-research-or-a-decision).
+- **Decision → consequences.** Features, tasks and evidence; whether the original goal was met (the Verified stage compared with the stated outcome). `etat-major trace decision:<id>` lists the features, tasks and code links and leaves every outcome `unverified`; `etat-major progress` reports the evidence.
 
 The minimum trace query, `etat-major trace feature:<project>/<id>`, prints that chain with provenance and marks each missing link `unverified` or `gap`.
+
+### Trace from research or a decision
+
+- `etat-major trace research:<id> --workspace D` prints the research, every Decision that cites it (rejected and postponed included), and the Features those Decisions link to. Features that cite the research themselves are listed too.
+- `etat-major trace decision:<id> --workspace D` prints the Decision, the research it cites and the Features linked from either side.
+
+Each Feature shows the link that brought it in, with the status of that record, so a Feature linked only to a rejected Decision is visible as such. It also shows its stated outcome, architecture links and tasks. Architecture states follow the same rules as a feature trace. Research keeps its `unreviewed` and `unsourced` labels. The outcome is always `unverified`, because this command reads intent and not evidence, and only a person can judge whether the goal was met.
 
 Feature–Decision links are read from either record, and the workspace and trace warn when only one side lists the link.
 
@@ -163,7 +170,7 @@ Validation processes at most 2,000 entries per directory, including the `feature
 
 - `0` for success, including traces with warnings or unsourced findings.
 - `1` for missing, stale or gap trace items, or workspace validation issues.
-- `2` for usage errors, including unknown features, missing or invalid workspace directories, and unavailable or invalid Floorplan graphs.
+- `2` for usage errors, including unknown features, research and decisions, malformed references, missing or invalid workspace directories, and unavailable or invalid Floorplan graphs.
 
 ## Manual ChatGPT research handoff
 
