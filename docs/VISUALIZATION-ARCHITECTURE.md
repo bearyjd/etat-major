@@ -202,7 +202,7 @@ The views share one model and link in both directions: click a module to see the
 - **Credentials:** État-major stores none. It reads no Claude or Codex login files. It never proxies, pools or switches accounts.
 - **Critical open uncertainty:** the legacy session host, Codeman, in multi-user mode shares one OS account and one subscription login by default, and its voice dictation uses the server's login. Credential isolation must be verified for whichever session host is used: do not add a second user until it is verified end to end and account eligibility is confirmed. On Codeman, before the second user is added, either run a separate OS user with its own Codeman instance, or verify per-user config directories end to end and confirm account eligibility with Anthropic. Until then, treat a shared Codeman as single-subscription.
 - **Indexing safety:** `trail build` writes into its target, so index a worktree or copy. Repositories are read-only inputs; État-major never edits indexed source.
-- **Rendering:** Markdown and Mermaid from repositories are untrusted. Sanitize HTML and use Mermaid's strict mode.
+- **Rendering:** Markdown and Mermaid from repositories are untrusted. Sanitize HTML and use Mermaid's strict mode. The Planning page follows this for vision diagrams; see [its safeguards](PLANNING.md#diagrams).
 - **Telemetry:** disable Trail telemetry in the adapter's environment.
 - **Provenance:** every completion claim links to a commit, PR, check, release or human acceptance, otherwise it is `unverified`.
 
