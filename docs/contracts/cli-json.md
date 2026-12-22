@@ -7,6 +7,7 @@ command results and errors. Help uses the regular CLI help format.
 | Command | Schema | `data` on a completed read |
 | --- | --- | --- |
 | `trace feature:<project>/<id>` | [`etat-major/trace@1`](schemas/trace.schema.json) | Feature summary, research and findings, linked and related decisions with citations, architecture states, acceptance items, and task and milestone references |
+| `trace CODE_REF` | [`etat-major/trace@1`](schemas/trace.schema.json) | For `component:<project>/<id>`, `fp:f:<path>` or `trail:<path>#<symbol>`: the [features that link the code](#trace-on-a-code-reference), with their decisions and research |
 | `decisions list` | [`etat-major/decisions-list@1`](schemas/decisions-list.schema.json) | `decisions` sorted by ID, including proposed, approved, rejected, postponed, and superseded decisions |
 | `index` | [`etat-major/index@1`](schemas/index.schema.json) | [RepoIndex](repo-index.md) version 1 snapshot |
 | `progress` | [`etat-major/progress@1`](schemas/progress.schema.json) | [ProgressEvidence](progress-evidence.md) report and optional evaluation date |
@@ -63,6 +64,34 @@ Trace returns exit 2 for an invalid `--components` input, including an invalid
 model in a supplied component directory. A single file scopes this validation
 to that model. Ownership ties are warnings and count as unowned paths. Coverage uses distinct
 recorded paths and is 0 percent when the Floorplan file list is empty.
+
+## `trace` on a code reference
+
+`data` has `code`, `result`, `features` and `omitted_issues` in place of the
+feature shape. Tell the two apart by the `code` or `feature` key. An error has
+`data: null` for both.
+
+| Key | Meaning |
+| --- | --- |
+| `code.ref` | The reference asked about |
+| `code.state` | `existing` or `missing` in the matching input (`--components`, `--graph` or `--trail`), or `unverified` without that input |
+| `code.component_matches` | `checked`, or `unverified` when there is no component model for the query or a path that the model cannot express |
+| `code.owners` | For a file or symbol, the components that own its path, at most one per supplied project. Empty for a component |
+| `code.ties` | Paths that several components claim equally, each with `path` and `components`. A tied path is never matched |
+| `result` | `referenced`, or `unreferenced` when no feature references the code. `features` is then empty |
+| `features[]` | `ref`, `title`, `status`, `provenance`, `matches`, `decisions` and `research`, sorted by project and ID |
+| `features[].matches[]` | The architecture link (`ref`, `relation`, `state`, `provenance`) plus `match` and `via` |
+
+`match` is `direct` when the link is the reference itself, with `via: null`.
+It is `derived` when only the component model connects them, and `via` names
+the component. `provenance` describes the link, not the match. `decisions` and
+`research` have the same rows as a feature trace, so a decision with
+`relation: related` cites the same research without being linked to the feature.
+
+Exit 1 covers code that is `missing`, a match that is `stale` or `gap`, a missing
+decision or research record, and workspace validation errors. Other architecture
+links of a matched feature do not count. An `unreferenced` result alone exits 0.
+Other reference kinds, including `fp:n:`, exit 2.
 
 ## `export planning --json`
 

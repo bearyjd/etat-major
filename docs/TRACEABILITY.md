@@ -147,12 +147,23 @@ Not every idea moves forward. Moving a Feature to Approved needs a human-recorde
 
 ## Two-way navigation (what the model must answer)
 
-- **Module → why.** Given a file or symbol, find Features whose ArchitectureLinks reference it, then their Decisions and ResearchArtifacts.
+- **Module → why.** Given a file or symbol, find Features whose ArchitectureLinks reference it, then their Decisions and ResearchArtifacts. `etat-major trace` answers this for a code reference; see [Trace from code](#trace-from-code).
 - **Feature → everything.** Research, decision, tasks, target components and files, progress rungs (see ProgressEvidence), open acceptance items, gaps and stale links.
 - **Research → what it caused.** Decisions citing it, and the Features and code those led to, including rejected outcomes.
 - **Decision → consequences.** Features, tasks and evidence; whether the original goal was met (the Verified stage compared with the stated outcome).
 
 The minimum trace query, `etat-major trace feature:<project>/<id>`, prints that chain with provenance and marks each missing link `unverified` or `gap`.
+
+### Trace from code
+
+`etat-major trace REF --workspace D` accepts three code references: `component:<project>/<id>`, `fp:f:<path>` and `trail:<path>#<symbol>`. It lists each Feature that links the code, then that Feature's Decisions (rejected and postponed included) and ResearchArtifacts, each with status and provenance.
+
+- **`direct`**: the Feature has an ArchitectureLink to exactly this reference.
+- **`derived`**: only the component model given with `--components` connects the two. A component matches links to files, and to symbols in files, that it owns. A file or symbol matches links to the component that owns its path. The output names that component.
+
+Ownership follows the [component contract](contracts/components.md): the most specific component owns a path, so parent and child components are not matched, and a tied path has no owner and is listed as tied. Component paths belong to one repository, so a component matches file and symbol links only in its own project's Features. File and symbol references carry no project, so a direct match can come from any project. A file does not match a link to a symbol inside it unless the component model connects them; trace the symbol itself.
+
+The code reads `existing` or `missing` against the matching input (`--graph`, `--trail` or `--components`) and `unverified` without it. Component matches read `unverified` when no component model covers the query. Code that no Feature links prints `no feature references this`.
 
 Feature–Decision links are read from either record, and the workspace and trace warn when only one side lists the link.
 
@@ -160,9 +171,9 @@ Validation processes at most 2,000 entries per directory, including the `feature
 
 ### CLI exit codes
 
-- `0` for success, including traces with warnings or unsourced findings.
-- `1` for missing, stale or gap trace items, or workspace validation issues.
-- `2` for usage errors, including unknown features, missing or invalid workspace directories, and unavailable or invalid Floorplan graphs.
+- `0` for success, including traces with warnings or unsourced findings, and code that no feature references.
+- `1` for missing, stale or gap trace items, code missing from a supplied input, or workspace validation issues.
+- `2` for usage errors, including malformed references, unknown features, missing or invalid workspace directories, and unavailable or invalid Floorplan graphs.
 
 ## Manual ChatGPT research handoff
 

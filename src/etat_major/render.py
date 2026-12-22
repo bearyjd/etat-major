@@ -1,7 +1,8 @@
-"""Plain-text rendering of a Trace. Deterministic: same input, same bytes."""
+"""Plain-text rendering of feature and code traces. Deterministic: same input, same bytes."""
 
 from __future__ import annotations
 
+from etat_major.code_trace import CodeTrace, FeatureReason, Match
 from etat_major.text_safety import public_source_url, public_text, safe
 from etat_major.trace import ArchLine, DecisionLine, ResearchLine, Trace
 
@@ -59,4 +60,41 @@ def render_trace(trace: Trace) -> str:
     if trace.warnings:
         out.append("WARNINGS")
         out += [f"  {public_text(w)}" for w in trace.warnings]
+    return "\n".join(map(safe, out)) + "\n"
+
+
+def _match(m: Match) -> str:
+    label = m.match if m.via is None else f"{m.match} through the component model via {m.via}"
+    return f"    {label}  {public_text(str(m.ref))}  {m.relation}  {m.state}  {m.provenance}"
+
+
+def _reason(row: FeatureReason) -> list[str]:
+    trace = row.trace
+    f = trace.feature
+    out = [f"  feature:{f.project}/{f.id}  {f.status}  human  {public_text(f.title)}"]
+    out += [_match(m) for m in row.matches]
+    out.append("    DECISIONS")
+    decisions = [line for d in trace.decisions for line in _decision(d)]
+    out += [f"    {line}" for line in decisions or ["  (none)  unverified"]]
+    out.append("    RESEARCH")
+    research = [line for r in trace.research for line in _research(r)]
+    out += [f"    {line}" for line in research or ["  (none)  unverified"]]
+    return out
+
+
+def render_code_trace(code: CodeTrace) -> str:
+    out = ["CODE", f"  {public_text(str(code.ref))}  {code.state}"]
+    out += [f"  owned by {owner}" for owner in code.owners]
+    out += [
+        f"  tied: {public_text(tie.path)}  {', '.join(map(str, tie.components))}"
+        for tie in code.ties
+    ]
+    out += [f"  component matches: {code.component_matches}", "FEATURES"]
+    out += [line for row in code.features for line in _reason(row)] or [
+        "  (none)  no feature references this"
+    ]
+    warnings = dict.fromkeys(w for row in code.features for w in row.trace.warnings)
+    if warnings:
+        out.append("WARNINGS")
+        out += [f"  {public_text(w)}" for w in warnings]
     return "\n".join(map(safe, out)) + "\n"

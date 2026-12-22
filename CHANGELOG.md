@@ -7,6 +7,15 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `trace` also accepts a code reference (`component:<project>/<id>`, `fp:f:<path>` or
+  `trail:<path>#<symbol>`) and lists the features whose architecture links reference that code,
+  with their decisions, rejected and postponed included, and research. With `--components`,
+  matches made only through component ownership are labelled `derived`. Code no feature links reads
+  `no feature references this`. `etat-major/trace@1` gains a second `data` shape, returned only for
+  code references; output for `feature:` references is unchanged.
+
 ## [0.8.0] - 2026-12-18
 
 No breaking changes: no command, flag, exit code or JSON key of 0.7.0 is removed or changed. The
