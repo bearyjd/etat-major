@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -19,10 +18,7 @@ from etat_major.cli_json import (
     json_error,
     json_format_requested,
     json_result,
-    trace_data,
-    trace_issues,
 )
-from etat_major.components import ComponentModel, load_component_directory, load_components
 from etat_major.components_cli import components_parser, run_components
 from etat_major.decision_proposal import decision_patch
 from etat_major.evidence import ArchitectureIndexes, load_progress
@@ -33,8 +29,6 @@ from etat_major.floorplan_runner import floorplan_parser, run_floorplan_cli
 from etat_major.gradle_cli import run_gradle
 from etat_major.milestone_proposal import StaleMilestone, milestone_patch
 from etat_major.record_proposal import record_patch
-from etat_major.refs import RefError, parse_ref
-from etat_major.render import render_trace
 from etat_major.repo_index import load_repo_index
 from etat_major.research_brief import BRIEF_TYPES, write_brief
 from etat_major.research_import import import_answer, preview_import
@@ -42,7 +36,13 @@ from etat_major.research_review import StaleResearch, research_revision_of, revi
 from etat_major.roadmap_preview import roadmap_preview
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_text, safe
-from etat_major.trace import TraceError, trace_feature
+from etat_major.trace_cli import (
+    component_inputs,
+    escaped_component_issues,
+    parse_trace_ref,
+    trace_parser,
+    trace_report,
+)
 from etat_major.trail import load_wiring
 from etat_major.web import run_serve, serve_parser
 from etat_major.workspace import Issue, load_workspace
@@ -82,13 +82,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     trace = sub.add_parser(
-        "trace", help="print the research-to-code trace of a feature", **help_options
+        "trace",
+        help="trace a feature to its code, or code to the features behind it",
+        **help_options,
     )
-    trace.add_argument("ref", help="feature:<project>/<id>")
-    trace.add_argument("--workspace", type=Path, required=True, help="intent workspace directory")
-    trace.add_argument("--graph", type=Path, help="Floorplan graph.json (floorplan/graph@1)")
-    trace.add_argument("--trail", type=Path, help="Trail wiring.json (version 1)")
-    trace.add_argument("--components", type=Path, help="component model file or directory")
+    trace_parser(trace)
     index = sub.add_parser(
         "index", help="export an architecture and symbol snapshot", **help_options
     )
@@ -236,66 +234,28 @@ def _load_indexes(args: argparse.Namespace) -> ArchitectureIndexes:
     )
 
 
-def _trace_component_inputs(
-    path: Path | None,
-) -> tuple[dict[str, ComponentModel] | None, tuple[Issue, ...]]:
-    if path is None:
-        return None, ()
-    try:
-        return load_component_directory(path)
-    except NotADirectoryError:
-        model, issues = load_components(path)
-        return {model.project: model} if model else {}, issues
-    except (OSError, ValueError):
-        return {}, (Issue(path.name or "components", "file", "cannot open component source"),)
-
-
-def _escaped_component_issues(issues: tuple[Issue, ...]) -> tuple[Issue, ...]:
-    return tuple(
-        replace(
-            issue,
-            path=safe(issue.path),
-            field=safe(issue.field or "file"),
-            message=safe(issue.message),
-        )
-        for issue in issues
-    )
-
-
 def _trace(args: argparse.Namespace) -> int:
-    try:
-        ref = parse_ref(args.ref)
-    except RefError as exc:
-        raise TaskFileError(Path("trace"), "ref", str(exc)) from None
-    if ref.kind != "feature":
-        raise TaskFileError(Path("trace"), "ref", "expected a feature reference")
+    ref = parse_trace_ref(args.ref)
     indexes = _load_indexes(args)
     ws = load_workspace(args.workspace)
-    components, component_issues = _trace_component_inputs(args.components)
+    components, component_issues = component_inputs(args.components)
     if args.format == "json":
-        component_issues = _escaped_component_issues(component_issues)
+        component_issues = escaped_component_issues(component_issues)
     if any(issue.severity == "error" for issue in component_issues):
         if args.format == "json":
             return json_result(args.command, USAGE, issues=component_issues)
         _print_issues(component_issues, 0)
         return USAGE
-    try:
-        trace = trace_feature(ws, indexes.graph, ref, trail=indexes.trail, components=components)
-    except TraceError as exc:
-        raise TaskFileError(Path("trace"), "ref", str(exc)) from None
-    status = PROBLEMS if trace.has_problems or ws.issues else OK
+    report = trace_report(ws, ref, indexes, components)
+    status = PROBLEMS if report.has_problems or ws.issues else OK
     if args.format == "json":
-        warnings = tuple(Issue(str(ref), "evidence", message) for message in trace.warnings)
+        issues = ws.issues + report.issues + component_issues
         return json_result(
-            args.command,
-            status,
-            trace_data(trace, ws.omitted_issues),
-            issues=ws.issues + trace_issues(trace) + component_issues,
-            warnings=warnings,
+            args.command, status, report.data, issues=issues, warnings=report.warnings
         )
     _print_issues(ws.issues, ws.omitted_issues)
     _print_warnings(component_issues)
-    sys.stdout.write(render_trace(trace))
+    sys.stdout.write(report.text)
     return status
 
 

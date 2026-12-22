@@ -21,9 +21,21 @@ key. Remove the key before rolling back.
   last `Capability:` line in the answer format. The import refuses oversized or sensitive values.
   The Discover page shows it. The Discover JSON export and the revision of records without the
   field are unchanged.
+- `trace` also accepts a code reference (`component:<project>/<id>`, `fp:f:<path>` or
+  `trail:<path>#<symbol>`) and lists the features whose architecture links reference that code,
+  with their decisions, rejected and postponed included, and research. Links to the same file
+  but not the exact reference are labelled `same_file`. With `--components`, matches made only
+  through component ownership are labelled `derived`. Code no feature links reads
+  `no feature references this`. `etat-major/trace@1` gains a second `data` shape, returned only for
+  code references; output for `feature:` references is unchanged.
 - The loopback Planning page shows task dependencies: what each task depends on, what needs it,
   the derived board state of each, and the unmet dependencies that block it, plus a project list
   in dependency order. It is read-only, and the Planning JSON export is unchanged.
+- The loopback Planning page draws the Mermaid diagrams listed in the vision file
+  (`diagrams/*.mmd`) and always includes their escaped source. Unusable files are named. Mermaid
+  13.0.0 (MIT) is bundled in the package, which makes the wheel larger, and runs in strict mode.
+  Only a page with a diagram to draw allows scripts, and only from the loopback server. The
+  Planning JSON export is unchanged.
 - The loopback Planning page lists milestones without checkpoints and checkpoints that no task
   links to, with what would have to be recorded for each. The list is derived, stores nothing
   and is not a status or a score. The Planning JSON export is unchanged.

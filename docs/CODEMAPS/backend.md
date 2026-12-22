@@ -4,8 +4,9 @@ Entry `etat-major = etat_major.cli:main`. Dispatch dict maps command -> handler;
 
 ## CLI: command -> handler -> main callees
 ```
-trace <ref>            cli._trace            parse_ref, load_workspace, load_graph/load_wiring (_load_indexes),
-                                             components.load_*, trace.trace_feature, render.render_trace
+trace <ref>            cli._trace            load_workspace, load_graph/load_wiring (_load_indexes), trace_cli.trace_report:
+                                             feature ref: trace.trace_feature, render.render_trace
+                                             code ref: code_trace.trace_code, render.render_code_trace
 decisions list         cli._decisions_list   load_workspace
 index                  cli._index            repo_index.load_repo_index
 progress               cli._progress         evidence.load_progress -> derive_progress, evidence_git.load_git,
@@ -29,10 +30,11 @@ serve                  web.run_serve         planning_view.load_planning_view, u
 Errors: `TaskFileError` (file + field) -> message, no tracebacks.
 
 ## Web (web.py `create_app`, FastAPI, optional extra)
-Host allowlist 127.0.0.1/localhost; docs/openapi off; CSP `default-src 'none'`, no-store.
+Host allowlist 127.0.0.1/localhost; docs/openapi off; CSP `default-src 'none'`, no-store. Planning adds `script-src 'self'` only with a diagram to draw (`planning_diagrams.page_headers`).
 ```
 GET /, /planning   snapshots.responses[0]  <- planning_view.load_planning_view -> planning_html.render
 GET /fleet         responses[1]            <- planning_html.render_fleet
+GET /assets/...    planning_diagrams.register  <- pinned Mermaid and assets/diagrams.js, two exact paths
 GET /project.json  responses[2]            <- versioned Planning export
 GET /discover      discover_html.register  <- discover_view (records, citations, UX groups, brief panels)
 GET /understand    understand_html.register -> _selection -> render(nav)   (query params; 400 invalid, 404 no snapshot)

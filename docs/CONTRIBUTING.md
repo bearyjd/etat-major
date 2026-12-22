@@ -19,7 +19,7 @@ The `etat-major` console script (`etat_major.cli:main`) has these subcommands:
 
 | Command | Description |
 |---------|-------------|
-| `trace` | print the research-to-code trace of a feature |
+| `trace` | trace a feature to its code, or a component, file or symbol to the features, decisions and research behind it |
 | `index` | export an architecture and symbol snapshot |
 | `decisions` | decision records |
 | `research` | prepare and import manual research |

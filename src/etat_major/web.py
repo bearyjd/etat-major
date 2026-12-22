@@ -10,6 +10,8 @@ from secrets import compare_digest, token_urlsafe
 from threading import Lock
 from typing import TYPE_CHECKING
 
+from etat_major.planning_diagrams import page_headers
+from etat_major.planning_diagrams import register as register_diagrams
 from etat_major.planning_view import inputs_from_args, inputs_parser, planning_payload
 
 if TYPE_CHECKING:
@@ -71,8 +73,9 @@ def _render_snapshot(
 
     status = SnapshotStatus(timestamp, message, token) if timestamp and token else None
     headers = _REFRESH_HEADERS if status is not None else _HEADERS
+    page = render(view, status=status, planning_origin=planning_origin)
     return (
-        HTMLResponse(render(view, status=status, planning_origin=planning_origin), headers=headers),
+        HTMLResponse(page, headers=page_headers(view._diagrams, headers)),
         HTMLResponse(render_fleet(view, status=status), headers=headers),
         _json_snapshot(view),
         _portfolio_response(view, status, headers),
@@ -186,6 +189,7 @@ def create_app(
 
     from etat_major.discover_html import register as register_discover
 
+    register_diagrams(app, _HEADERS)
     register_discover(app, lambda: snapshots.view._discover, lambda: snapshots.stale, _HEADERS)
 
     @app.get("/project.json")
