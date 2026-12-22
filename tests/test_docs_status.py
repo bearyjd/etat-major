@@ -48,5 +48,26 @@ def test_current_status_is_stated(name, fact):
     assert fact in read(name)
 
 
+@pytest.mark.parametrize(
+    ("name", "row", "open_step"),
+    [
+        (
+            "docs/DELIVERY-ROADMAP.md",
+            "| Later | Publish État-major to PyPI",
+            "an independent review of the publish workflow",
+        ),
+        (
+            "docs/VISUALIZATION-ROADMAP.md",
+            "**Status** — Read-only Planning and Fleet",
+            "the brief on the phone's authenticated client",
+        ),
+    ],
+)
+def test_unrecorded_step_stays_open(name, row, open_step):
+    line = next(text for text in read(name).splitlines() if text.startswith(row))
+    open_list = line.lower().partition("still open")[2]
+    assert open_step in open_list
+
+
 def test_handoff_stays_under_sixty_lines():
     assert len(read("docs/NEXT.md").splitlines()) < 60
