@@ -81,6 +81,16 @@ is present or stale. A missing or invalid file leaves the link unverified. Seed 
 The root build's `**` catch-all can own files outside named modules, so full
 ownership coverage would not imply module-level precision.
 
+Each task lists what it depends on and what needs it, with each task's derived
+board state and links to the tasks on the page. **Blocked by** names the unmet
+dependencies of a blocked task. A task blocked by its own record says so.
+**Dependencies** lists every linked task of the project once, after the tasks it
+depends on. Tasks in a dependency cycle, or depending on one, follow under
+**No order**. A dependency with no loaded task record shows as `missing` without
+a link, and validation reports the cause under Sources. The view is read-only
+and stores nothing. It uses the [roadmap export limits](contracts/planning-roadmap.md)
+(100 tasks, 20 dependencies per task) and says when they may hide a dependency.
+
 The same view is available as JSON at `/project.json`. Both routes use the
 startup configuration. The browser page includes its styles inline and uses
 fragment links for task navigation.

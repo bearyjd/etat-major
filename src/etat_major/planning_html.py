@@ -8,6 +8,12 @@ from html import escape
 from typing import TYPE_CHECKING
 
 from etat_major.manual_review import MANUAL_REVIEW_LABEL
+from etat_major.planning_dependencies import DependencyView
+from etat_major.planning_markup import anchor as _anchor
+from etat_major.planning_markup import bullets as _list
+from etat_major.planning_markup import code as _code
+from etat_major.planning_markup import link as _link
+from etat_major.planning_markup import state as _state
 from etat_major.planning_view import MEUTE_SOURCE_LABEL
 from etat_major.understand_html import component_href
 
@@ -57,7 +63,7 @@ article:target { border-color: #135754; outline: 2px solid #135754; }
 .state[data-state="missing"], .state[data-state="stale"], .state[data-state="invalid"] {
     background: #f8e5ce; color: #723900;
 }
-ul { margin: .35rem 0 .65rem; padding-inline-start: 1.25rem; }
+ul, ol { margin: .35rem 0 .65rem; padding-inline-start: 1.25rem; }
 li + li { margin-top: .25rem; }
 dl {
     display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .8rem;
@@ -103,27 +109,6 @@ def _update_control(status: SnapshotStatus | None, href: str, label: str) -> str
         f'<a class="update" href="{target}">{label}</a>'
         f'<p class="meta" role="status">{message} <time>{timestamp}</time></p></div>'
     )
-
-
-def _code(value: str) -> str:
-    return f"<code>{escape(value)}</code>"
-
-
-def _state(value: str) -> str:
-    value = escape(value)
-    return f'<span class="state" data-state="{value}">{value}</span>'
-
-
-def _anchor(kind: str, value: str) -> str:
-    return escape(f"{kind}-{value.replace('/', '-')}")
-
-
-def _link(kind: str, value: str, label: str) -> str:
-    return f'<a href="#{_anchor(kind, value)}">{escape(label)}</a>'
-
-
-def _list(items: list[str]) -> str:
-    return "<ul>" + "".join(f"<li>{item}</li>" for item in items) + "</ul>"
 
 
 def _architecture(row: ArchRow, labels: dict[str, str], understand) -> str:
@@ -215,6 +200,7 @@ def _task(
     manual: ManualReview | None,
     execution_links: list[ExecutionLink],
     planning_origin: str | None,
+    dependencies: str,
 ) -> str:
     generated = [_meute_report(report) for report in reports]
     if manual is not None and manual.task == row.id:
@@ -242,7 +228,7 @@ def _task(
     return (
         f'<article id="{_anchor("task", row.id)}" tabindex="-1">'
         f'<p class="meta">{_code(row.id)}</p><h3>{escape(row.title)}</h3>'
-        f"<p>{_state(row.state)}</p><dl>{''.join(evidence)}</dl>{handoff}</article>"
+        f"<p>{_state(row.state)}</p>{dependencies}<dl>{''.join(evidence)}</dl>{handoff}</article>"
     )
 
 
@@ -295,7 +281,9 @@ def _section(key: str, title: str, rows: list[str]) -> str:
     return f'<section class="panel" id="{key}"><h2>{title}</h2>{contents}</section>'
 
 
-def _task_section(view: PlanningView, planning_origin: str | None) -> str:
+def _task_section(
+    view: PlanningView, planning_origin: str | None, dependencies: DependencyView
+) -> str:
     reports: dict[str, list[MeuteReportEvidence]] = defaultdict(list)
     if view.meute is not None:
         for report in view.meute.reports:
@@ -309,7 +297,14 @@ def _task_section(view: PlanningView, planning_origin: str | None) -> str:
         "tasks",
         "Tasks",
         [
-            _task(row, reports[row.id], view.manual_review, execution[row.id], planning_origin)
+            _task(
+                row,
+                reports[row.id],
+                view.manual_review,
+                execution[row.id],
+                planning_origin,
+                dependencies.task(row.id),
+            )
             for row in view.tasks
         ],
     )
@@ -339,7 +334,9 @@ def render(
         "Components",
         [_component(row, labels, linked[row.id]) for row in view.components],
     )
-    progress = _task_section(view, planning_origin)
+    dependencies = DependencyView(view)
+    progress = _task_section(view, planning_origin, dependencies)
+    jump = '<a href="#dependencies">Dependencies</a>' if dependencies.has_content else ""
     inspect = '<a href="./understand">Understand</a>' if view._understand is not None else ""
     found = view._discover is not None and view._discover.has_data
     inspect += '<a href="./discover">Discover</a>' if found else ""
@@ -350,11 +347,11 @@ def render(
         f"<title>{project} planning</title><style>{style}</style></head>"
         f'<body><header><h1>{project} planning</h1><nav aria-label="Planning sections">'
         '<a href="#features">Features</a><a href="#components">Components</a>'
-        '<a href="#tasks">Tasks</a><a href="#sources">Sources</a>'
+        f'<a href="#tasks">Tasks</a>{jump}<a href="#sources">Sources</a>'
         f"{inspect}</nav>"
         f"{_update_control(status, './refresh', 'Update Planning')}</header>"
         f'<main><div class="columns">{features}{components}{progress}</div>'
-        f"{_milestones(view)}{_sources(view)}</main></body></html>"
+        f"{dependencies.section()}{_milestones(view)}{_sources(view)}</main></body></html>"
     )
 
 
