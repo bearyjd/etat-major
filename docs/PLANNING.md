@@ -129,8 +129,9 @@ origin stays opaque.
   So does a diagram that Mermaid cannot draw, and its source stays open. These messages do
   not block **Update Planning** and are not in the JSON export, which is unchanged.
 - Locations and tokens in the source are redacted as in other fields, and the page says so.
-  That covers URLs and text such as `/api/scan`, and an unquoted one can keep a diagram
-  from being drawn.
+  That covers URLs and text such as `/api/scan`, also in a label like `a[/api/scan]`, and
+  can keep a diagram from being drawn. Only a complete slanted shape with no other slash in
+  its text, such as `a[/Input/]`, keeps its slashes, so a single name there is shown.
 - Links, click handlers, images and HTML labels in a diagram do nothing. Directives and
   front matter cannot change the security settings.
 

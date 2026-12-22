@@ -24,10 +24,14 @@ MAX_DIAGRAMS = 10
 MERMAID_PATH = "assets/mermaid-13.0.0.min.js"
 _LOADER_PATH = "assets/diagrams.js"
 _ASSETS = {MERMAID_PATH: "vendor/mermaid/mermaid.min.js", _LOADER_PATH: "assets/diagrams.js"}
-_ROOTS = "home|users|root|srv|var|etc|opt|tmp|mnt|private|volumes"
-# Mermaid marks slanted shapes as [/text/] and [\text\], and labels may hold closing tags.
-# Neither slash starts a path. A known root or a second slash still reads as one.
-_SYNTAX = re.compile(rf"(\[[\\/](?!(?:{_ROOTS})[\\/]|[\\/])|[\\/]\]|</[a-z]+>)", re.IGNORECASE)
+_CLOSING_TAG = re.compile(r"</(?=[a-z]+>)", re.IGNORECASE)
+# Mermaid writes slanted shapes as id[/text/] and id[\text\]. Only a whole shape with no
+# other slash in its text counts, so a longer path in the same place is still redacted.
+_SLANTED = re.compile(
+    r"(?<=\w)\[[\\/]((?:[^\\/\[\]]|<br ?/>)+)[\\/]\](?=\s|;|:::|<?--|<?==|<?-\.|$)", re.IGNORECASE
+)
+_HIDE = str.maketrans("/\\", "\x00\x01")
+_SHOW = str.maketrans("\x00\x01", "/\\")
 
 DIAGRAM_STYLE = """
 figure { margin: 0 0 1.5rem; min-width: 0; }
@@ -60,16 +64,26 @@ class Diagrams:
         return any(row.problem is None for row in self.rows)
 
 
+def _hide_shape(match: re.Match[str]) -> str:
+    shape, label = match[0], match[1]
+    if public_text(f"{label}/", scp_remotes=True) != f"{label}/":
+        return shape
+    return shape[0] + shape[1].translate(_HIDE) + label + shape[-2].translate(_HIDE) + shape[-1]
+
+
+def _public_line(line: str) -> str:
+    """Redact the whole line at once, with Mermaid's own slashes out of the filter's sight."""
+    if "\x00" in line or "\x01" in line:
+        return public_text(line, scp_remotes=True)
+    hidden = _CLOSING_TAG.sub(lambda tag: tag[0].translate(_HIDE), line)
+    hidden = _SLANTED.sub(_hide_shape, hidden)
+    return public_text(hidden, scp_remotes=True).translate(_SHOW)
+
+
 def _public_source(text: str) -> tuple[str, bool]:
     """Redact like every other Planning field, one line at a time, keeping Mermaid's slashes."""
     lines = text.expandtabs(4).split("\n")
-    cleaned = [
-        "".join(
-            part if index % 2 else public_text(part, scp_remotes=True)
-            for index, part in enumerate(_SYNTAX.split(line))
-        )
-        for line in lines
-    ]
+    cleaned = [_public_line(line) for line in lines]
     return safe_field("\n".join(cleaned), multiline=True), cleaned != lines
 
 

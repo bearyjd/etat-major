@@ -237,6 +237,48 @@ def test_locations_are_redacted_and_shapes_are_kept(diagram_workspace):
     assert "were redacted" in section(render(view_of(diagram_workspace)))
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "a[/data/alice/key.db/] --> b",
+        "a[/run/alice/key]",
+        "a[/workspace/alice\\]",
+        "a[\\\\media\\alice\\disk\\]",
+        "a[/c/Users/alice/x]",
+        'a["see [/workspace/alice/notes]"] --> b',
+        "%% copied from [/data/alice/key]",
+        "%% kept in [/alice/]",
+        "a[/api/alice]",
+        "a[/data</b>alice/key/]",
+        "a[/data/]alice/key]",
+        "a[/In/] --> b[/data/x</i> alice key/]",
+        "a[/alice@nas/]",
+        "a[/nas:alice/]",
+        "a[/In/] \x00 b[/data/alice/]",
+    ],
+)
+def test_a_path_in_a_slanted_label_is_redacted(diagram_workspace, line):
+    write_diagram(diagram_workspace, "latency-flow.mmd", f"flowchart LR\n  {line}\n")
+    html = section(render(view_of(diagram_workspace)))
+    assert "alice" not in html
+    assert "[redacted location]" in html and "were redacted" in html
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "a[/Two words/] --> b[\\Step: one/]",
+        "a[/In<br/>and <b>out</b>/]",
+        'a[/"Quoted"/]',
+        "a[/In/]-->b[/Out/]:::hot",
+    ],
+)
+def test_slanted_labels_without_a_path_are_kept(diagram_workspace, line):
+    write_diagram(diagram_workspace, "latency-flow.mmd", f"flowchart LR\n  {line}\n")
+    [diagram] = load_diagrams(diagram_workspace, "netlens").rows
+    assert line in diagram.source and not diagram.redacted
+
+
 def test_only_the_first_diagrams_are_shown_and_the_rest_counted(diagram_workspace):
     names = [f"d{number:02}.mmd" for number in range(MAX_DIAGRAMS + 3)]
     for name in names:
