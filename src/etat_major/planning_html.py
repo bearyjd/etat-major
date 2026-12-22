@@ -8,6 +8,7 @@ from html import escape
 from typing import TYPE_CHECKING
 
 from etat_major.manual_review import MANUAL_REVIEW_LABEL
+from etat_major.planning_architecture import ARCHITECTURE_NOTE, architecture_section
 from etat_major.planning_view import MEUTE_SOURCE_LABEL
 from etat_major.understand_html import component_href
 
@@ -15,8 +16,9 @@ if TYPE_CHECKING:
     from etat_major.execution_links import ExecutionLink
     from etat_major.manual_review import ManualReview
     from etat_major.meute import MeuteEvidence, MeuteReportEvidence
+    from etat_major.planning_architecture import ArchRow
     from etat_major.planning_roadmap import CheckpointRow
-    from etat_major.planning_view import ArchRow, ComponentRow, FeatureRow, PlanningView, TaskRow
+    from etat_major.planning_view import ComponentRow, FeatureRow, PlanningView, TaskRow
 
 _STYLE = """
 * { box-sizing: border-box; }
@@ -31,6 +33,7 @@ h1, h2 { font-family: Georgia, serif; font-weight: normal; line-height: 1.1; }
 h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.5rem); }
 h2 { margin: 0 0 .8rem; font-size: 1.75rem; }
 h3 { margin: .2rem 0 .55rem; font-size: 1.04rem; }
+h4 { margin: .6rem 0 .3rem; font-size: 1rem; }
 p { margin: 0 0 .55rem; }
 a { color: #135754; text-underline-offset: .15em; }
 nav { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; margin-top: 1rem; }
@@ -54,9 +57,9 @@ article:target { border-color: #135754; outline: 2px solid #135754; }
     display: inline-block; background: #e7ede5; color: #304642;
     padding: .1rem .45rem; border-radius: .2rem; font-size: .8rem;
 }
-.state[data-state="missing"], .state[data-state="stale"], .state[data-state="invalid"] {
-    background: #f8e5ce; color: #723900;
-}
+.state[data-state="missing"], .state[data-state="stale"], .state[data-state="invalid"],
+.state[data-state="gap"] { background: #f8e5ce; color: #723900; }
+.state[data-state="existing"] { background: none; border: 1px dashed #6c7772; }
 ul { margin: .35rem 0 .65rem; padding-inline-start: 1.25rem; }
 li + li { margin-top: .25rem; }
 dl {
@@ -136,7 +139,9 @@ def _architecture(row: ArchRow, labels: dict[str, str], understand) -> str:
     return f"{target} · {escape(row.relation)} · {_state(row.state)} · {escape(row.provenance)}"
 
 
-def _feature(row: FeatureRow, labels: dict[str, str], tasks: set[str], understand) -> str:
+def _feature(
+    row: FeatureRow, labels: dict[str, str], tasks: set[str], understand, outside: int
+) -> str:
     stage = _state(row.state)
     if row.state != row.status:
         stage += f" · Intent {_state(row.status)}"
@@ -148,11 +153,11 @@ def _feature(row: FeatureRow, labels: dict[str, str], tasks: set[str], understan
     ]
     if row.outcome:
         entries.append(f"<p>{escape(row.outcome)}</p>")
-    if row.architecture:
-        entries.append("<p>Architecture</p>")
-        entries.append(
-            _list([_architecture(item, labels, understand) for item in row.architecture])
+    entries.append(
+        architecture_section(
+            row.architecture, outside, lambda item: _architecture(item, labels, understand)
         )
+    )
     if row.tasks:
         entries.append("<p>Tasks</p>")
         entries.append(
@@ -324,11 +329,14 @@ def render(
     project = escape(view.project)
     labels = {row.id: row.label for row in view.components}
     tasks = {row.id for row in view.tasks}
-    features = _section(
-        "features",
-        "Features",
-        [_feature(row, labels, tasks, view._understand) for row in view.features],
-    )
+    outside = view._outside_links or {}
+    rows = [
+        _feature(row, labels, tasks, view._understand, outside.get(row.id, 0))
+        for row in view.features
+    ]
+    if any(row.architecture or outside.get(row.id) for row in view.features):
+        rows.insert(0, ARCHITECTURE_NOTE)
+    features = _section("features", "Features", rows)
     linked: dict[str, list[FeatureRow]] = defaultdict(list)
     for feature in view.features:
         for target in dict.fromkeys(link.target for link in feature.architecture):
