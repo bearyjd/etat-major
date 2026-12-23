@@ -10,17 +10,18 @@ All notable changes to État-major are listed here. The format follows
 ## [0.9.0] - 2026-12-23
 
 No breaking changes: no command, flag, exit code or JSON key of 0.8.0 is removed or changed. The
-JSON exports gain optional keys only, so a client that validates strictly needs the schemas from
-this release.
+JSON exports gain optional keys only, and `trace` returns new `data` shapes only for the new kinds
+of reference. A client that validates strictly needs the schemas from this release.
 
 Compatibility:
 
 - Paseo plugin: exporter 0.9.0 needs plugin v0.12.0 or later. Plugin releases up to v0.11.13
   accept exporters below 0.9.0 and refuse this one, so hold the switch to 0.9.0 until plugin
   v0.12.0 is published and installed.
-- Rollback: exporter 0.8.0 and earlier refuse a research record that has a `capability` key, and a
-  record with imported feature requests (the `request` key, or a `human` record without sources).
-  Remove them before rolling back.
+- Rollback: exporter 0.8.0 and earlier refuse a research finding that has a `capability` or
+  `request` key, and a `human` research record without sources. Before rolling back, remove those
+  keys, delete the `human` records without sources, and remove links to the deleted records from
+  the `research` list of each feature.
 
 ### Added
 
@@ -104,14 +105,14 @@ Compatibility:
   `etat-major/milestone-closeout@1`. The loopback Planning page notes under a milestone with every
   checkpoint proven that closeout is not recorded. Contract: [milestone
   closeout](docs/contracts/milestone-closeout.md).
-- `task context task:<project>/<id>` prints one Markdown context pack for a task: goal,
-  acceptance items, linked decisions with the options not chosen, cited research, constraints,
-  evidence so far and open questions. The Planning page shows the same text per task to copy.
-  Each statement names its record, record text is always quoted, and missing or cut parts are
-  stated. When records share an ID, the pack says so and never joins them. It is only text for
-  a person to copy: nothing is sent, started or queued. An unknown task exits 2. The JSON
-  exports are unchanged.
-  Contract: [`task context`](docs/contracts/cli-json.md#task-context-markdown).
+- `task context task:<project>/<id>` prints one Markdown context pack for a task: goal, acceptance
+  items, linked decisions with the options not chosen, cited research, constraints, evidence so far
+  and open questions. The Planning page shows the same text per task to copy. Each statement names
+  its record, record text is always quoted, and missing or cut parts are stated. It accepts
+  `--junit` too. When records share an ID, the pack says so and never joins them. It is only text
+  for a person to copy: nothing is sent, started or queued. An unknown task exits 2. The JSON
+  exports are unchanged. Contract: [`task
+  context`](docs/contracts/cli-json.md#task-context-markdown).
 - `plan propose DIR` reads a local Spec Kit or OpenSpec project folder and prints a patch of new
   records. It writes nothing. Features are always `proposed` and tasks always `draft`, even when the
   source ticks them. Each record names its source path. Everything not carried over is listed on
@@ -142,9 +143,10 @@ Compatibility:
 
 ### Fixed
 
-- `research review propose` accepts the source date that is already recorded for a URL. It compared
-  the date with the quoted text that the importers store, so it refused every such confirmation.
-  A different or missing date is still refused.
+- `research review propose` accepts the recorded source date for a finding that has no date of its
+  own, when the same record already dates its URL. It compared the date with the quoted text that
+  the importers store, so it refused every such confirmation. A different or missing date is still
+  refused, and so is a date for a finding that is already dated.
 
 ## [0.8.0] - 2026-12-18
 
