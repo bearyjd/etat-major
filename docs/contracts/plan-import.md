@@ -69,8 +69,9 @@ inside a file, the line number. It covers:
   paragraph or list item right after it, also in the next section. This covers requirements, task
   items, titles, `**Input**`, `## Why` and `## What Changes`. An ordinary line such as
   `Rotate these tokens:` therefore also costs the item after it. An empty item, with or without a
-  checkbox, does not separate the two. Under `## Why` and `## What Changes`, no checkbox item does,
-  because those fields leave it out. An item is refused whole when a plain sub-item joined into it
+  checkbox, does not separate the two. `## Why` and `## What Changes` leave out checkbox items and
+  everything under them, so there these do not separate the two either, also when the label itself
+  is in one. An item is refused whole when a plain sub-item joined into it
   comes right after a label;
 - a task group's heading that cannot stand in the task's title;
 - folders without a `spec.md` or `proposal.md`, and folders left out by `--only`, each as one line;
@@ -118,7 +119,9 @@ These are the shapes known to be kept:
 - a value after a file name and a colon, as in `password.txt: ...`, which reads like a note on the
   file. With `=` it is refused;
 - a label and a value in two places, when the label has no separator (the heading `API key`, then an
-  item with the value), when other text stands between them, or when they are in different files;
+  item with the value), when the label is in a code or HTML block, when other text stands between
+  them, or when they are in different files. A heading is other text, and so is a checkbox item,
+  except under `## Why` and `## What Changes` as described above;
 - a value whose only label is the folder name or a requirement ID: an item or feature title with
   the value in the folder `db_password`, or `**FR-SECRET**: ...`;
 - a value that is itself the name of a folder or file, in the source path;

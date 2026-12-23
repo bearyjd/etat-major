@@ -212,6 +212,35 @@ def test_a_checkbox_item_that_the_field_skips_does_not_end_a_label(
     assert err.count(f'"{heading}": text: {SPLIT}') >= 2  # the label, the value, an empty item
 
 
+@pytest.mark.parametrize("heading", ["Why", "What Changes"])
+@pytest.mark.parametrize(
+    "between",
+    [
+        "- [ ] {}\n- [ ] foo\n\n",
+        "- [ ] {}\n- [x] done\n- ",
+        "- [ ] {}\n  - note\n- ",
+        "- [ ] foo\n  - {}\n  - [ ] bar\n- ",
+        "- [ ] foo\n\n  {}\n- [ ] bar\n\n",
+        "- a\n  - [ ] {}\n  - [ ] foo\n- ",
+        "- a\n  - [ ] {}\n  - [ ] foo\n  - ",
+        "- a\n  - [ ] {}\n    - note\n  - ",
+        "- {}\n  - [ ] foo\n- [ ] bar\n- ",
+        "- [ ] {}\n- [ ] foo\n-\n- ",
+    ],
+)
+def test_a_label_in_a_skipped_checkbox_item_reaches_the_next_text_kept(
+    plan_run, openspec, heading, between
+):
+    # The field leaves out the label and what stands after it, so only the value would be stored.
+    (openspec / CHANGE / "proposal.md").write_text(
+        f"## {heading}\n\nPeople ask.\n\n{between.format('Set api-key:')}{MADE_UP}\n\nLast words.\n"
+    )
+    patch, err = plan_run(openspec)
+    _absent(patch, err)
+    assert "People ask." in patch and "Last words." in patch
+    assert f'"{heading}": text: {SPLIT}' in err
+
+
 @pytest.mark.parametrize("empty", ["-", "- [ ]", "- [x]", "- [ ] ", "-\n  - [ ]", "##"])
 def test_an_empty_item_does_not_end_a_label(plan_run, spec_kit, empty):
     (spec_kit / SPEC / "tasks.md").write_text(
@@ -293,6 +322,15 @@ def test_long_items_and_headings_are_checked_quickly(plan_run, spec_kit, unit, b
     patch, _ = plan_run(spec_kit, *PEOPLE)
     assert time.process_time() - start < 5
     assert "T1 a" in patch
+
+
+def test_many_skipped_labels_are_checked_quickly(plan_run, openspec):
+    boxes = "- [ ] api-key:\n" * 15_000
+    (openspec / CHANGE / "proposal.md").write_text(f"## Why\n\nPeople ask.\n\n{boxes}- x\n- b\n")
+    start = time.process_time()
+    patch, _ = plan_run(openspec)
+    assert time.process_time() - start < 20
+    assert "People ask. b" in patch
 
 
 def test_many_labels_are_checked_quickly(plan_run, spec_kit):

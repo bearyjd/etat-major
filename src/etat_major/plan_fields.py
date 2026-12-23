@@ -101,17 +101,35 @@ def take_acceptance(feature: ProposedFeature, notes: Notes, rel: str, rows: list
             feature.acceptance.append((item_id, text))
 
 
+def _carry_labels(blocks: list[Block], announced: bool = False, left_out: bool = False) -> bool:
+    """Carry a label past the checkbox items a field leaves out, to the next text it keeps.
+
+    Everything under a checkbox item is left out with it, and a label may stand there too.
+    Returns whether a label still waits for its value.
+    """
+    for block in blocks:
+        skipped = left_out or block.checkbox is not None
+        if skipped:
+            announced = announced or announces_value(block.text)
+        elif block.text.strip():
+            block.after_label = block.after_label or announced
+            announced = announces_value(block.text)
+        announced = _carry_labels(block.children, announced, skipped)
+    return announced
+
+
 def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
     """Join a section's own paragraphs and bullets while they fit in one field."""
     joined = ""
     full = announced = False
+    _carry_labels(section.blocks)
     for block in section.blocks:
         if block.kind not in ("text", "item") or block.checkbox:
             continue
         text = full_text(block)
         mark = " " if joined.endswith(_SENTENCE_END) else "; "
         candidate = joined + mark + text if joined else text
-        # A checkbox item is not in the field, so it does not part a label from its value here.
+        # Joining an item with its sub-items can form a label that no single block holds.
         reason = text_refusal(text, announced or follows_label(block))
         announced = announces_value(text) if text else announced
         if reason is None and (full or len(candidate) > MAX_TEXT):
