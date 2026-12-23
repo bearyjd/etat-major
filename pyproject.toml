@@ -36,6 +36,9 @@ version = { attr = "etat_major.__version__" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+etat_major = ["assets/*.js", "vendor/mermaid/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=etat_major --cov-report=term-missing --cov-fail-under=80"

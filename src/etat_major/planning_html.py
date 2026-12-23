@@ -7,10 +7,12 @@ from dataclasses import dataclass, fields
 from html import escape
 from typing import TYPE_CHECKING
 
+from etat_major.freshness import freshness_notice
 from etat_major.manual_review import MANUAL_REVIEW_LABEL
 from etat_major.planning_architecture import ARCHITECTURE_NOTE, architecture_section
 from etat_major.planning_checkpoints import checkpoint_links_section, milestones_section
 from etat_major.planning_dependencies import DependencyView
+from etat_major.planning_diagrams import DIAGRAM_STYLE, diagrams_section
 from etat_major.planning_markup import anchor as _anchor
 from etat_major.planning_markup import bullets as _list
 from etat_major.planning_markup import code as _code
@@ -296,6 +298,14 @@ def _task_section(
     )
 
 
+def _view_links(view: PlanningView) -> str:
+    links = '<a href="./understand">Understand</a>' if view._understand is not None else ""
+    found = view._discover is not None and view._discover.has_data
+    links += '<a href="./discover">Discover</a>' if found else ""
+    links += '<a href="./portfolio">Portfolio</a>' if view._portfolio is not None else ""
+    return links
+
+
 def render(
     view: PlanningView,
     *,
@@ -326,10 +336,9 @@ def render(
     dependencies = DependencyView(view)
     progress = _task_section(view, planning_origin, dependencies)
     jump = '<a href="#dependencies">Dependencies</a>' if dependencies.has_content else ""
-    inspect = '<a href="./understand">Understand</a>' if view._understand is not None else ""
-    found = view._discover is not None and view._discover.has_data
-    inspect += '<a href="./discover">Discover</a>' if found else ""
-    style = _STYLE + _UPDATE_STYLE if status is not None else _STYLE
+    diagrams = diagrams_section(view._diagrams)
+    jump += '<a href="#diagrams">Diagrams</a>' if diagrams else ""
+    style = _STYLE + (DIAGRAM_STYLE if diagrams else "") + (_UPDATE_STYLE if status else "")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -337,10 +346,11 @@ def render(
         f'<body><header><h1>{project} planning</h1><nav aria-label="Planning sections">'
         '<a href="#features">Features</a><a href="#components">Components</a>'
         f'<a href="#tasks">Tasks</a>{jump}<a href="#sources">Sources</a>'
-        f"{inspect}</nav>"
-        f"{_update_control(status, './refresh', 'Update Planning')}</header>"
+        f"{_view_links(view)}</nav>"
+        f"{_update_control(status, './refresh', 'Update Planning')}"
+        f"{freshness_notice(view._understand)}</header>"
         f'<main><div class="columns">{features}{components}{progress}</div>'
-        f"{dependencies.section()}{milestones_section(view.roadmap)}"
+        f"{diagrams}{dependencies.section()}{milestones_section(view.roadmap)}"
         f"{checkpoint_links_section(view._checkpoint_links)}{_sources(view)}</main></body></html>"
     )
 

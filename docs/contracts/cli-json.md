@@ -7,6 +7,8 @@ command results and errors. Help uses the regular CLI help format.
 | Command | Schema | `data` on a completed read |
 | --- | --- | --- |
 | `trace feature:<project>/<id>` | [`etat-major/trace@1`](schemas/trace.schema.json) | Feature summary, research and findings, linked and related decisions with citations, architecture states, acceptance items, and task and milestone references |
+| `trace CODE_REF` | [`etat-major/trace@1`](schemas/trace.schema.json) | For `component:<project>/<id>`, `fp:f:<path>` or `trail:<path>#<symbol>`: the [features that link the code](#trace-on-a-code-reference), with their decisions and research |
+| `trace research:<id>`, `trace decision:<id>` | [`etat-major/trace@1`](schemas/trace.schema.json) | [What the record led to](#trace-on-a-research-or-decision-record): research, decisions, and features with their outcome, architecture links and tasks |
 | `decisions list` | [`etat-major/decisions-list@1`](schemas/decisions-list.schema.json) | `decisions` sorted by ID, including proposed, approved, rejected, postponed, and superseded decisions |
 | `index` | [`etat-major/index@1`](schemas/index.schema.json) | [RepoIndex](repo-index.md) version 1 snapshot |
 | `progress` | [`etat-major/progress@1`](schemas/progress.schema.json) | [ProgressEvidence](progress-evidence.md) report and optional evaluation date |
@@ -63,6 +65,65 @@ Trace returns exit 2 for an invalid `--components` input, including an invalid
 model in a supplied component directory. A single file scopes this validation
 to that model. Ownership ties are warnings and count as unowned paths. Coverage uses distinct
 recorded paths and is 0 percent when the Floorplan file list is empty.
+
+## `trace` on a code reference
+
+`data` has `code`, `result`, `features` and `omitted_issues` in place of the
+feature shape. Tell the `trace` shapes apart by the `feature`, `code` or
+`subject` key. An error has `data: null` for all of them.
+
+| Key | Meaning |
+| --- | --- |
+| `code.ref` | The reference asked about |
+| `code.state` | `existing` or `missing` in the matching input (`--components`, `--graph` or `--trail`), or `unverified` without that input |
+| `code.component_matches` | `checked`, or `unverified` when derived matches may be incomplete: a component's project has no model; no supplied component owns or ties for a file or symbol's path; a feature links a component of a project with no supplied model (file or symbol query); or a model cannot express a path |
+| `code.owners` | For a file or symbol, the components that own its path, at most one per supplied project. Empty for a component |
+| `code.ties` | Paths that several components claim equally, each with `path` and `components`. A tied path is never matched |
+| `result` | `referenced`, or `unreferenced` when no feature references the code. `features` is then empty |
+| `features[]` | `ref`, `title`, `status`, `provenance`, `matches`, `decisions` and `research`, sorted by project and ID |
+| `features[].matches[]` | The architecture link (`ref`, `relation`, `state`, `provenance`) plus `match` and `via` |
+
+`match` is `direct` when the link is the reference itself, with `via: null`.
+It is `same_file`, also with `via: null`, when a file or symbol was asked about
+and the link names the same path but not that reference: the file of the symbol,
+a symbol in the file, or another symbol in the same file. This needs no optional
+input. Read `ref` to see what the feature links.
+It is `derived` when only the component model connects them, and `via` names
+the component. `provenance` describes the link, not the match. `decisions` and
+`research` have the same rows as a feature trace, so a decision with
+`relation: related` cites the same research without being linked to the feature.
+
+Exit 1 covers code that is `missing`, a match that is `stale` or `gap`, a missing
+decision or research record, and workspace validation errors. Other architecture
+links of a matched feature do not count. An `unreferenced` result alone exits 0.
+Reference kinds that `trace` does not accept, including `fp:n:`, exit 2.
+
+## `trace` on a research or decision record
+
+`data` has `subject`, `research`, `decisions`, `features` and `omitted_issues`
+in place of the feature shape, which is unchanged. The `subject` key identifies
+this shape. An error has `data: null`.
+
+| Key | Meaning |
+| --- | --- |
+| `subject` | The reference asked about |
+| `research[]` | The same rows as a feature trace, with `unreviewed` and `unsourced` kept. For `research:<id>`, that record. For `decision:<id>`, each record it cites, with `status: missing` when one does not exist |
+| `decisions[]` | For `research:<id>`, every decision citing it, whatever its status, with `relation: cites`. For `decision:<id>`, that decision, with `relation: subject`. The other keys match a feature trace |
+| `features[]` | `ref`, `found`, `status`, `provenance`, `title`, `reached_by`, `outcome`, `architecture` and `tasks` |
+| `features[].reached_by[]` | Each link that brings the feature in: the decision, or the research the feature cites itself, as `ref` with its `status`. `listed_by` is `both`, `feature` or `decision`, the record that holds the link |
+| `features[].outcome` | The feature's stated outcome as `text`, always with `state: unverified`, or `null` when none is stated |
+| `features[].architecture[]`, `features[].tasks[]` | The same rows as `architecture` and `links` in a feature trace. Tasks are always `unverified` |
+
+The command reads recorded intent, so it never says that an outcome was met,
+even for a feature that a person has accepted. A feature that only a decision
+lists and that does not exist has `found: false` and `status: missing`.
+
+A link between a feature and a listed decision that only one side records gives
+a warning, as does an approved decision that cites unreviewed research or an
+unsourced finding. Exit 1 covers a missing record, a `stale` or `gap`
+architecture link of any listed feature, and workspace validation errors. A
+record that led to nothing exits 0. An unknown ID, a malformed reference and a
+finding reference such as `research:0007#f1` exit 2.
 
 ## `export planning --json`
 

@@ -52,7 +52,7 @@ def test_planning_shows_meute_evidence_in_sandbox(planning_workspace, client_for
     assert 'name="viewport"' in response.text
     assert 'grid-template-areas: "features" "components" "tasks"' in response.text
     assert all(
-        href in ("./understand", "./discover")
+        href in ("./understand", "./discover", "./portfolio")
         or href.startswith(("#", "./understand?component=", "./refresh?token="))
         for href in Page(response.text).hrefs
     )

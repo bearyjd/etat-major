@@ -1,0 +1,11 @@
+# Where mermaid.min.js, LICENSE and THIRD_PARTY_NOTICES come from. All three are unmodified
+# files of one npm release. tests/test_planning_diagrams.py pins the hash.
+name = "mermaid"
+version = "13.0.0"
+license = "MIT"
+repository = "https://github.com/mermaid-js/mermaid"
+license_url = "https://github.com/mermaid-js/mermaid/blob/mermaid%4013.0.0/LICENSE"
+url = "https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz"
+integrity = "sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ=="
+file = "package/dist/mermaid.min.js"
+sha256 = "bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5"

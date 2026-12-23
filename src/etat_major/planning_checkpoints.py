@@ -40,7 +40,8 @@ _PROBLEMS = (
 )
 
 
-def _checkpoint(row: CheckpointRow) -> str:
+def checkpoint_item(row: CheckpointRow) -> str:
+    """Render one checkpoint's proof kind and derived state."""
     proofs = ", ".join(map(code, row.proofs))
     note = f" via {proofs}" if proofs else " (no recorded proof)"
     return f"{escape(row.title)} · {escape(row.proof)} · {state(row.state)}{note}"
@@ -49,7 +50,7 @@ def _checkpoint(row: CheckpointRow) -> str:
 def milestones_section(roadmap: Roadmap | None) -> str:
     """Render the derived state of every checkpoint, by milestone."""
     body = "".join(
-        f"<h3>{escape(row.title)}</h3>{bullets([_checkpoint(c) for c in row.checkpoints])}"
+        f"<h3>{escape(row.title)}</h3>{bullets([checkpoint_item(c) for c in row.checkpoints])}"
         for row in (roadmap.milestones if roadmap is not None else ())
         if row.checkpoints
     )

@@ -33,6 +33,7 @@ from etat_major.manual_review import MANUAL_REVIEW_LABEL, ManualReview, load_man
 from etat_major.meute import MeuteEvidence, MeuteSnapshot, load_meute
 from etat_major.planning_architecture import ArchRow, architecture_rows, outside_link_counts
 from etat_major.planning_checkpoints import CheckpointLinks, checkpoint_links
+from etat_major.planning_diagrams import Diagrams, load_diagrams
 from etat_major.planning_issues import (
     RefreshDiagnostics,
     RefreshIssueLog,
@@ -43,6 +44,7 @@ from etat_major.planning_issues import (
     public_issue,
 )
 from etat_major.planning_roadmap import Roadmap, build_roadmap
+from etat_major.portfolio import IssueLog, Portfolio, build_portfolio
 from etat_major.records import Feature
 from etat_major.refs import PROJECT_ID
 from etat_major.taskfile import TaskFileError
@@ -74,6 +76,7 @@ class PlanningInputs:
     source_revision: str | None = None
     floorplan_revision: str | None = None
     trail_revision: str | None = None
+    portfolio: bool = False  # also describe the other projects, for the portfolio page
 
 
 @dataclass(frozen=True)
@@ -130,8 +133,10 @@ class PlanningView:
     roadmap: Roadmap | None = None
     _understand: Understand | None = field(default=None, repr=False, compare=False)
     _discover: DiscoverView | None = field(default=None, repr=False, compare=False)
+    _diagrams: Diagrams | None = field(default=None, repr=False, compare=False)
     _outside_links: Mapping[str, int] | None = field(default=None, repr=False, compare=False)
     _checkpoint_links: CheckpointLinks | None = field(default=None, repr=False, compare=False)
+    _portfolio: Portfolio | None = field(default=None, repr=False, compare=False)
     _refresh_diagnostics: RefreshDiagnostics | None = field(default=None, repr=False, compare=False)
 
 
@@ -326,6 +331,8 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
     shared: Counter[str] = Counter()
     refresh = RefreshIssueLog()
     issue_filter = project_issue_filter(project, shared, refresh)
+    log = IssueLog() if inputs.portfolio else None
+    issue_filter = log.observe(issue_filter) if log is not None else issue_filter
     inventory = load_workspace(inputs.workspace, issue_filter=issue_filter)
     ws = _scoped_intent(inventory, project)
     sources: list[SourceRow] = []
@@ -358,6 +365,10 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         for feature, row in zip(ws.features, report.features, strict=True)
     )
     execution = _load_execution_links(inputs, task_keys, sources, issues)
+    roadmap = build_roadmap(ws, project, report)
+    portfolio = None
+    if log is not None:
+        portfolio = build_portfolio(inputs.workspace, inventory, project, (report, roadmap), log)
     for issue in issues:
         refresh.record(issue)
     return PlanningView(
@@ -367,16 +378,18 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         _task_rows(report, titles),
         tuple(sources),
         tuple(map(public_issue, (*workspace_issues, *issues))),
-        _understand=build(inputs, model, indexes, sources, digests),
+        _understand=build(inputs, model, indexes, sources, digests, git.head),
         _discover=build_discover_page(
             ws, project, sum(shared.values()), workspace=inputs.workspace, inventory=inventory
         ),
         meute=_public_meute(report.meute),
         manual_review=manual,
         execution_links=execution,
-        roadmap=build_roadmap(ws, project, report),
+        roadmap=roadmap,
+        _diagrams=load_diagrams(inputs.workspace, project),
         _outside_links=outside_link_counts(ws.features),
         _checkpoint_links=checkpoint_links(ws, project),
+        _portfolio=portfolio,
         _refresh_diagnostics=refresh.snapshot(),
     )
 

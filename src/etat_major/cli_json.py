@@ -4,7 +4,9 @@ import json
 import sys
 from dataclasses import fields, is_dataclass
 
-from etat_major.records import Decision
+from etat_major.code_trace import CodeTrace, FeatureReason
+from etat_major.consequences import Consequences, FeatureLine
+from etat_major.records import Decision, Feature
 from etat_major.refs import Ref
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_source_url, public_text, safe
@@ -103,16 +105,20 @@ def _trace_architecture(row: ArchLine) -> dict[str, object]:
     return data
 
 
+def _feature_summary(feature: Feature) -> dict[str, object]:
+    return {
+        "ref": str(feature_ref(feature)),
+        "title": public_text(feature.title),
+        "status": feature.status,
+        "provenance": "human",
+    }
+
+
 def trace_data(trace: Trace, omitted_issues: int) -> dict[str, object]:
     feature = trace.feature
     return {
-        "feature": {
-            "ref": str(feature_ref(feature)),
-            "title": public_text(feature.title),
-            "status": feature.status,
-            "outcome": None if feature.outcome is None else public_text(feature.outcome),
-            "provenance": "human",
-        },
+        "feature": _feature_summary(feature)
+        | {"outcome": None if feature.outcome is None else public_text(feature.outcome)},
         "research": _trace_value(trace.research),
         "decisions": _trace_value(trace.decisions),
         "architecture": [_trace_architecture(row) for row in trace.architecture],
@@ -130,6 +136,39 @@ def trace_issues(trace: Trace) -> tuple[Issue, ...]:
     )
 
 
+def _feature_reason(row: FeatureReason) -> dict[str, object]:
+    return _feature_summary(row.trace.feature) | {
+        "matches": _trace_value(row.matches),
+        "decisions": _trace_value(row.trace.decisions),
+        "research": _trace_value(row.trace.research),
+    }
+
+
+def code_trace_data(code: CodeTrace, omitted_issues: int) -> dict[str, object]:
+    return {
+        "code": {
+            "ref": public_text(str(code.ref)),
+            "state": code.state,
+            "component_matches": code.component_matches,
+            "owners": _trace_value(code.owners),
+            "ties": _trace_value(code.ties),
+        },
+        "result": "referenced" if code.features else "unreferenced",
+        "features": [_feature_reason(row) for row in code.features],
+        "omitted_issues": omitted_issues,
+    }
+
+
+def code_trace_issues(code: CodeTrace) -> tuple[Issue, ...]:
+    missing = Issue(str(code.ref), "ref", "missing: not found in the supplied input")
+    return ((missing,) if code.state == "missing" else ()) + tuple(
+        Issue(str(feature_ref(row.trace.feature)), "architecture", f"{match.state}: {match.ref}")
+        for row in code.features
+        for match in row.matches
+        if match.state in ARCHITECTURE_PROBLEM_STATES
+    )
+
+
 def decisions_data(decisions: list[Decision], omitted_issues: int) -> dict[str, object]:
     return {
         "decisions": [
@@ -143,3 +182,36 @@ def decisions_data(decisions: list[Decision], omitted_issues: int) -> dict[str, 
         ],
         "omitted_issues": omitted_issues,
     }
+
+
+def _consequence_feature(row: FeatureLine) -> dict[str, object]:
+    return {
+        "ref": public_text(str(row.ref)),
+        "found": row.found,
+        "status": row.status,
+        "provenance": row.provenance,
+        "title": public_text(row.title),
+        "reached_by": _trace_value(row.reached_by),
+        "outcome": _trace_value(row.outcome),
+        "architecture": [_trace_architecture(link) for link in row.architecture],
+        "tasks": _trace_value(row.tasks),
+    }
+
+
+def consequences_data(found: Consequences, omitted_issues: int) -> dict[str, object]:
+    return {
+        "subject": public_text(str(found.subject)),
+        "research": _trace_value(found.research),
+        "decisions": _trace_value(found.decisions),
+        "features": [_consequence_feature(row) for row in found.features],
+        "omitted_issues": omitted_issues,
+    }
+
+
+def consequences_issues(found: Consequences) -> tuple[Issue, ...]:
+    return tuple(
+        Issue(str(row.ref), "architecture", f"{link.state}: {link.ref}")
+        for row in found.features
+        for link in row.architecture
+        if link.state in ARCHITECTURE_PROBLEM_STATES
+    )

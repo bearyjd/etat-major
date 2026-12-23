@@ -71,6 +71,20 @@ page again if its Update link was loaded before a service restart.
 
 **Understand** opens the component inspector at `./understand`. Follow a component to an owned file and select a symbol to inspect its recorded callers and callees. The inspector uses the same refreshed snapshot as Planning and Fleet. Excerpts require an immutable source export and matching source and Trail revisions. Leave `--immutable-source` unset for a working tree. Revisions apply to the recording bytes loaded at startup. After a refresh replaces a recording, its revision is unknown and changed Trail recordings have no excerpts. Restart with the matching revisions to establish a new baseline.
 
+**Recordings differ from the repository HEAD** appears at the top of Planning and
+Understand when a usable Floorplan or Trail recording has a revision
+(`--floorplan-revision`, `--trail-revision`) other than the `HEAD` of `--repo`. It
+names the recording, both revisions, the facts that may be out of date and the step
+to refresh it: `etat-major floorplan refresh` ([Floorplan runner](FLOORPLAN-RUNNER.md))
+or `run_trail()` ([Trail adapter](contracts/trail-adapter.md#building-a-fresh-local-graph)).
+A person runs that step and restarts the service with the new revision. To keep
+excerpts, also update `--source-revision` and `--immutable-source`. Different
+revisions do not prove that a fact is wrong or which revision is older.
+With no known revision or no readable `HEAD`, the recording is listed as not
+compared. A match shows nothing. `HEAD` is read when the snapshot loads, so select
+**Update Planning** after new commits. Pull-request, release and Meute recordings
+carry no repository revision and are not compared. The JSON exports are unchanged.
+
 Missing or invalid optional inputs are listed under Sources. Planning shows
 details for diagnostics attributed to the selected project and counts for
 shared decision and research diagnostics. The shared counts are reported
@@ -121,6 +135,53 @@ stops at 100 rows and counts the rest. The list is derived on each load, stores
 nothing, is not a status or a score, and is not in the JSON export. It appears
 only when there is something to list, and says when task or milestone records
 have problems that may hide a link.
+
+## Diagrams
+
+List Mermaid files in the project's vision file (`visions/PROJECT.md`):
+
+```yaml
+diagrams: [diagrams/latency-flow.mmd]
+```
+
+The page draws each one under **Diagrams** and always includes its escaped source. The
+source is what you see in a tab that allows no scripts, such as a frame with a bare
+`sandbox` attribute. A frame with `sandbox="allow-scripts"` draws the diagrams, and its
+origin stays opaque.
+
+- The page shows the first 10 diagrams, each at most 48 KiB, because Mermaid refuses more
+  than 50,000 characters. It counts the rest.
+- A missing, oversized, symlinked, empty or non-UTF-8 file gets a message with its name.
+  So does a diagram that Mermaid cannot draw, and its source stays open. These messages do
+  not block **Update Planning** and are not in the JSON export, which is unchanged.
+- Locations and tokens in the source are redacted as in other fields, and the page says so.
+  That covers URLs and text such as `/api/scan`, also in a label like `a[/api/scan]`, and
+  can keep a diagram from being drawn. Only a complete slanted shape with no other slash in
+  its text, such as `a[/Input/]`, keeps its slashes, so a single name there is shown.
+- Links, click handlers, images and HTML labels in a diagram do nothing. Directives and
+  front matter cannot change the security settings.
+
+Mermaid 13.0.0 (MIT) ships inside the package and is served from the loopback server. Its
+license, source URL and hash are in `src/etat_major/vendor/mermaid/`.
+
+Safeguards, in order:
+
+1. Mermaid runs with `securityLevel: "strict"` and no link schemes. It ignores those keys
+   in diagram text.
+2. The drawing is parsed as an inert SVG document. Only listed SVG elements are kept, and
+   event attributes and links that leave the page are removed. It then goes into a shadow
+   root in a clipped box, so its styles cannot reach or cover the page.
+3. A page with a diagram to draw adds `script-src 'self'` to the policy, and nothing else.
+   There is no `unsafe-eval`, inline script or remote origin, and images, fonts and
+   connections stay blocked. `'self'` is used because the page can also be served through a
+   proxy prefix, and because one rendered snapshot answers many requests, so a nonce would
+   repeat. Pages without a diagram to draw keep the earlier policy.
+4. Styles need no new exception. The policy already allowed inline styles for the page's
+   own style block, and Mermaid's drawings use the same allowance.
+
+A diagram can still be slow to lay out, which can hold up its own tab.
+
+## JSON and recorded evidence
 
 The same view is available as JSON at `/project.json`. Both routes use the
 startup configuration. The browser page includes its styles inline and uses
@@ -189,10 +250,31 @@ to 20, in a read-only text box. It is the text `research brief` writes (findings
 questions and the UX checklist), with the same redaction check; a refused field is named, and neither the brief nor the
 title is shown. A duplicated feature ID gets no brief. A feature whose text or
 brief is over 8,192 characters is left to the CLI. When the page would be too
-large, briefs are dropped first, then the review checklists, then the UX groups. The page runs no script, so select and copy the text yourself, and
+large, briefs are dropped first, then the review checklists, then the UX groups. The Discover page runs no script, so select and copy the text yourself, and
 read it before it leaves your machine. Importing the answer stays a CLI step.
 Unreviewed research gets a short review checklist; marking it `reviewed` is
 still your own edit of the record file. Briefs are in no export.
+
+## Portfolio page
+
+`GET /portfolio` is a read-only page of every project in the workspace: vision,
+Now, Next and Later milestones, checkpoint states, blocked tasks and record
+errors. Planning links to it. A project with no records or only invalid ones
+still has a card, so it does not hide the others. Component files are not
+checked there.
+
+Evidence is configured for one project. Its card shows the same states as this
+page. In the other projects, checkpoints that need a commit, pull request, check
+or release read `unverified`, and the page says why. To see their evidence, start
+another service with that `--project`. Acceptance is part of the task record, so
+it counts in every project.
+
+The page lists up to 50 projects and 20 milestones, blocked tasks and record
+errors per project, stays under 256 KiB, and says what was cut. The order is not
+a ranking, and nothing is scored or added up across projects. **Update
+Portfolio** reloads the snapshot of all the pages. A new error in another project,
+or in any vision, appears on the card and does not refuse the update. The data is
+in no export. See the [design](PORTFOLIO.md).
 
 ## Add a legacy Codeman Planning tab
 

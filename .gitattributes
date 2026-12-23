@@ -1,0 +1,3 @@
+# The hash of the vendored build is pinned, so Git must never convert its line endings.
+src/etat_major/vendor/** -text linguist-vendored
+*.min.js -diff

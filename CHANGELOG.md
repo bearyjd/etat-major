@@ -21,12 +21,39 @@ key. Remove the key before rolling back.
   last `Capability:` line in the answer format. The import refuses oversized or sensitive values.
   The Discover page shows it. The Discover JSON export and the revision of records without the
   field are unchanged.
+- `trace` also accepts a code reference (`component:<project>/<id>`, `fp:f:<path>` or
+  `trail:<path>#<symbol>`) and lists the features whose architecture links reference that code,
+  with their decisions, rejected and postponed included, and research. Links to the same file
+  but not the exact reference are labelled `same_file`. With `--components`, matches made only
+  through component ownership are labelled `derived`. Code no feature links reads
+  `no feature references this`. `etat-major/trace@1` gains a second `data` shape, returned only for
+  code references; output for `feature:` references is unchanged.
+- `trace` also accepts `research:<id>` and `decision:<id>` and lists what the record led to: the
+  decisions citing the research (rejected and postponed included) or the research behind the
+  decision, then the linked features with their code links, tasks and stated outcome. Outcomes
+  always read `unverified`. `etat-major/trace@1` gains another `data` shape, returned only for
+  these references; output for `feature:` references is unchanged.
 - The loopback Planning page shows task dependencies: what each task depends on, what needs it,
   the derived board state of each, and the unmet dependencies that block it, plus a project list
   in dependency order. It is read-only, and the Planning JSON export is unchanged.
+- The loopback Planning page draws the Mermaid diagrams listed in the vision file
+  (`diagrams/*.mmd`) and always includes their escaped source. Unusable files are named. Mermaid
+  13.0.0 (MIT) is bundled in the package, which makes the wheel larger, and runs in strict mode.
+  Only a page with a diagram to draw allows scripts, and only from the loopback server. The
+  Planning JSON export is unchanged.
 - The loopback Planning page lists milestones without checkpoints and checkpoints that no task
   links to, with what would have to be recorded for each. The list is derived, stores nothing
   and is not a status or a score. The Planning JSON export is unchanged.
+- The loopback Planning and Understand pages show a notice when the Floorplan or Trail recording was
+  made at a revision other than the `HEAD` of `--repo`. It names the recording, both revisions, the
+  facts that may be out of date and the documented step a person runs to refresh it. A recording
+  without a known revision, or a missing repository, is listed as not compared. No Git command is
+  added and the JSON exports are unchanged.
+- The loopback server has a read-only portfolio page, `GET /portfolio`. It lists every project of
+  the workspace with its vision, Now, Next and Later milestones, checkpoint states, blocked tasks
+  and record errors, within project, row and page limits. Evidence is configured for one project,
+  so checkpoints of the others that need it read `unverified`. It has no ranking, score or total,
+  and the CLI and JSON exports are unchanged.
 
 ### Changed
 

@@ -6,6 +6,7 @@ from html import escape
 from urllib.parse import urlencode
 
 from etat_major.components_seed import PROPOSAL_KIND
+from etat_major.freshness import freshness_notice
 from etat_major.planning_issues import planning_text
 from etat_major.understand import PAGE, TIES, UNOWNED, Understand, excerpt, token
 
@@ -120,6 +121,8 @@ def _status(view):
         f"{a.label}: {a.status} · {a.freshness} · snapshot {display(a.revision or 'unknown')}"
         for a in view.artifacts
     ]
+    if any(a.freshness != "unknown" for a in view.artifacts):
+        values.append("Fresh and stale compare with the source revision, not with HEAD.")
     owned = len(view.owner) - len(view.files.get(UNOWNED, ())) - len(view.files.get(TIES, ()))
     if all(a.status != "present" for a in view.artifacts):
         values.append("File coverage unavailable.")
@@ -219,7 +222,7 @@ def render(nav):
         f"<title>Understand · {display(view.project)}</title><style>{_STYLE}</style></head><body>"
         '<header><nav><a href="./planning">Planning</a></nav>'
         f"<h1>{display(view.project)} · Understand</h1>"
-        f"{_status(view)}</header>"
+        f"{_status(view)}{freshness_notice(view)}</header>"
     )
     components = nav.listing(
         "components",

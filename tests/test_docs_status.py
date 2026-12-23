@@ -41,6 +41,8 @@ def test_stale_status_is_gone(name, stale):
         ("docs/BRIEF-HANDOFF.md", "The send (option C) shipped in"),
         ("docs/DELIVERY-ROADMAP.md", "v0.11.13"),
         ("docs/VISUALIZATION-ROADMAP.md", "v0.11.9"),
+        ("docs/VISUALIZATION-ROADMAP.md", "with a bundled, pinned Mermaid in strict mode"),
+        ("AGENTS.md", "on 2026-12-22 one bundled browser library: Mermaid (MIT)"),
         ("docs/NEXT.md", "v0.11.13"),
         ("docs/NEXT.md", "unreleased decision-draft"),
         ("docs/RESEARCH-EXPANSION.md", "UX review section of the project brief"),
