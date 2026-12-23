@@ -67,6 +67,8 @@ page again if its Update link was loaded before a service restart.
 | `--meute` | [Recorded Meute snapshot](contracts/meute-recording.md) for the configured project. |
 | `--manual-review` | [Manual Anthropic API review descriptor](contracts/manual-review.md) for an existing task. |
 | `--execution-links` | [Recorded execution links](contracts/execution-links.md) for matching tasks. |
+| `--junit` | [Recorded JUnit XML](contracts/acceptance-tests.md) whose tests name acceptance items. |
+| `--junit-revision` | Full Git commit SHA at which the `--junit` file was recorded. |
 | `--codeman-origin` | Optional trusted HTTPS origin used to display Codeman session URLs. |
 
 **Understand** opens the component inspector at `./understand`. Follow a component to an owned file and select a symbol to inspect its recorded callers and callees. The inspector uses the same refreshed snapshot as Planning and Fleet. Excerpts require an immutable source export and matching source and Trail revisions. Leave `--immutable-source` unset for a working tree. Revisions apply to the recording bytes loaded at startup. After a refresh replaces a recording, its revision is unknown and changed Trail recordings have no excerpts. Restart with the matching revisions to establish a new baseline.
@@ -198,6 +200,12 @@ without that key. Meute evidence fills only the Generated rung.
 With `--manual-review path/to/review.yaml`, that task's Generated evidence
 includes the labeled manual review alongside recorded Meute reports. A valid
 descriptor appears under `manual_review` in `/project.json`.
+
+With `--junit path/to/junit.xml`, **Acceptance test evidence** lists each acceptance item
+with the tests that named it, their result and their revision, and
+`/project.json` carries `acceptance_tests`. Only results at the `HEAD` of `--repo`
+count as current. A pass is not human acceptance and changes no state. See
+[acceptance test evidence](contracts/acceptance-tests.md).
 
 Configured execution links appear under **Recorded handoff context** on the
 matching task and in `execution_links` in `/project.json`. Copy a session URL

@@ -9,6 +9,12 @@ from functools import partial
 from pathlib import Path
 from typing import Literal
 
+from etat_major.acceptance_tests import (
+    ACCEPTANCE_TESTS_LABEL,
+    AcceptanceTests,
+    match_tests,
+    supplied_revision,
+)
 from etat_major.components import MAX_PROJECT_ID_LENGTH, ComponentModel, load_components
 from etat_major.components_seed import PROPOSAL_KIND
 from etat_major.discover_view import DiscoverView, build_discover_page
@@ -28,6 +34,7 @@ from etat_major.execution_links import (
     load_execution_links,
 )
 from etat_major.floorplan import load_graph_recording
+from etat_major.junit_xml import JUnitReport, load_junit
 from etat_major.localfiles import entry_mode, open_directory
 from etat_major.manual_review import MANUAL_REVIEW_LABEL, ManualReview, load_manual_review
 from etat_major.meute import MeuteEvidence, MeuteSnapshot, load_meute
@@ -56,6 +63,7 @@ from etat_major.workspace import Issue, Workspace, feature_ref, load_workspace
 
 MEUTE_SOURCE_LABEL = "Meute reports"
 PLANNING_SCHEMA = "etat-major/planning@1"
+_OPTIONAL_KEYS = ("meute", "manual_review", "execution_links", "roadmap", "acceptance_tests")
 
 
 @dataclass(frozen=True)
@@ -76,6 +84,9 @@ class PlanningInputs:
     source_revision: str | None = None
     floorplan_revision: str | None = None
     trail_revision: str | None = None
+    junit: Path | None = None
+    junit_revision: str | None = None
+    junit_startup_digest: str | None = None  # the bytes that junit_revision was given for
     portfolio: bool = False  # also describe the other projects, for the portfolio page
 
 
@@ -131,12 +142,14 @@ class PlanningView:
     manual_review: ManualReview | None = None
     execution_links: ExecutionLinks | None = None
     roadmap: Roadmap | None = None
+    acceptance_tests: AcceptanceTests | None = None
     _understand: Understand | None = field(default=None, repr=False, compare=False)
     _discover: DiscoverView | None = field(default=None, repr=False, compare=False)
     _diagrams: Diagrams | None = field(default=None, repr=False, compare=False)
     _outside_links: Mapping[str, int] | None = field(default=None, repr=False, compare=False)
     _checkpoint_links: CheckpointLinks | None = field(default=None, repr=False, compare=False)
     _portfolio: Portfolio | None = field(default=None, repr=False, compare=False)
+    _junit_digest: str | None = field(default=None, repr=False, compare=False)
     _refresh_diagnostics: RefreshDiagnostics | None = field(default=None, repr=False, compare=False)
 
 
@@ -290,6 +303,16 @@ def _load_supplemental(
     return meute, manual
 
 
+def _load_junit(
+    inputs: PlanningInputs, sources: list[SourceRow], issues: list[Issue]
+) -> JUnitReport | None:
+    revision = supplied_revision("serve", inputs.junit, inputs.junit_revision)
+    if inputs.junit is None:
+        return None
+    read = partial(load_junit, revision=revision, startup_digest=inputs.junit_startup_digest)
+    return _recorded(ACCEPTANCE_TESTS_LABEL, inputs.junit, read, sources, issues, fallback=None)
+
+
 def _load_execution_links(
     inputs: PlanningInputs,
     tasks: set[str],
@@ -366,6 +389,10 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
     )
     execution = _load_execution_links(inputs, task_keys, sources, issues)
     roadmap = build_roadmap(ws, project, report)
+    junit = _load_junit(inputs, sources, issues)
+    recorded_tests = None
+    if junit is not None:  # the inventory still holds features that repeat an id
+        recorded_tests = match_tests(inventory.features, junit, git.head, project=project)
     portfolio = None
     if log is not None:
         portfolio = build_portfolio(inputs.workspace, inventory, project, (report, roadmap), log)
@@ -386,6 +413,8 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         manual_review=manual,
         execution_links=execution,
         roadmap=roadmap,
+        acceptance_tests=recorded_tests,
+        _junit_digest=junit.digest if junit is not None else None,
         _diagrams=load_diagrams(inputs.workspace, project),
         _outside_links=outside_link_counts(ws.features),
         _checkpoint_links=checkpoint_links(ws, project),
@@ -398,6 +427,7 @@ def inputs_parser(parser: ArgumentParser) -> None:
     parser.add_argument("--workspace", type=Path, required=True, help="intent workspace directory")
     parser.add_argument("--project", required=True, help="project identifier in the workspace")
     parser.add_argument("--codeman-origin", help="trusted HTTPS origin for session context")
+    parser.add_argument("--junit-revision", help="full commit SHA the --junit file was run at")
     for artifact in ("source", "floorplan", "trail"):
         parser.add_argument(
             f"--{artifact}-revision", help=f"trusted {artifact} snapshot commit SHA"
@@ -413,6 +443,7 @@ def inputs_parser(parser: ArgumentParser) -> None:
         ("meute", "recorded Meute snapshot YAML"),
         ("manual-review", "recorded manual Anthropic API review YAML"),
         ("execution-links", "recorded task execution links YAML"),
+        ("junit", "recorded JUnit XML whose tests name acceptance items"),
     ):
         parser.add_argument(f"--{flag}", type=Path, help=description)
 
@@ -435,6 +466,8 @@ def inputs_from_args(args: Namespace) -> PlanningInputs:
         trail_revision=args.trail_revision,
         execution_links=args.execution_links,
         codeman_origin=args.codeman_origin,
+        junit=args.junit,
+        junit_revision=args.junit_revision,
     )
 
 
@@ -443,7 +476,7 @@ def planning_payload(view: PlanningView) -> dict:
     payload = asdict(replace(view, **dict.fromkeys(private)))
     for field_name in private:
         payload.pop(field_name)
-    for field_name in ("meute", "manual_review", "execution_links", "roadmap"):
+    for field_name in _OPTIONAL_KEYS:
         if payload[field_name] is None:
             payload.pop(field_name)
     return {"schema": PLANNING_SCHEMA, **payload}

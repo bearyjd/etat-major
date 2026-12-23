@@ -2,11 +2,12 @@
 
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
 
+from etat_major.acceptance_tests import AcceptanceTests, match_tests
 from etat_major.evidence_git import GitEvidence, load_git
 from etat_major.evidence_records import (
     GeneratedArtifact,
@@ -17,6 +18,7 @@ from etat_major.evidence_records import (
     resolve_task_keys,
 )
 from etat_major.floorplan import FloorplanIndex
+from etat_major.junit_xml import load_junit
 from etat_major.meute import MeuteEvidence, MeuteSnapshot, load_meute, resolve_meute
 from etat_major.planning import BoardColumn, BoardEvidence, derive_board_column
 from etat_major.records import ArchitectureLink, Feature
@@ -76,6 +78,7 @@ class ProgressReport:
     omitted_issues: int
     version: Literal[1] = 1
     meute: MeuteEvidence | None = None
+    acceptance_tests: AcceptanceTests | None = None
 
 
 def _key(task: Task | Feature) -> str:
@@ -388,6 +391,8 @@ def load_progress(
     use_clock: bool = True,
     indexes: ArchitectureIndexes = _EMPTY_ARCHITECTURE_INDEXES,
     meute: Path | None = None,
+    junit: Path | None = None,
+    junit_revision: str | None = None,
 ) -> ProgressReport:
     try:
         intent = load_workspace(workspace)
@@ -398,4 +403,8 @@ def load_progress(
     if today is None and use_clock:
         today = datetime.now(UTC).date()
     snapshot = load_meute(meute) if meute is not None else None
-    return derive_progress(intent, git, pull_requests, artifacts, today, indexes, meute=snapshot)
+    report = derive_progress(intent, git, pull_requests, artifacts, today, indexes, meute=snapshot)
+    if junit is None:
+        return report
+    tests = match_tests(intent.features, load_junit(junit, revision=junit_revision), git.head)
+    return replace(report, acceptance_tests=tests)

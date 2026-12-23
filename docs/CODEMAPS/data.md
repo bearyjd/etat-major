@@ -10,6 +10,7 @@ Git holds intent (Markdown + YAML frontmatter); recorded JSON/YAML are read-only
 | `prs.json`, `releases.json` | evidence_records.load_prs, load_releases | 4 MiB; recorded-array checks | contracts/progress-evidence.md |
 | local git repo | evidence_git.load_git (via renames._git_result) | git output 16 MiB | progress-evidence.md |
 | Meute snapshot YAML | meute.load_meute, resolve_meute | 256 KiB; 256 report rows | contracts/meute-recording.md |
+| JUnit XML | junit_xml.load_junit | 8 MiB, 32 levels, 50,000 tests | contracts/acceptance-tests.md |
 | Manual review YAML | manual_review.load_manual_review | 8 KiB | contracts/manual-review.md |
 | Execution links YAML | execution_links (pydantic, per project) | 64 KiB; 256 rows | contracts/execution-links.md |
 | Component model YAML | components.load_component_workspace/load_components | 1 MiB; 500 components, 1000 paths, id lengths 128/256 | contracts/components.md |

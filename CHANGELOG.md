@@ -54,6 +54,14 @@ key. Remove the key before rolling back.
   and record errors, within project, row and page limits. Evidence is configured for one project,
   so checkpoints of the others that need it read `unverified`. It has no ranking, score or total,
   and the CLI and JSON exports are unchanged.
+- `progress`, `serve` and `export planning` accept `--junit FILE`, a recorded JUnit XML file whose
+  tests name acceptance items through the property `etat-major.acceptance`
+  (`feature:<project>/<id>#<item>`). They show the tests, results and revision per item. The
+  revision comes from `--junit-revision` or the property `etat-major.revision`, never from a guess,
+  and a result from another revision is never shown as current. A pass is not human acceptance and
+  changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
+  `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
+  schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
 
 ### Changed
 

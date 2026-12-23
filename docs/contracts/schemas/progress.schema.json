@@ -9,6 +9,72 @@
     "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}}
   },
   "$defs": {
+    "acceptanceTests": {
+      "description": "Recorded test results per acceptance item. Present only with --junit. A pass is not human acceptance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["current_revision", "tests_read", "items", "unmatched", "other_projects", "complete", "omitted"],
+      "properties": {
+        "current_revision": {"$ref": "#/$defs/nullableCommit"},
+        "tests_read": {"type": "integer", "minimum": 0},
+        "items": {"type": "array", "maxItems": 2000, "items": {"$ref": "#/$defs/itemTests"}},
+        "unmatched": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref", "test", "reason"],
+            "properties": {
+              "ref": {"type": "string", "maxLength": 256},
+              "test": {"type": "string", "maxLength": 256},
+              "reason": {"enum": ["malformed", "unknown-feature", "unknown-item", "repeated-item", "not-on-a-test"]}
+            }
+          }
+        },
+        "other_projects": {"type": "integer", "minimum": 0},
+        "complete": {"type": "boolean"},
+        "omitted": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {"type": "integer", "minimum": 1},
+            "acceptance_items": {"type": "integer", "minimum": 1},
+            "tests": {"type": "integer", "minimum": 1},
+            "unmatched": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "itemTests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feature", "item", "state", "tests", "omitted_tests"],
+      "properties": {
+        "feature": {"type": "string"},
+        "item": {"type": "string", "maxLength": 128},
+        "state": {"enum": ["passed", "failed", "skipped", "unverified", "other-revision", "unknown-revision", "unnamed"]},
+        "tests": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "result", "revision", "comparison"],
+            "properties": {
+              "name": {"type": "string", "maxLength": 256},
+              "result": {"enum": ["passed", "failed", "skipped", "unverified"]},
+              "revision": {"$ref": "#/$defs/nullableCommit"},
+              "comparison": {"enum": ["current", "other", "unknown"]}
+            }
+          }
+        },
+        "omitted_tests": {"type": "integer", "minimum": 0}
+      }
+    },
+    "nullableCommit": {
+      "anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}]
+    },
     "issue": {
       "type": "object",
       "additionalProperties": false,
@@ -86,7 +152,8 @@
           }
         },
         "omitted_issues": {"type": "integer", "minimum": 0},
-        "meute": {"$ref": "#/$defs/meute"}
+        "meute": {"$ref": "#/$defs/meute"},
+        "acceptance_tests": {"$ref": "#/$defs/acceptanceTests"}
       }
     },
     "meute": {

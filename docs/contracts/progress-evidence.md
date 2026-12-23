@@ -35,6 +35,10 @@ Optional `--graph` and `--trail` accept recorded Floorplan and Trail indexes. Us
 Optional `--meute FILE` reads one [recorded Meute snapshot](meute-recording.md)
 offline. A configured input that is unreadable or invalid gives exit code 2.
 
+Optional `--junit FILE`, with `--junit-revision SHA` when the file states none, adds
+[test evidence per acceptance item](acceptance-tests.md) as `data.acceptance_tests`. It
+changes no rung, state or exit code of a valid report.
+
 ## Linking and proofs
 
 - Commit trailers take precedence over a task branch name, which takes precedence over a standalone `Task: <project>/<id>` line in a PR body. Several valid trailers can link one commit to several tasks. Branch names with multiple possible project/id splits resolve when exactly one split matches a workspace task. A PR's merge SHA or explicitly recorded head SHA can supply its trailer link.
