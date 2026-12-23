@@ -242,6 +242,8 @@ def run_serve(args: Namespace) -> int:
         raise TaskFileError(Path("serve"), "port", "expected a port from 1 to 65535")
     inputs = replace(_startup_paths(inputs_from_args(args)), portfolio=True)
     view = load_planning_view(inputs)
+    # A supplied test revision holds only for the file bytes that were read at startup.
+    inputs = replace(inputs, junit_startup_digest=view._junit_digest or "")
     try:
         import uvicorn
 

@@ -147,7 +147,8 @@ schema update or an `@2` marker. A client must treat `schema` as the
 compatibility gate and reject values it does not know.
 Top-level keys include `schema`, `project`, `features`, `components`, `tasks`,
 `sources`, `issues` and `version`. The `meute`, `manual_review` and
-`execution_links` keys appear only when those inputs are supplied. The optional
+`execution_links` keys, and [`acceptance_tests`](acceptance-tests.md) for `--junit`,
+appear only when those inputs are supplied. The optional
 [`roadmap`](planning-roadmap.md) section exposes milestone horizons, membership,
 task blockers and authored acceptance items. Keys are
 sorted, output is indented two spaces and ends with one newline, so the same
