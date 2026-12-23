@@ -170,8 +170,12 @@ What it cannot see:
 - An edit made in the same commit as the review, which includes a squash merge that joins them.
 - A rename that also changes the record ID and is spread over two commits. The commit that added
   the new file then counts as the one that recorded the review.
-- What a hidden value was. Links, paths and credentials are redacted, so a changed line can look
-  the same on both sides. Line-ending changes are ignored.
+- What a hidden value was. Links, paths and some well-known token formats are redacted, so a
+  changed line can look the same on both sides. Line-ending changes are ignored.
+
+The redaction is best effort, not secret scanning. Other secrets and private details in a changed
+line, such as passwords, API keys, bearer tokens, private keys, email addresses and host names,
+are shown as written on the page and in the export. Check a diff before you share it.
 
 The repository is the nearest one at or above `--workspace`, not `--repo`. Git runs read-only
 with the hardened settings, nothing is stored, and no review is changed or withdrawn. See

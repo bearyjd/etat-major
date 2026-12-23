@@ -57,7 +57,7 @@ class ReviewChanges:
     reason: Reason | None = None  # only when unverified
     commit: str | None = None  # the commit that recorded the review
     uncommitted: bool = False  # the file differs from HEAD
-    diff: tuple[str, ...] = ()  # redacted lines that start with "@@", "-" or "+"
+    diff: tuple[str, ...] = ()  # best-effort redaction; starts with "@@", "-" or "+"
     omitted_lines: int = 0
 
 

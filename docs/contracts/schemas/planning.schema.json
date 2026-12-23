@@ -96,7 +96,7 @@
         "reason": {"enum": ["no-repository", "not-committed", "incomplete-history", "unreadable", "ambiguous", "limit", null]},
         "commit": {"$ref": "#/$defs/nullableCommit"},
         "uncommitted": {"type": "boolean"},
-        "diff": {"type": "array", "maxItems": 40, "items": {"type": "string", "maxLength": 258}},
+        "diff": {"description": "Changed lines. Redaction is best effort (links, paths and some well-known token formats); other secrets pass through.", "type": "array", "maxItems": 40, "items": {"type": "string", "maxLength": 258}},
         "omitted_lines": {"type": "integer", "minimum": 0}
       }
     },

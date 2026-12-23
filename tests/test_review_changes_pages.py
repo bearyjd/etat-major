@@ -68,6 +68,19 @@ def _pages(repo):
     return discover_html.render(view._discover), planning_html.render(view)
 
 
+def test_pages_say_that_redaction_is_best_effort(repo):
+    key, path, record = CASES[-1]
+    repo.commit(NOTE, research())
+    repo.commit(path, record("one", True))
+    repo.write(NOTE, research(body="password: hunter2"))
+    repo.write(path, record("password: hunter2", True))
+    assert any("password: hunter2" in line for line in repo.changes(key).diff)
+    for page in _pages(repo):
+        assert "password: hunter2" in page  # shown as written, so the page must not deny it
+        assert "Other secrets, such as passwords, are shown as written" in page
+        assert "credentials are hidden" not in page
+
+
 def test_pages_show_state_diff_and_reason(repo):
     reviewed = repo.commit(NOTE, research())
     for _, path, record in CASES:

@@ -31,8 +31,9 @@ def _diff(changes: ReviewChanges, *, shown: bool) -> str:
     lines = escape("\n".join(changes.diff))
     return (
         f'<details><summary>Show what changed</summary><pre style="{_DIFF}">{lines}</pre>{more}'
-        "<p>Links, paths and credentials are hidden, so a changed line can look the same on "
-        "both sides.</p></details>"
+        "<p>Links, paths and some well-known token formats are hidden on a best-effort basis, so "
+        "a changed line can look the same on both sides. Other secrets, such as passwords, are "
+        "shown as written: check the lines before you share them.</p></details>"
     )
 
 
