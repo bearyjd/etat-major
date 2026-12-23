@@ -28,6 +28,12 @@ def read(name):
         ("docs/RESEARCH-EXPANSION.md", "UX review section of the briefs"),
         ("docs/ROADMAP-PRACTICES.md", "Nothing here is decided or built"),
         ("docs/ROADMAP-PRACTICES.md", "release and deployment remain"),
+        ("docs/FEATURE-ROADMAP.md", "is why traceability"),
+        ("docs/FEATURE-ROADMAP.md", "is how traceability fails"),
+        ("docs/FEATURE-ROADMAP.md", "StrictDoc and Sphinx-Test-Reports connect"),
+        ("docs/FEATURE-ROADMAP.md", "None of them is built yet"),
+        ("docs/FEATURE-ROADMAP.md", "État-major cannot."),
+        ("docs/FEATURE-ROADMAP.md", "left out unless picked"),
     ],
 )
 def test_stale_status_is_gone(name, stale):
@@ -51,6 +57,24 @@ def test_stale_status_is_gone(name, stale):
 )
 def test_current_status_is_stated(name, fact):
     assert fact in read(name)
+
+
+@pytest.mark.parametrize(
+    ("item", "pull"),
+    [
+        ("Draft pull requests for acceptance", "paseo-etat-major/pull/154"),
+        ("Follow every proposal", "paseo-etat-major/pull/155"),
+        ("Show when merged work has not reached", "paseo-etat-major/pull/156"),
+        ("Start a proposal from a reviewed finding", "paseo-etat-major/pull/157"),
+        ("| N3 |", "etat-major/pull/134"),
+        ("| X1 |", "etat-major/pull/135"),
+        ("| X4 |", "etat-major/pull/140"),
+    ],
+)
+def test_merged_roadmap_item_names_its_pull_request(item, pull):
+    after = read("docs/FEATURE-ROADMAP.md").partition(item)[2]
+    mark = after.partition("Merged, unreleased: ")[2]
+    assert mark.partition(")")[0].endswith(f"bearyjd/{pull}")
 
 
 @pytest.mark.parametrize(
