@@ -1,6 +1,8 @@
 """Git calls and time stay bounded, and evidence covers every feature the comparison lists."""
 
+import shutil
 import subprocess
+from hashlib import sha256
 
 import pytest
 
@@ -140,6 +142,65 @@ def test_unrelated_features_of_one_decision_cost_no_git_calls(workspace_dir, git
     assert set(history.features) == {"0031"}
 
 
+def approve_before_the_milestone_file(workspace, count: int, *, named: bool) -> str:
+    """Approve unrelated pairs, then add the milestone and approve its feature."""
+    link(workspace)
+    edit(workspace, DECISION, "status: approved", "status: proposed")
+    milestone = (workspace / MILESTONE).read_text()
+    (workspace / MILESTONE).unlink()
+    old = workspace / "features/netlens/0099-old.md"
+    if not named:
+        old.write_text("---\nid: old schema\n---\n")
+    git(workspace, "init", "-q", "-b", "main")
+    commit(workspace, "docs: propose")
+    for number in range(100, 100 + count):
+        add_pair(workspace, number, milestone=named)
+        name = f"decisions/{number + 1000}-extra.md"
+        edit(workspace, name, "status: proposed", "status: approved")
+        commit(workspace, f"docs: approve {number}")
+    old.unlink(missing_ok=True)
+    (workspace / MILESTONE).write_text(milestone)
+    commit(workspace, "docs: add the milestone")
+    edit(workspace, DECISION, "status: proposed", "status: approved")
+    return commit(workspace, "docs: approve the plan")
+
+
+@pytest.mark.parametrize("named", [True, False], ids=["named early", "unreadable feature"])
+def test_approvals_before_the_milestone_file_cost_no_git_calls(
+    workspace_dir, tmp_path, git_calls, named
+):
+    """Each of these commits may hold the plan, so each is asked for the milestone file."""
+    counts = set()
+    for count in (2, 12):
+        workspace = shutil.copytree(workspace_dir, tmp_path / f"copy{count}")
+        oid = approve_before_the_milestone_file(workspace, count, named=named)
+        calls, history = history_calls(workspace, git_calls)
+        assert history.plan and history.plan.approval.commit == oid
+        counts.add(calls)
+    assert len(counts) == 1
+
+
+def test_parallel_approvals_of_the_plan_cost_no_git_calls_each(workspace_dir, git_calls):
+    link(workspace_dir)
+    git(workspace_dir, "init", "-q", "-b", "main")
+    edit(workspace_dir, DECISION, "status: approved", "status: proposed")
+    base = commit(workspace_dir, "docs: propose")
+    counts = []
+    for numbers in (range(100, 102), range(102, 108)):
+        for number in numbers:
+            git(workspace_dir, "checkout", "-q", "-b", f"b{number}", base)
+            add_pair(workspace_dir, number, milestone=True)
+            name = f"decisions/{number + 1000}-extra.md"
+            edit(workspace_dir, name, "status: proposed", "status: approved")
+            commit(workspace_dir, f"docs: approve {number}")
+            git(workspace_dir, "checkout", "-q", "main")
+            git(workspace_dir, "merge", "-q", "--no-ff", "-m", "merge", f"b{number}")
+        calls, history = history_calls(workspace_dir, git_calls)
+        assert history.plan is None and "parallel" in history.reason
+        counts.append(calls)
+    assert counts[0] == counts[1]
+
+
 # A limit is a stated reason, and nothing is compared.
 
 
@@ -200,6 +261,44 @@ def test_one_unreadable_unrelated_version_does_not_stop_the_batch(workspace_dir,
     assert record(data, F31)["approval"]["commit"] == oid
 
 
+def damage_blob(workspace, name: str) -> None:
+    """Cut off the stored object of a file at HEAD. Its header can still be read."""
+    text = workspace / name
+    noise = "".join(sha256(str(n).encode()).hexdigest() for n in range(200))
+    text.write_text(f"{text.read_text()}\n{noise}\n")
+    commit(workspace, "docs: add a long text")
+    blob = git(workspace, "rev-parse", f"HEAD:{name}")
+    path = workspace / ".git/objects" / blob[:2] / blob[2:]
+    data = path.read_bytes()
+    path.chmod(0o644)
+    path.write_bytes(data[: len(data) * 2 // 3])
+
+
+def test_damaged_unrelated_versions_do_not_stop_the_batch(workspace_dir, git_calls):
+    oid = approved_history(workspace_dir)
+    for number in (100, 101, 102):
+        add_pair(workspace_dir, number)
+    commit(workspace_dir, "docs: approve others")
+    before, whole = history_calls(workspace_dir, git_calls)
+    names = ("decisions/1100-extra.md", "decisions/1102-extra.md")
+    for name in (*names, "features/netlens/0101-extra.md"):
+        damage_blob(workspace_dir, name)
+    calls, history = history_calls(workspace_dir, git_calls)
+    assert history.plan == whole.plan and history.plan.approval.commit == oid
+    assert history.features == whole.features and not history.reasons
+    assert calls <= before + 4  # one for each damaged version, and one for the order
+
+
+def test_a_damaged_listed_decision_is_named_as_unreadable(workspace_dir, capsys):
+    oid = approved_history(workspace_dir)
+    damage_blob(workspace_dir, DECISION)
+    data = closeout(capsys, workspace_dir)
+    assert record(data, M3)["approval"]["commit"] == oid
+    row = record(data, F31)
+    assert row["approval"] is None
+    assert "an earlier version of a record could not be read" in row["reason"]
+
+
 def test_records_are_read_in_bounded_batches(workspace_dir, monkeypatch, git_calls):
     approved_history(workspace_dir)
     _, whole = history_calls(workspace_dir, git_calls)
@@ -208,7 +307,7 @@ def test_records_are_read_in_bounded_batches(workspace_dir, monkeypatch, git_cal
     assert split == whole and split.plan
 
 
-# Merges. A decision that a merge itself changed is read with Git's own simplified history.
+# Merges. test_closeout_merges.py has the cases that need Git's own simplified history.
 
 
 @pytest.mark.parametrize("keep", ["ours", "edited"])

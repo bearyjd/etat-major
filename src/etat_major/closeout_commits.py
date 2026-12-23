@@ -240,7 +240,7 @@ class Commits:
             if oid in self._merges:
                 now = listing.files(self._rows[oid].tree, id_)
                 known = [listing.files(self._rows[parent].tree, id_) for parent in parents]
-                if len(parents) < 2 or now not in known:
+                if now not in known:
                     return True
         return bool(self._merges) and any(self._version(oid, id_)[1] for oid, _ in commits)
 

@@ -133,6 +133,8 @@ to 20 references per line and reads up to 200 commits per Decision. Reading the 
 after 60 seconds, 4,000 Git calls or 128 MiB of record versions. Then `reason` says that the history
 needs more than the limit, and nothing is compared. Records are read together, so features and
 Decisions that have nothing to do with the milestone cost no calls of their own, but their versions
-count for the time and size limits. [Limits](../LIMITS.md) names the exception.
+count for the time and size limits. [Limits](../LIMITS.md) names the exceptions. A record version
+that Git cannot read, for example because its stored object is damaged, counts as unreadable for that
+record only.
 `omitted` counts the records and items left out. `unreadable_approved` names up to 100 records. JSON follows [the CLI contract](cli-json.md) and
 [this schema](schemas/milestone-closeout.schema.json).

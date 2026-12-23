@@ -174,6 +174,8 @@ class _Approvals:
             possible = None in row.features.values() or (row.event.decision is None and members)
             if row.linked & members.keys() or possible:
                 found.setdefault(row.event.commit, []).append(row)
+        # Read together, because any number of approvals can come before the milestone file.
+        self.commits.read(f"milestones/{self.project}", found)
         while found:
             first = self.commits.oldest(found)
             try:
@@ -182,6 +184,7 @@ class _Approvals:
                 return UNREADABLE
             absent = [oid for oid, milestone in milestones.items() if milestone is None]
             if not absent:
+                self.commits.read(f"tasks/{self.project}", first)
                 rows = [self._plan(row, found[oid]) for oid, row in milestones.items() if row]
                 plans = [plan for plan in rows if plan]
                 if len(plans) < len(first):

@@ -24,6 +24,7 @@ _MAX_OUTPUT = 16 * 1024 * 1024
 _MAX_RECORD = 1024 * 1024
 _MAX_HEADER = 256  # one header line and line break of `cat-file --batch`
 _REGULAR = ("100644", "100755")
+_DIED = 128  # Git's exit status after an error such as a damaged object
 _EMPTY_TREES = {  # Git knows these without storing them; the key is the length of an object ID
     40: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
     64: "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321",
@@ -94,20 +95,28 @@ class GitReader:
             raise NoHistory(TOO_LONG)
         return left
 
-    def _run(self, args: tuple[str, ...], limit: int, lines: Iterable[str]) -> bytes:
+    def _run(
+        self,
+        args: tuple[str, ...],
+        limit: int,
+        lines: Iterable[str],
+        exit_codes: tuple[int, ...] = (0,),
+    ) -> tuple[bytes, int]:
         left = self.time_left()
         self.reads += 1
         if self.reads > MAX_READS:
             raise NoHistory(TOO_LONG)
         given = "".join(f"{line}\n" for line in lines).encode("ascii")
         try:
-            return _git_result(self.fd, args, limit, timeout=left, stdin=given)[0]
+            return _git_result(
+                self.fd, args, limit, exit_codes=exit_codes, timeout=left, stdin=given
+            )
         except GIT_ERRORS:
             self.time_left()  # a call cut off by the time limit is not an unreadable history
             raise
 
     def git(self, *args: str, lines: Iterable[str] = ()) -> str:
-        output = self._run(args, _MAX_OUTPUT, lines)
+        output, _ = self._run(args, _MAX_OUTPUT, lines)
         return output.decode("utf-8", errors="surrogateescape")
 
     def listing(self, trees: Iterable[str], path: str) -> Listing:
@@ -190,16 +199,26 @@ class GitReader:
         self.bytes += size
         if self.bytes > MAX_BYTES:
             raise NoHistory(TOO_LONG)
-        limit = size + _MAX_HEADER * len(batch)
-        data = self._run(("cat-file", "--batch"), limit, (blob for blob, _ in batch))
+        while batch:
+            # Git stops at a version that is damaged. It stays unread, and the rest is asked again.
+            batch = batch[self._read_some(batch) + 1 :]
+
+    def _read_some(self, batch: Sequence[tuple[str, int]]) -> int:
+        """Read versions up to the first damaged one, and return how many were read."""
+        limit = sum(length + _MAX_HEADER for _, length in batch)
+        lines = (blob for blob, _ in batch)
+        data, status = self._run(("cat-file", "--batch"), limit, lines, (0, _DIED))
         start = 0
-        for blob, length in batch:
+        for index, (blob, length) in enumerate(batch):
             head = f"{blob} blob {length}\n".encode("ascii")
             body = start + len(head)
             if data[start:body] != head or data[body + length : body + length + 1] != b"\n":
+                if status == _DIED:
+                    return index
                 raise ValueError("unexpected Git object output")
             self._blobs[blob] = data[body : body + length]
             start = body + length + 1
+        return len(batch)
 
     def text(self, blob: str) -> str:
         """Return one record version, or raise ValueError if it cannot be read."""
