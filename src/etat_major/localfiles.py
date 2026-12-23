@@ -91,6 +91,15 @@ def read_text_kib(
 def _read_text(
     path: Path, limit: int, label: str, dir_fd: int | None, normalize_newlines: bool = True
 ) -> str:
+    text = _read_bytes(path, limit, label, dir_fd).decode("utf-8")
+    return text.replace("\r\n", "\n").replace("\r", "\n") if normalize_newlines else text
+
+
+def read_bytes(path: Path, limit_mib: int, *, dir_fd: int | None = None) -> bytes:
+    return _read_bytes(path, limit_mib * 1024 * 1024, f"{limit_mib} MiB", dir_fd)
+
+
+def _read_bytes(path: Path, limit: int, label: str, dir_fd: int | None) -> bytes:
     target = path if dir_fd is None else path.name
     size_error = f"{safe(path.name, limit=256)}: file exceeds the {label} limit"
     _check_file(os.stat(target, dir_fd=dir_fd, follow_symlinks=False), limit, size_error)
@@ -100,8 +109,7 @@ def _read_text(
         data = stream.read(limit + 1)
         if len(data) > limit:
             raise ValueError(size_error)
-    text = data.decode("utf-8")
-    return text.replace("\r\n", "\n").replace("\r", "\n") if normalize_newlines else text
+    return data
 
 
 def write_new_text(
