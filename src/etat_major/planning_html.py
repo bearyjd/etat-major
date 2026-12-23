@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, fields
+from dataclasses import fields
 from html import escape
 from typing import TYPE_CHECKING
 
@@ -22,6 +22,7 @@ from etat_major.planning_markup import link as _link
 from etat_major.planning_markup import state as _state
 from etat_major.planning_view import MEUTE_SOURCE_LABEL
 from etat_major.review_changes_html import changes_section
+from etat_major.snapshot_controls import SnapshotStatus, update_control, update_style
 from etat_major.understand_html import component_href
 
 if TYPE_CHECKING:
@@ -88,35 +89,6 @@ code { font-family: ui-monospace, monospace; font-size: .86em; }
     }
 }
 """
-
-
-_UPDATE_STYLE = """
-.snapshot-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
-.snapshot-controls .meta { margin: 0; }
-.update { display: inline-block; background: #135754; color: #fffdf8; border-radius: .25rem;
-    padding: .3rem .7rem; text-decoration: none; }
-.update:focus-visible { outline: 2px solid #135754; outline-offset: 2px; }
-"""
-
-
-@dataclass(frozen=True)
-class SnapshotStatus:
-    timestamp: str
-    message: str
-    token: str
-
-
-def _update_control(status: SnapshotStatus | None, href: str, label: str) -> str:
-    if status is None:
-        return ""
-    message = escape(status.message)
-    timestamp = escape(status.timestamp)
-    target = f"{href}?token={escape(status.token)}"
-    return (
-        '<div class="snapshot-controls">'
-        f'<a class="update" href="{target}">{label}</a>'
-        f'<p class="meta" role="status">{message} <time>{timestamp}</time></p></div>'
-    )
 
 
 def _architecture(row: ArchRow, labels: dict[str, str], understand) -> str:
@@ -350,8 +322,7 @@ def render(
     tests = acceptance_tests_section(view.acceptance_tests, _acceptance_texts(view))
     jump += '<a href="#acceptance-tests">Acceptance tests</a>' if tests else ""
     jump += '<a href="#diagrams">Diagrams</a>' if diagrams else ""
-    style = _STYLE + PACK_STYLE + (DIAGRAM_STYLE if diagrams else "")
-    style += _UPDATE_STYLE if status else ""
+    style = _STYLE + PACK_STYLE + (DIAGRAM_STYLE if diagrams else "") + update_style(status)
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -360,7 +331,7 @@ def render(
         '<a href="#features">Features</a><a href="#components">Components</a>'
         f'<a href="#tasks">Tasks</a>{jump}<a href="#sources">Sources</a>'
         f"{_view_links(view)}</nav>"
-        f"{_update_control(status, './refresh', 'Update Planning')}"
+        f"{update_control(status, './refresh', 'Update Planning')}"
         f"{freshness_notice(view._understand)}</header>"
         f'<main><div class="columns">{features}{components}{progress}</div>'
         f"{diagrams}{dependencies.section()}{milestones_section(view.roadmap)}"
@@ -388,13 +359,13 @@ def _fleet_reports(view: PlanningView) -> str:
 
 def render_fleet(view: PlanningView, *, status: SnapshotStatus | None = None) -> str:
     project = escape(view.project)
-    style = _STYLE + _UPDATE_STYLE if status is not None else _STYLE
+    style = _STYLE + update_style(status)
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{project} Fleet</title><style>{style}</style></head>"
         f"<body><header><h1>{project} Fleet</h1>"
-        f"{_update_control(status, './fleet-refresh', 'Update Fleet')}</header>"
+        f"{update_control(status, './fleet-refresh', 'Update Fleet')}</header>"
         '<main><section class="panel" aria-labelledby="recorded-reports">'
         '<h2 id="recorded-reports">Recorded Meute reports</h2>'
         f"{_fleet_reports(view)}</section></main></body></html>"

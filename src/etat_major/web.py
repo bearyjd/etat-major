@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from etat_major.planning_diagrams import page_headers
 from etat_major.planning_diagrams import register as register_diagrams
 from etat_major.planning_view import inputs_from_args, inputs_parser, planning_payload
+from etat_major.snapshot_controls import SnapshotStatus
 
 if TYPE_CHECKING:
     from argparse import ArgumentParser, Namespace
@@ -21,7 +22,6 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
     from fastapi.responses import HTMLResponse, JSONResponse
 
-    from etat_major.planning_html import SnapshotStatus
     from etat_major.planning_view import PlanningInputs, PlanningView
 
     type _Responses = tuple[HTMLResponse, HTMLResponse, JSONResponse, HTMLResponse]
@@ -69,7 +69,7 @@ def _render_snapshot(
 ) -> _Responses:
     from fastapi.responses import HTMLResponse
 
-    from etat_major.planning_html import SnapshotStatus, render, render_fleet
+    from etat_major.planning_html import render, render_fleet
 
     status = SnapshotStatus(timestamp, message, token) if timestamp and token else None
     headers = _REFRESH_HEADERS if status is not None else _HEADERS

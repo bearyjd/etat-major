@@ -24,8 +24,7 @@ def research(root, id_, **fields):
     return record(root, f"research/{id_}-x.md", id=id_, **(values | {"sources": [source]} | fields))
 
 
-def full_workspace(root):
-    """One task with everything a pack can hold."""
+def _full_tasks(root):
     milestone(
         root,
         "m1",
@@ -46,6 +45,9 @@ def full_workspace(root):
         acceptance=["Updates every second"],
         evidence=[{"kind": "pr", "ref": "pull 9"}],
     )
+
+
+def _full_feature(root):
     feature(
         root,
         "0031",
@@ -59,6 +61,9 @@ def full_workspace(root):
         acceptance=[{"id": "a1", "text": "Graph has a test"}],
         architecture=[{"ref": "fp:n:ui.detail", "relation": "modifies"}],
     )
+
+
+def _full_decisions(root):
     decision(
         root,
         "0012",
@@ -73,6 +78,9 @@ def full_workspace(root):
         features=["feature:demo/0031"],
     )
     decision(root, "0014", question="Which colors?")
+
+
+def _full_research(root):
     research(
         root,
         "0007",
@@ -87,6 +95,14 @@ def full_workspace(root):
         ],
         unresolved=["Which subnets are slow?"],
     )
+
+
+def full_workspace(root):
+    """One task with everything a pack can hold."""
+    _full_tasks(root)
+    _full_feature(root)
+    _full_decisions(root)
+    _full_research(root)
     return root
 
 
