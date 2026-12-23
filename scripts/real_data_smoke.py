@@ -30,6 +30,7 @@ OPERATIONS = {
     "milestone propose": "$milestone-proposal project workspace",
     "milestone closeout": "$milestone-id project workspace repo prs releases",
     "record propose": "$record-proposal project workspace",
+    "task context": "$task workspace repo prs releases",
     "plan propose": "$plan project workspace",
     "gradle deps": "root",
     "gradle drift": "root graph trail",
@@ -56,6 +57,7 @@ PASSTHROUGH = (
     "decision propose",
     "milestone propose",
     "record propose",
+    "task context",
     "plan propose",
     "export snapshot",
 )

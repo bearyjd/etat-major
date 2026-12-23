@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 
 from etat_major.discover_html import LIMIT
 from etat_major.planning_checkpoints import checkpoint_item
-from etat_major.planning_html import _STYLE, _UPDATE_STYLE, _update_control
+from etat_major.planning_html import _STYLE
 from etat_major.planning_markup import anchor, bullets, code, state
+from etat_major.snapshot_controls import SnapshotStatus, update_control, update_style
 
 if TYPE_CHECKING:
-    from etat_major.planning_html import SnapshotStatus
     from etat_major.planning_roadmap import MilestoneRow
     from etat_major.planning_view import PlanningView
     from etat_major.portfolio import BlockedTask, Portfolio, ProjectCard
@@ -163,13 +163,13 @@ def render(view: PlanningView, *, status: SnapshotStatus | None = None) -> str:
     portfolio = view._portfolio
     if portfolio is None:
         raise ValueError("the view was loaded without a portfolio")
-    style = _STYLE + _UPDATE_STYLE if status is not None else _STYLE
+    style = _STYLE + update_style(status)
     head = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>Portfolio</title><style>{style}</style></head><body><header><h1>Portfolio</h1>"
         '<nav aria-label="Views"><a href="./planning">Planning</a></nav>'
-        f"{_update_control(status, './portfolio-refresh', 'Update Portfolio')}</header>"
+        f"{update_control(status, './portfolio-refresh', 'Update Portfolio')}</header>"
         f"<main>{_intro(view.project)}{_notices(portfolio)}</section>"
         '<section class="panel"><h2>Projects</h2>'
     )

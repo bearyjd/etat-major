@@ -85,6 +85,7 @@ def test_full_baseline_tracks_public_cli_leaves():
             field = spec.lstrip("$?")
             dest = {
                 "feature": "ref",
+                "task": "ref",
                 "answer": "file",
                 "proposal": "file",
                 "milestone-proposal": "file",

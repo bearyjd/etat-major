@@ -23,6 +23,7 @@ milestone propose      cli._milestone         milestone_proposal.milestone_patch
 milestone closeout     cli._closeout         closeout_cli.run_closeout: closeout_history.load_history (approved versions from Git),
                                              evidence.derive_progress, closeout.compare; --wording: closeout_wording.wording_patch
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
+task context           task_cli.run_task     context_pack.pack_text (context_pack_records, _sections, _text)
 plan propose           plan_cli.run_plan     plan_import.plan_patch: plan_source (bounded reads, redaction check), plan_markdown (sections),
                                              plan_spec_kit | plan_openspec (mapping), plan_fields (shared rules, list of leftovers);
                                              ids from roadmap_preview, patch from proposal_input
@@ -44,7 +45,7 @@ Errors: `TaskFileError` (file + field) -> message, no tracebacks.
 ## Web (web.py `create_app`, FastAPI, optional extra)
 Host allowlist 127.0.0.1/localhost; docs/openapi off; CSP `default-src 'none'`, no-store. Planning adds `script-src 'self'` only with a diagram to draw (`planning_diagrams.page_headers`).
 ```
-GET /, /planning   snapshots.responses[0]  <- planning_view.load_planning_view -> planning_html.render
+GET /, /planning   snapshots.responses[0]  <- planning_view.load_planning_view -> planning_html.render (context_pack_html: packs per task)
 GET /fleet         responses[1]            <- planning_html.render_fleet
 GET /assets/...    planning_diagrams.register  <- pinned Mermaid and assets/diagrams.js, two exact paths
 GET /project.json  responses[2]            <- versioned Planning export

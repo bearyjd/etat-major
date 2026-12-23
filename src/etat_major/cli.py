@@ -38,6 +38,7 @@ from etat_major.research_brief import BRIEF_TYPES, write_brief
 from etat_major.research_import import import_answer, preview_import
 from etat_major.research_review import StaleResearch, research_revision_of, review_patch
 from etat_major.roadmap_preview import roadmap_preview
+from etat_major.task_cli import run_task, task_parser
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_text, safe
 from etat_major.trace_cli import (
@@ -110,6 +111,7 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_parser("milestone", help="close out or propose a change to a milestone")
     )
     _record_parser(sub.add_parser("record", help="propose a change to an existing task or feature"))
+    task_parser(sub.add_parser("task", help="prepare one task's context for a person to copy"))
     plan_parser(sub.add_parser("plan", help="propose records from a Spec Kit or OpenSpec folder"))
     _gradle_parser(sub.add_parser("gradle", help="inspect recorded Gradle dependencies"))
     components_parser(sub.add_parser("components", help="inspect and seed component models"))
@@ -462,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
         "research": _research,
         "milestone": _milestone,
         "record": _record,
+        "task": run_task,
         "plan": run_plan,
         "progress": _progress,
         "workspace": _workspace_validate,

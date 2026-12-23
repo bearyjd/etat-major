@@ -21,7 +21,7 @@ command results and errors. Help uses the regular CLI help format.
 | `components seed --root DIR --project P --out FILE` | [`etat-major/components-seed@1`](schemas/components-seed.schema.json) | The project, the created file's basename, and the proposed component IDs in file order. Use `--proposal-for FILE` in place of `--out FILE` to propose additions to an existing model. |
 | `workspace validate --workspace D` | [`etat-major/workspace-validate@1`](schemas/workspace-validate.schema.json) | Empty object. Validation results appear in `issues`. |
 
-The propose and preview commands (`research import --preview`, `research import --requests`, `research requests propose`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`, `plan propose`) print a patch and are not in this table. See [research and decision proposals](research-decision-proposals.md) and [plan import](plan-import.md).
+The propose and preview commands (`research import --preview`, `research import --requests`, `research requests propose`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`, `plan propose`) print a patch and are not in this table. `task context` prints [Markdown](#task-context-markdown). See [research and decision proposals](research-decision-proposals.md) and [plan import](plan-import.md).
 
 Each schema uses JSON Schema Draft 2020-12 and can be validated locally.
 
@@ -209,6 +209,65 @@ unreadable input, a refused output or a file over the limit, with a message on s
 nothing on stdout. When project records, research or decisions have problems, the export
 still exits 0, and both the page and stderr say that it may be incomplete. Run
 `workspace validate` first.
+
+## `task context` (Markdown)
+
+`etat-major task context task:<project>/<id> --workspace DIR` prints one Markdown text that a
+person can copy into a new session. It takes no `--format` or `--json` flag and carries no
+`schema` marker. The wording is for reading and may change. Nothing is sent, started, queued
+or recorded. The Planning page shows the same text for each task. No JSON export holds it.
+
+| Section | What it holds |
+| --- | --- |
+| Goal | Task title and notes (the record's body), milestone title and outcome, and title, problem and outcome of the features that list the task |
+| Acceptance items | Items of the task and of those features, each `unverified`, with the state of [recorded tests](acceptance-tests.md) when `--junit` names them, and the task's checkpoint, or a statement that it is not recorded or does not resolve |
+| Linked decisions | Decisions linked to those features, whatever their status: question, choice, alternatives with the reason against each, rationale, and the research each one cites |
+| Cited research | Findings that the features or decisions cite, with review status, provenance, `unsourced`, evidence class, source URL and date |
+| Constraints | Decided Decisions, blocked mark, dependencies, target date, code targets and architecture links. No record type holds general constraints, and the pack says so |
+| Evidence so far | Stored and derived state, evidence references per rung, dated human acceptance, and which inputs were read |
+| Open questions | Research questions, unresolved points of the cited research with its review status and provenance, and proposed or postponed Decisions |
+
+**Where text comes from.** Each statement names its record. Text copied from a record is only
+on lines that start with `>`, so it cannot read as a line État-major wrote. `&`, `<` and `>` in
+it are written as HTML entities, as in the research briefs, and control and formatting
+characters as visible `\uXXXX`. A part that is not recorded, does not load or was not supplied
+is stated and never filled in. Names of owners, reviewers and people who accepted work are not
+added. Features of other projects are counted, not named.
+
+**Evidence.** `--repo`, `--prs`, `--releases`, `--junit` and `--junit-revision` work as in
+`progress`, and each is optional. Without them the matching evidence reads `unverified`. States
+are those of `export planning` for the same inputs, unless one rests on a
+repeated ID (below). Generated reports (Meute, manual review) are not in the pack, which says
+so. Code targets and architecture links are not checked.
+
+**Repeated IDs.** When several records share the ID of a dependency, a milestone or cited
+research, the pack says so and takes no text, date or state from any of them. Features and
+decisions that share an ID are all shown when they are linked, with a warning. So are findings
+that share an ID in one research record. A derived state that rests on a repeated task,
+feature or decision ID is not given.
+
+**Redaction.** Free text gets the redaction of the other exports and then the check of the
+research briefs, which also covers host names, e-mail and IP addresses, credential labels and
+long tokens. A brief is refused at the first match. A pack replaces the match, and what follows
+it on the line when that may be private, with `[redacted]`. A credential word such as
+`password`, `token` or `api key` that is part of a match, or that is followed by `:`, `=` or
+`is`, can have its value on a later line. Everything from there on becomes
+`[redacted to the end of this text]`. When a match cannot be cut out, the whole field is
+withheld and the pack says so. Plain file names such as `cli.py` and lowercase names joined by
+`-`, `_` or `/` stay readable, except a name of 32 characters or more that holds a credential
+word or a word of 30 letters or more. Source URLs appear without credentials, query and fragment. This is best effort, so read
+the text before you paste it.
+
+**Limits.** A pack has at most 16,384 characters, 1,000 characters per field and 60 entries per
+section. When space runs out, every section keeps its first entries. A cut field, a cut section
+and the top of the pack each say so. The same inputs give identical bytes. There is no time in
+the text.
+
+**Output and exit codes.** The text goes to stdout. `--out FILE` creates one new file instead,
+and refuses an existing file or a symlink. Exit 0 on success, also when some records have
+problems: the pack and stderr then say that parts may be missing. Exit 2, with a message and
+nothing on stdout, for an unknown task, a malformed reference, an ID that two task records
+share, an unreadable input or a refused output.
 
 ## `export discover --json`
 

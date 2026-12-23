@@ -265,6 +265,24 @@ Planning and Fleet share a port, the task can open in the saved Fleet tab. Give
 the views distinct service ports when preserving their separate tab identities
 matters.
 
+## Copy a task's context
+
+Each task has a **Context pack**: one block of Markdown with the goal, acceptance items,
+linked decisions with the options not chosen, cited research, constraints, evidence so far
+and open questions. Open it, read it, then select and copy the text. The page has no copy
+button and runs no script for it. Nothing is sent, started or queued.
+
+The same text comes from the command line:
+
+```bash
+etat-major task context task:netlens/0042 --workspace path/to/workspace
+```
+
+Add `--repo`, `--prs`, `--releases` and `--junit` to include the same evidence as this page.
+Text copied from a record is always on a line that starts with `>`, below the name of the
+record. The page shows up to 50 packs, open tasks first, within [size limits](LIMITS.md);
+other tasks show the command. See the [contract](contracts/cli-json.md#task-context-markdown).
+
 ## Discover page
 
 `GET /discover` is a read-only page of the research and decisions in the
