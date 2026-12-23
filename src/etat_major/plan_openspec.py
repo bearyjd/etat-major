@@ -94,8 +94,7 @@ def read_feature(plan: PlanFolder, name: str, notes: Notes) -> ProposedFeature |
         notes.add(folder, f"no proposal.md ({len(files)} files)")
         return None
     sections = plan.sections(proposal)
-    title = feature_title(name, sections, _TITLE, notes, proposal)
-    feature = ProposedFeature(name, title, [proposal])
+    feature = ProposedFeature(name, name, [proposal])
     why, what = find(sections, "Why"), find(sections, "What Changes")
     feature.problem = leading_text(why, notes, proposal) if why else None
     feature.outcome = leading_text(what, notes, proposal) if what else None
@@ -107,6 +106,7 @@ def read_feature(plan: PlanFolder, name: str, notes: Notes) -> ProposedFeature |
         notes.add(proposal, "no Why, What Changes or requirement to import")
         skip_files([rel for rel in files if rel not in (proposal, *specs)], notes)
         return None
+    feature.title = feature_title(name, sections, _TITLE, notes, proposal)
     notes.leftovers(proposal, sections)
     if tasks in files:
         task_sections = plan.sections(tasks)

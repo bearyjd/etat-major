@@ -78,8 +78,8 @@ requests (the `request` key, or a `human` record without sources).
 - `plan propose DIR` reads a local Spec Kit or OpenSpec project folder and prints a patch of new
   records. It writes nothing. Features are always `proposed` and tasks always `draft`, even when the
   source ticks them. Each record names its source path. Everything not carried over is listed on
-  stderr. Draft tasks need `--owner` and `--initiative`. See the
-  [contract](docs/contracts/plan-import.md).
+  stderr. Draft tasks need `--owner` and `--initiative`. A title that would stop the project's
+  research brief is replaced and listed. See the [contract](docs/contracts/plan-import.md).
 
 ### Changed
 

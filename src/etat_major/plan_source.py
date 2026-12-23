@@ -41,15 +41,18 @@ _RELATIVE_NAME = re.compile(
 )
 
 
-def refusal(text: str) -> str | None:
-    """Say why text cannot be stored in a record field, or return None."""
+def refusal(text: str, *, file_names: bool = True) -> str | None:
+    """Say why text cannot be stored in a record field, or return None.
+
+    With ``file_names`` off, the check is as strict as the one a research brief applies.
+    """
     if not text.strip():
         return "it is empty"
     if len(text) > MAX_TEXT:
         return f"it is over {MAX_TEXT} characters"
     if safe(text) != text:
         return "it has control or formatting characters"
-    masked = _RELATIVE_NAME.sub("name", _FILE_NAME.sub("file", text))
+    masked = _RELATIVE_NAME.sub("name", _FILE_NAME.sub("file", text)) if file_names else text
     if public_text(text, scp_remotes=True) != text or _contains_sensitive(masked, prose=True):
         return "the redaction check found an address, absolute path or credential"
     return None

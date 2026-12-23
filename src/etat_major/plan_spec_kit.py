@@ -126,14 +126,14 @@ def read_feature(plan: PlanFolder, name: str, notes: Notes) -> ProposedFeature |
         notes.add(folder, f"no spec.md ({len(files)} files)")
         return None
     sections = plan.sections(spec)
-    title = feature_title(name, sections, r"^Feature Specification:?\s*", notes, spec)
-    feature = ProposedFeature(name, title, [spec])
+    feature = ProposedFeature(name, name, [spec])
     _header(feature, sections, notes, spec)
     take_acceptance(feature, notes, spec, _rules(sections, notes, spec) + _scenarios(sections))
     if not feature.acceptance:
         notes.add(spec, "no requirement, success criterion or acceptance scenario to import")
         skip_files([rel for rel in files if rel != spec], notes)
         return None
+    feature.title = feature_title(name, sections, r"^Feature Specification:?\s*", notes, spec)
     notes.leftovers(spec, sections)
     if tasks in files:
         task_sections = plan.sections(tasks)

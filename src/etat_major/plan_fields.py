@@ -177,16 +177,31 @@ def usable_folder(rel: str, notes: Notes) -> bool:
     return False
 
 
+def _folder_title(name: str, notes: Notes, rel: str) -> str:
+    """Return the folder name, or a readable form of it that a research brief accepts."""
+    if refusal(name, file_names=False) is None:
+        return name
+    words = re.sub(r"[-_.]+", " ", name).strip()
+    title = "Imported feature" if refusal(words, file_names=False) else words
+    notes.add(rel, f'folder name: a research brief would refuse it, so the title is "{title}"')
+    return title
+
+
 def feature_title(name: str, sections: list[Section], prefix: str, notes: Notes, rel: str) -> str:
-    """Take the document heading without its template prefix, else the folder name."""
+    """Take the document heading without its template prefix, else the folder name.
+
+    A project's research brief holds every title and is refused whole over one of them, so
+    a title gets the brief's own check, which also refuses file names.
+    """
     heading = next((s for s in sections if s.level == 1), None)
     if heading is None:
-        return name
+        return _folder_title(name, notes, rel)
     heading.kept = True
     title = one_line(re.sub(prefix, "", heading.title, flags=re.IGNORECASE))
     if not title:
-        return name
-    reason = refusal(title)
+        return _folder_title(name, notes, rel)
+    reason = refusal(title, file_names=False)
     if reason:
         notes.add(rel, f"title: {reason}", line=heading.line)
-    return name if reason else title
+        return _folder_title(name, notes, rel)
+    return title

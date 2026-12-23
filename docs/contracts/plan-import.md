@@ -74,6 +74,20 @@ The redaction check lets relative file names such as `src/history/schema.kt` thr
 plans use them on most lines. It still refuses API routes such as `/system/history` and dotted
 names such as `minio.default`, which look like paths and hosts. Add those items by hand.
 
+## Titles and research briefs
+
+A project's [research brief](../BRIEF-HANDOFF.md) holds feature titles, and one title it refuses
+stops the whole brief. A feature title therefore gets the brief's own check, which also refuses
+file names and unbroken names of 32 characters or more:
+
+- a refused heading is listed as `title:` with its line, and the folder name is used;
+- a refused folder name is written with spaces for `-`, `_` and `.`, or as `Imported feature` if
+  that is refused too, and listed as `folder name:`. The record's source path keeps the original.
+
+The feature's `problem` and `outcome` may still name files. They are not in a project brief, but
+`research brief feature:<project>/<id>` prints them, so it can exit 2 and name the record and the
+field. Reword that field to get the brief.
+
 ## Refused input
 
 These exit 2 with one line on stderr and no patch: a symlink or special file in a folder being
@@ -85,13 +99,13 @@ folder with nothing to import, and an unsafe project ID. Exit 0 means a patch wa
 
 Both formats were read in their own repositories on 2026-12-23, then tried on public projects in
 throwaway clones. Each patch applied to a copy of the demo workspace, and `workspace validate`
-printed `ok`.
+printed `ok`. The three project research briefs were then written from each copy.
 
 | Format | Read at | Tried on | Patch |
 | --- | --- | --- | --- |
 | Spec Kit | v1.5.1 is the latest release; templates read at commit `571736d35db0f0611f2faf90bc0703f2eb632670` | [grycap/oscar](https://github.com/grycap/oscar) at `566004c1cd6a71859a6fc93c7305853b6fd0a458` | 5 features, 36 draft tasks, 386 entries listed |
 | Spec Kit (project made with 0.14.3) | As above | [mnriem/spec-kit-dotnet-cli-demo](https://github.com/mnriem/spec-kit-dotnet-cli-demo) at `100d45108be5fd83d4aa69afb2b7871fbdb29b2e` | 1 feature, 9 draft tasks, 86 entries listed |
-| OpenSpec | v2.4.2 is the latest release; templates and parser read at commit `cbd4eddfba9997ad58bdc51c69b3f1d39013a239` | The same repository's own `openspec/` folder | 6 features, 39 draft tasks, 460 entries listed |
+| OpenSpec | v2.4.2 is the latest release; templates and parser read at commit `cbd4eddfba9997ad58bdc51c69b3f1d39013a239` | The same repository's own `openspec/` folder | 6 features, 39 draft tasks, 461 entries listed |
 
 None of these files is copied here. The fixtures in `tests/fixtures/plans/` were written for the
 tests.
