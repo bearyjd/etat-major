@@ -6,8 +6,9 @@ from browser_support import Tab, launched, serving
 from etat_major import planning_diagrams
 from etat_major.planning_view import PlanningInputs, load_planning_view
 from etat_major.web import create_app
-from test_planning_diagrams import GROWING, sized, write_diagram, write_vision
+from test_planning_diagram_limits import GROWING, sized
 from test_planning_diagrams import diagram_workspace as diagram_workspace
+from test_planning_diagrams import write_diagram, write_vision
 
 SETTLED = """(() => {
   const all = [...document.querySelectorAll('figure[data-diagram]')];
