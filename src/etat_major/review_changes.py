@@ -169,6 +169,7 @@ def _repository(root: Path) -> Path:
 class _Comparison:
     git: GitReader
     head: str
+    repo_fd: int
     root_fd: int
     prefix: tuple[str, ...]  # the workspace's folder inside the repository
     names: dict[tuple[str, ...], list[str]] = field(default_factory=dict)
@@ -201,6 +202,15 @@ class _Comparison:
             path, text = same[0], self.git.text(self.head, same[0])
         return path, text or ""
 
+    def _on_disk(self, path: str) -> bool:
+        *folders, name = path.split("/")
+        try:
+            with open_relative_directory(Path(*folders), self.repo_fd) as fd:
+                entry_mode(Path(name), fd)
+        except (OSError, ValueError):
+            return False
+        return True
+
     def compare(self, reviewed: _Reviewed, room: _DiffRoom) -> ReviewChanges:
         name, current = self._current(reviewed)
         path, committed = self._committed(reviewed, name)
@@ -211,7 +221,8 @@ class _Comparison:
 
         if not holds_review(committed):
             raise HistoryUnknown("not-committed")
-        baseline = ReviewWalk(self.git, reviewed.folder, holds_review).baseline(self.head, path)
+        walk = ReviewWalk(self.git, reviewed.folder, holds_review, self._on_disk)
+        baseline = walk.baseline(self.head, path)
         uncommitted = current != committed
         if baseline.text == current:
             return ReviewChanges("unchanged", commit=baseline.commit, uncommitted=uncommitted)
@@ -226,9 +237,13 @@ def _unverified(records: list[_Reviewed], reason: Reason) -> dict[str, ReviewCha
 def _compare_all(root: Path, views: tuple[list[_Reviewed], ...]) -> dict[str, ReviewChanges]:
     repo = _repository(root)
     found: dict[str, ReviewChanges] = {}
-    with open_repository(repo) as fd, open_directory(root) as root_fd:
+    with (
+        open_repository(repo) as fd,
+        open_directory(repo) as repo_fd,
+        open_directory(root) as root_fd,
+    ):
         git = GitReader(fd, MAX_GIT_CALLS, MAX_GIT_SECONDS)
-        comparison = _Comparison(git, git.head(), root_fd, root.relative_to(repo).parts)
+        comparison = _Comparison(git, git.head(), repo_fd, root_fd, root.relative_to(repo).parts)
         for records in views:
             room = _DiffRoom(MAX_DIFF_BYTES)
             for record in records:

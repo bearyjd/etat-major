@@ -71,7 +71,8 @@ class GitReader:
     calls: int
     seconds: float
     _blobs: dict[str, str] = field(default_factory=dict)
-    _folders: dict[tuple[str, tuple[str, ...]], list[Entry]] = field(default_factory=dict)
+    _entries_of: dict[tuple[str, str], list[Entry]] = field(default_factory=dict)
+    _listings: dict[tuple[str, str], dict[str, str]] = field(default_factory=dict)
     _whole: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
@@ -108,6 +109,13 @@ class GitReader:
             elif name == path:
                 raise HistoryUnknown("unreadable")
         return found
+
+    def holds(self, commit: str, path: str) -> bool:
+        """Say whether a commit holds a file, listing each folder once."""
+        folder = path.rpartition("/")[0] + "/"
+        if (commit, folder) not in self._listings:
+            self._listings[commit, folder] = self.files(commit, folder)
+        return path in self._listings[commit, folder]
 
     def text(self, commit: str, path: str) -> str | None:
         """Return the file's text in a commit, or None when the commit does not hold the file."""
@@ -151,17 +159,17 @@ class GitReader:
             raise HistoryUnknown("incomplete-history")
         self._whole.add(commit)
 
-    def folder_entries(self, commit: str, folder: tuple[str, ...]) -> list[Entry]:
-        """Return every text the history gave a file in ``folder``, wherever that folder was."""
-        key = (commit, folder)
-        if key not in self._folders:
-            name = re.sub(r"([*?\[\]\\])", r"\\\1", "/".join(folder))
+    def kind_entries(self, commit: str, folder: tuple[str, ...]) -> list[Entry]:
+        """Return every text the history gave a record of this kind, in any project or workspace."""
+        pattern = "/".join((folder[0], *("*" for _ in folder[1:]), "*.md"))
+        key = (commit, pattern)
+        if key not in self._entries_of:
             options = ("--full-history", "--no-follow", "--root", "-m", "-z", "--no-renames")
             output = ("--raw", "--no-abbrev", "--no-ext-diff", "--no-textconv", "--format=%H")
-            spec = f":(glob)**/{name}/*.md"
+            spec = f":(glob)**/{pattern}"
             fields = iter(self._lines("log", *options, *output, commit, "--", spec, end="\0"))
-            self._folders[key] = list(self._entries(fields))
-        return self._folders[key]
+            self._entries_of[key] = list(self._entries(fields))
+        return self._entries_of[key]
 
     @staticmethod
     def _entries(fields: Iterator[str]) -> Iterator[Entry]:
@@ -196,22 +204,12 @@ class GitReader:
         return added, removed
 
 
-def _same_record(one: str, other: str, folder: tuple[str, ...]) -> bool:
-    """Say whether two paths have the same record ID and the same folder in some workspace."""
-
-    def identity(name: str) -> tuple[tuple[str, ...], str | None]:
-        *folders, last = name.split("/")
-        return tuple(folders[-len(folder) :]), record_id(last)
-
-    return identity(one) == identity(other)
+def _folder(path: str) -> str:
+    return path.rpartition("/")[0]
 
 
-def _earlier_name(path: str, folder: tuple[str, ...], removed: dict[str, str | None]) -> str | None:
-    """Name the file a commit renamed to ``path``: by record ID first, then by similarity."""
-    same = [old for old in removed if _same_record(old, path, folder)]
-    if len(same) > 1:
-        raise HistoryUnknown("ambiguous")
-    return same[0] if same else next((old for old, new in removed.items() if new == path), None)
+def _name_id(path: str) -> str | None:
+    return record_id(path.rpartition("/")[2])
 
 
 @dataclass
@@ -221,6 +219,7 @@ class ReviewWalk:
     git: GitReader
     folder: tuple[str, ...]  # the record's folder inside the workspace, such as ("research",)
     holds_review: Callable[[str], bool]
+    on_disk: Callable[[str], bool]  # whether the checkout still has a file
 
     def baseline(self, commit: str, path: str) -> Version:
         """Return the version in the one commit that recorded the review."""
@@ -246,26 +245,32 @@ class ReviewWalk:
         if len(found) != 1:
             raise HistoryUnknown("ambiguous")
         self.git.require_whole_history(commit)
-        if self._reviewed_elsewhere(commit, found[0]):
+        names = {path, *(name for _, name in seen)}
+        if self._reviewed_elsewhere(commit, path, names, found[0]):
             raise HistoryUnknown("ambiguous")
         return found[0]
 
-    def _reviewed_elsewhere(self, head: str, found: Version) -> bool:
+    def _reviewed_elsewhere(self, head: str, own: str, names: set[str], found: Version) -> bool:
         """Say whether another file already held this review, as when a rename took two commits.
 
-        Texts that came after ``found`` are copies of it. A file that HEAD still holds in another
-        workspace is another record.
+        ``names`` are the paths the walk followed from ``own``, the record's path in ``head``. The
+        other file may have been in another project or workspace folder. Texts that came after
+        ``found`` are copies of it, and a file still in use in another folder is another record.
         """
+        ids = {_name_id(name) for name in names}
+        folders = {_folder(own), _folder(found.path)}
         others = [
             entry
-            for entry in self.git.folder_entries(head, self.folder)
-            if entry.path != found.path and _same_record(entry.path, found.path, self.folder)
+            for entry in self.git.kind_entries(head, self.folder)
+            if entry.path != found.path
+            and _name_id(entry.path) in ids
+            and not self._another_record(head, entry.path, own, folders)
         ]
         if not others:
             return False
         later = self.git.descendants(found.commit, head)
         for entry in others:
-            if entry.commit in later or self._other_workspace(head, entry.path, found.path):
+            if entry.commit in later:
                 continue
             text = self.git.blob_text(entry.blob)
             try:
@@ -275,10 +280,17 @@ class ReviewWalk:
                 continue  # a text without readable fields records no review
         return False
 
-    def _other_workspace(self, head: str, path: str, own: str) -> bool:
-        if path.rpartition("/")[0] == own.rpartition("/")[0]:
-            return False
-        return path in self.git.files(head, path)
+    def _another_record(self, head: str, path: str, own: str, folders: set[str]) -> bool:
+        """Say whether a file in another folder is still in use, there or in the own workspace.
+
+        The second place matters when the whole workspace moved along with that file.
+        """
+        depth = len(self.folder) + 1
+        moved = "/".join((*own.split("/")[:-depth], *path.split("/")[-depth:]))
+        return any(
+            _folder(name) not in folders and self.git.holds(head, name) and self.on_disk(name)
+            for name in dict.fromkeys((path, moved))
+        )
 
     def _older(self, versions: dict[str, list[str]], commit: str, path: str) -> list[str]:
         """Return the earlier versions with the same review, looking past a deleted file."""
@@ -306,7 +318,29 @@ class ReviewWalk:
         found = []
         for parent in self.git.parents(commit):
             added, removed = self.git.changed_names(parent, commit)
-            old = _earlier_name(path, self.folder, removed) if path in added else None
+            old = self._earlier_name(parent, path, removed) if path in added else None
             if old is not None and self._holds(parent, old):
                 found.append((parent, old))
         return found
+
+    def _earlier_name(self, parent: str, path: str, removed: dict[str, str | None]) -> str | None:
+        """Name the file a commit renamed to ``path``: by record ID first, then by similarity.
+
+        The same ID in the same project wins. Any other file counts only with the same review, and
+        only when it is the one possible earlier name.
+        """
+        depth = len(self.folder) + 1
+        kind = [old for old in removed if old.split("/")[-depth:][0] == self.folder[0]]
+        same_id = [old for old in kind if _name_id(old) == _name_id(path)]
+        tail = path.split("/")[-depth:-1]
+        if same := [old for old in same_id if old.split("/")[-depth:-1] == tail]:
+            possible = same
+        else:
+            similar = [old for old, new in removed.items() if new == path]
+            names = dict.fromkeys((*same_id, *similar))
+            possible = [old for old in names if self._holds(parent, old)]
+            if not possible and any(self._holds(parent, old) for old in kind if old not in names):
+                raise HistoryUnknown("ambiguous")  # perhaps renamed with a new ID and a large edit
+        if len(possible) > 1:
+            raise HistoryUnknown("ambiguous")
+        return possible[0] if possible else None

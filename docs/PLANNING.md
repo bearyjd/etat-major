@@ -154,10 +154,16 @@ The commit is found from the record's own review fields: the status (research an
 with `reviewed_by` and `reviewed_on`, `decided_by` and `decided_on`, or `accepted_by` and
 `accepted_on`. It is the commit from which every later version of the file holds the same
 values. Recording the review again with another value, or withdrawing and recording it again,
-starts from the newer commit. Renames are followed by record ID first, then by similarity.
-A rename split over two commits, one that adds the new file and one that removes the old, reads
-`unverified`: another file with the same record ID already held the same review.
-So is any result from a history that was cut off, such as a shallow clone.
+starts from the newer commit.
+
+Renames are followed by record ID first, then by similarity. This includes a move to another
+project or workspace folder. The result is `unverified` when Git shows more than one possible
+earlier file, or when a file that is no longer in use, with the same record ID in any project or
+workspace folder, already held the same review. That is how a rename split over two commits
+reads, one that adds the new file and one that removes the old. So does a commit that renames a
+file with a new record ID and an edit too large for Git to match the two. An unrelated record that was
+removed or moved can cause it too, if it held the same review values.
+Any result from a history that was cut off, such as a shallow clone, is also `unverified`.
 
 What it cannot see:
 
