@@ -123,6 +123,10 @@ def open_repository(repo: Path) -> Iterator[int]:
         yield fd
 
 
+class OutputTooLarge(ValueError):
+    """Git printed more than the caller accepts. The repository itself may be sound."""
+
+
 def _read_stdout(
     process: subprocess.Popen, limit: int, exit_codes: tuple[int, ...], timeout: float
 ) -> tuple[bytes, int]:
@@ -138,7 +142,7 @@ def _read_stdout(
                 break
             result.extend(chunk)
             if len(result) > limit:
-                raise ValueError("Git output exceeds its size limit")
+                raise OutputTooLarge("Git output exceeds its size limit")
             if monotonic() >= deadline:
                 raise ValueError("Git timed out")
         else:

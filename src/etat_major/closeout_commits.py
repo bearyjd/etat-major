@@ -118,10 +118,11 @@ class Commits:
 
     def read(self, folder: str, commits: Iterable[str]) -> None:
         """Read the records of a folder in all these commits together, with few Git calls."""
-        new = [oid for oid in dict.fromkeys(commits) if (oid, folder) not in self._listings]
+        new = {oid for oid in commits if (oid, folder) not in self._listings}
         if not new:
             return
-        trees = [self._rows[oid].tree for oid in new]
+        # In history order, neighbours differ little. In any other order the output can multiply.
+        trees = [row.tree for oid, row in reversed(self._rows.items()) if oid in new]
         found = self.git.listing(trees, (self.prefix / folder).as_posix())
         self._listings |= dict.fromkeys(((oid, folder) for oid in new), found)
         self.git.fetch(found.blobs())
@@ -182,7 +183,7 @@ class Commits:
         """
         if not self._rows:
             return []
-        self.read(_DECISIONS, reversed(self._rows))
+        self.read(_DECISIONS, self._rows)
         listing = self._listings[next(iter(self._rows)), _DECISIONS]
         changes: dict[str, Rows] = {}
         for oid, row in self._rows.items():

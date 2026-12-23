@@ -1,11 +1,23 @@
 """After a merge, only Git's simplified history of one Decision tells which commits count.
 
-Each test fails if the history of the whole folder is used for the Decision instead.
+Each test but the last fails if the history of the whole folder is used for the Decision instead.
 """
 
 import pytest
 
-from closeout_support import DECISION, FEATURE, closeout, commit, edit, git, link, record
+from closeout_support import (
+    DECISION,
+    FEATURE,
+    MILESTONE,
+    OUTCOME,
+    approved_history,
+    closeout,
+    commit,
+    edit,
+    git,
+    link,
+    record,
+)
 from etat_major import closeout_commits
 
 M3, F31 = "milestone:netlens/m3", "feature:netlens/0031"
@@ -88,3 +100,23 @@ def test_a_merge_does_not_count_for_the_version_limit(workspace_dir, capsys, mon
     monkeypatch.setattr(closeout_commits, "MAX_VERSIONS", 2)
     data = closeout(capsys, workspace_dir)
     assert record(data, F31)["approval"]["commit"] == approved
+
+
+@pytest.mark.parametrize("keep", ["ours", "edited"])
+def test_a_merge_that_restores_or_edits_a_decision(workspace_dir, capsys, keep):
+    first = approved_history(workspace_dir)
+    git(workspace_dir, "checkout", "-q", "-b", "y")
+    edit(workspace_dir, DECISION, "decided_on: 2026-11-21", "decided_on: 2026-12-02")
+    again = commit(workspace_dir, "docs: approve again")
+    git(workspace_dir, "checkout", "-q", "main")
+    edit(workspace_dir, MILESTONE, OUTCOME, "Edited")
+    commit(workspace_dir, "docs: edit it")
+    git(workspace_dir, "merge", "-q", "--no-ff", "--no-commit", "y")
+    if keep == "ours":
+        edit(workspace_dir, DECISION, "decided_on: 2026-12-02", "decided_on: 2026-11-21")
+    else:
+        edit(workspace_dir, DECISION, "decided_on: 2026-12-02", "decided_on: 2026-12-03")
+    merged = commit(workspace_dir, "merge")
+    data = closeout(capsys, workspace_dir)
+    assert record(data, M3)["approval"]["commit"] == first
+    assert record(data, F31)["approval"]["commit"] == {"ours": again, "edited": merged}[keep]

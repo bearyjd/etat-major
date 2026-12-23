@@ -10,7 +10,6 @@ from closeout_support import (
     DECISION,
     FEATURE,
     MILESTONE,
-    OUTCOME,
     approved_history,
     closeout,
     commit,
@@ -201,6 +200,33 @@ def test_parallel_approvals_of_the_plan_cost_no_git_calls_each(workspace_dir, gi
     assert counts[0] == counts[1]
 
 
+def test_the_listing_grows_with_changes_and_not_with_approval_order(workspace_dir, monkeypatch):
+    """Decision IDs in no useful order, and later approvals of the same Decisions."""
+    first = approved_history(workspace_dir)
+    numbers = [100 + index * 7 % 24 for index in range(24)]
+    for number in numbers:
+        add_pair(workspace_dir, number)
+        commit(workspace_dir, f"docs: approve {number}")
+    for number in numbers:
+        name = f"decisions/{number + 1000}-extra.md"
+        edit(workspace_dir, name, "decided_on: 2026-11-21", "decided_on: 2026-12-02")
+        commit(workspace_dir, f"docs: approve {number} again")
+    sizes = {}
+    run = closeout_git._git_result
+
+    def measured(fd, args, limit, **options):
+        output, status = run(fd, args, limit, **options)
+        if args[0] == "diff-tree":
+            sizes[args[-1]] = output.count(b".md\0")
+        return output, status
+
+    monkeypatch.setattr(closeout_git, "_git_result", measured)
+    history = load_history(workspace_dir, load_workspace(workspace_dir), "netlens", "m3")
+    assert history.plan and history.plan.approval.commit == first
+    # Each feature file is added once and never changed, whatever approval comes next.
+    assert sizes[":(literal)features/netlens/"] == 1 + len(numbers)
+
+
 # A limit is a stated reason, and nothing is compared.
 
 
@@ -235,10 +261,47 @@ def test_a_slow_call_gets_only_the_time_left(workspace_dir, capsys, monkeypatch)
     assert given == [closeout_git.MAX_SECONDS - used for used in (1.0, 5.0, 20.0)]
 
 
-def test_the_records_read_together_are_bounded(workspace_dir, capsys, monkeypatch):
+@pytest.mark.parametrize("other", ["listings", "records"])
+def test_listings_and_records_share_one_byte_limit(workspace_dir, capsys, monkeypatch, other):
+    """A limit that is just enough for one kind alone is too small for both."""
     approved_history(workspace_dir)
-    monkeypatch.setattr(closeout_git, "MAX_BYTES", 100)
+    used = {"listings": 0, "records": 0}
+    run = closeout_git._git_result
+
+    def measured(fd, args, limit, **options):
+        output, status = run(fd, args, limit, **options)
+        kind = {"diff-tree": "listings", "cat-file": "records"}.get(args[0])
+        if kind and args[1] != "--batch-check":
+            used[kind] += len(output)
+        return output, status
+
+    monkeypatch.setattr(closeout_git, "_git_result", measured)
+    assert load_history(workspace_dir, load_workspace(workspace_dir), "netlens", "m3").plan
+    monkeypatch.setattr(closeout_git, "MAX_BYTES", used[other])
     assert_nothing_compared(closeout(capsys, workspace_dir), "limit")
+
+
+def test_a_listing_too_large_for_one_call_is_read_in_parts(workspace_dir, monkeypatch, git_calls):
+    """Branches from one old commit differ much from each other, in any order."""
+    approved_history(workspace_dir)
+    base = git(workspace_dir, "rev-parse", "HEAD")
+    for number in range(100, 108):
+        git(workspace_dir, "checkout", "-q", "-b", f"b{number}", base)
+        add_pair(workspace_dir, number)
+        commit(workspace_dir, f"docs: approve {number}")
+        git(workspace_dir, "checkout", "-q", "main")
+        git(workspace_dir, "merge", "-q", "--no-ff", "-m", "merge", f"b{number}")
+    before, whole = history_calls(workspace_dir, git_calls)
+    monkeypatch.setattr(closeout_git, "_MAX_OUTPUT", 4000)
+    after, split = history_calls(workspace_dir, git_calls)
+    assert split == whole and split.plan
+    assert after > before
+
+
+def test_a_listing_past_its_size_limit_is_not_called_unreadable(workspace_dir, capsys, monkeypatch):
+    approved_history(workspace_dir)
+    monkeypatch.setattr(closeout_git, "_MAX_OUTPUT", 200)
+    assert_nothing_compared(closeout(capsys, workspace_dir), "more output")
 
 
 # What a batch cannot read counts against that record only.
@@ -305,29 +368,6 @@ def test_records_are_read_in_bounded_batches(workspace_dir, monkeypatch, git_cal
     monkeypatch.setattr(closeout_git, "MAX_BATCH", 1)
     _, split = history_calls(workspace_dir, git_calls)
     assert split == whole and split.plan
-
-
-# Merges. test_closeout_merges.py has the cases that need Git's own simplified history.
-
-
-@pytest.mark.parametrize("keep", ["ours", "edited"])
-def test_a_merge_that_restores_or_edits_a_decision(workspace_dir, capsys, keep):
-    first = approved_history(workspace_dir)
-    git(workspace_dir, "checkout", "-q", "-b", "y")
-    edit(workspace_dir, DECISION, "decided_on: 2026-11-21", "decided_on: 2026-12-02")
-    again = commit(workspace_dir, "docs: approve again")
-    git(workspace_dir, "checkout", "-q", "main")
-    edit(workspace_dir, MILESTONE, OUTCOME, "Edited")
-    commit(workspace_dir, "docs: edit it")
-    git(workspace_dir, "merge", "-q", "--no-ff", "--no-commit", "y")
-    if keep == "ours":
-        edit(workspace_dir, DECISION, "decided_on: 2026-12-02", "decided_on: 2026-11-21")
-    else:
-        edit(workspace_dir, DECISION, "decided_on: 2026-12-02", "decided_on: 2026-12-03")
-    merged = commit(workspace_dir, "merge")
-    data = closeout(capsys, workspace_dir)
-    assert record(data, M3)["approval"]["commit"] == first
-    assert record(data, F31)["approval"]["commit"] == {"ours": again, "edited": merged}[keep]
 
 
 def test_batched_reads_run_no_configured_program_and_write_nothing(workspace_dir, tmp_path):

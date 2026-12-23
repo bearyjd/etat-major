@@ -14,11 +14,11 @@ from dataclasses import dataclass, field
 from time import monotonic
 
 from etat_major.evidence_git import GIT_ERRORS, _oids
-from etat_major.renames import _git_result
+from etat_major.renames import OutputTooLarge, _git_result
 
 MAX_READS = 4000  # Git calls for one comparison
 MAX_SECONDS = 60  # for all calls of one comparison together, and the work between them
-MAX_BYTES = 128 * 1024 * 1024  # record versions read for one comparison
+MAX_BYTES = 128 * 1024 * 1024  # record versions and tree listings read for one comparison
 MAX_BATCH = 16 * 1024 * 1024  # record versions read in one call
 _MAX_OUTPUT = 16 * 1024 * 1024
 _MAX_RECORD = 1024 * 1024
@@ -32,7 +32,8 @@ _EMPTY_TREES = {  # Git knows these without storing them; the key is the length 
 _PAIR = re.compile(r"([0-9a-f]+ [0-9a-f]+)\n")
 NO_HISTORY = "the workspace has no Git history that can be read"
 TOO_LONG = (
-    "the Git history needs more reads or more time than the limit, so its approvals are not known"
+    "the Git history needs more reads, more output or more time than the limit, "
+    "so its approvals are not known"
 )
 
 # The files of one record in one tree, as (name, blob). A blob is None for a link or a submodule.
@@ -55,11 +56,12 @@ class Listing:
     changed: list[set[str]]  # the record IDs that differ from the tree one place earlier
     _at: dict[str, list[int]] = field(default_factory=dict)
     _files: dict[str, list[Files]] = field(default_factory=dict)
+    _known: dict[Files, Files] = field(default_factory=dict)  # one copy of each, to save memory
 
     def put(self, place: int, id_: str, files: Files) -> None:
         self.changed[place].add(id_)
         self._at.setdefault(id_, []).append(place)
-        self._files.setdefault(id_, []).append(files)
+        self._files.setdefault(id_, []).append(self._known.setdefault(files, files))
 
     def ids(self) -> list[str]:
         """Return the ID of every record that any of the trees holds."""
@@ -116,11 +118,20 @@ class GitReader:
             raise
 
     def git(self, *args: str, lines: Iterable[str] = ()) -> str:
+        try:
+            return self._text(args, lines)
+        except OutputTooLarge:
+            raise NoHistory(TOO_LONG) from None
+
+    def _text(self, args: tuple[str, ...], lines: Iterable[str]) -> str:
         output, _ = self._run(args, _MAX_OUTPUT, lines)
         return output.decode("utf-8", errors="surrogateescape")
 
     def listing(self, trees: Iterable[str], path: str) -> Listing:
-        """List the Markdown files below a folder in many commits' trees with one call."""
+        """List the Markdown files below a folder in many commits' trees with one call.
+
+        Git prints what differs between neighbours, so similar trees must be next to each other.
+        """
         rows = list(dict.fromkeys(trees))
         empty = _EMPTY_TREES[len(rows[0])]
         rows = [empty, *(tree for tree in rows if tree != empty)]
@@ -134,7 +145,7 @@ class GitReader:
         options = ("--stdin", "-r", "-z", "--raw", "--no-abbrev", "--no-renames")
         safety = ("--no-ext-diff", "--no-textconv", "--ignore-submodules=none")
         spec = f":(literal){path}/"
-        fields = iter(self.git("diff-tree", *options, *safety, "--", spec, lines=pairs).split("\0"))
+        fields = self._fields(("diff-tree", *options, *safety, "--", spec), pairs)
         now: dict[str, dict[str, str | None]] = {}  # ID -> path -> blob
         place, touched = 0, set()
         for item in fields:
@@ -160,6 +171,25 @@ class GitReader:
         if place != len(pairs):
             raise ValueError("incomplete Git tree output")
         _oids(found.blobs())
+
+    def _fields(self, args: tuple[str, ...], pairs: Sequence[str]) -> Iterator[str]:
+        """Yield what Git prints for the pairs. Output too large for one call is read in parts."""
+        try:
+            output = self._text(args, pairs)
+        except OutputTooLarge:
+            if len(pairs) == 1:
+                raise NoHistory(TOO_LONG) from None
+            half = len(pairs) // 2
+            yield from self._fields(args, pairs[:half])
+            yield from self._fields(args, pairs[half:])
+            return
+        self._count(len(output))
+        yield from output.split("\0")
+
+    def _count(self, size: int) -> None:
+        self.bytes += size
+        if self.bytes > MAX_BYTES:
+            raise NoHistory(TOO_LONG)
 
     def _put(
         self,
@@ -196,9 +226,7 @@ class GitReader:
             self._read(batch, size)
 
     def _read(self, batch: Sequence[tuple[str, int]], size: int) -> None:
-        self.bytes += size
-        if self.bytes > MAX_BYTES:
-            raise NoHistory(TOO_LONG)
+        self._count(size)
         while batch:
             # Git stops at a version that is damaged. It stays unread, and the rest is asked again.
             batch = batch[self._read_some(batch) + 1 :]
