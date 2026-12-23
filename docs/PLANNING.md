@@ -277,8 +277,7 @@ etat-major task context task:netlens/0042 --workspace path/to/workspace
 Add `--repo`, `--prs`, `--releases` and `--junit` to include the same evidence as this page.
 Text copied from a record is always on a line that starts with `>`, below the name of the
 record. The page shows up to 50 packs, open tasks first, within [size limits](LIMITS.md);
-other tasks show the command. No export holds a pack.
-Content and redaction are in the [contract](contracts/cli-json.md#task-context-markdown).
+other tasks show the command. See the [contract](contracts/cli-json.md#task-context-markdown).
 
 ## Discover page
 
