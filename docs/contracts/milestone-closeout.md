@@ -26,8 +26,9 @@ its feature or Decision was deleted, unlinked or moved out of the milestone:
   still counts after the Decision becomes `postponed`, `rejected` or `superseded`.
 - **Milestone and tasks.** No record approves them. Their approved version is taken from the
   *earliest* commit that recorded such an approval while the feature belonged to the milestone. So
-  approving another feature later, or the same one again, does not hide an edit: wording that was
-  approved again still reads `changed` against the first version. The output names the commit,
+  approving another feature later, or the same one again, does not hide an edit: a milestone's or
+  task's wording that was approved again still reads `changed` against the first version. A
+  feature's reads `unchanged`, because its newest approval counts. The output names the commit,
   Decision and feature.
 
 One approval is earlier than another only if the later commit contains it. Commit dates do not
