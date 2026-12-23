@@ -94,6 +94,27 @@ def test_anything_but_wording_is_refused(workspace, tmp_path, capsys, kind, chan
     assert not result.out and "set." in result.err
 
 
+@pytest.mark.parametrize(
+    ("items", "moved"),
+    [
+        (["Second item", "First item", "Third item"], True),
+        (["Second item", "Third item", "New item"], True),  # one dropped, one added
+        (["New item", "First  item ", "Third item"], True),  # spacing does not hide a move
+        (["First item", "Second item, reworded", "Third item"], False),
+        (["One", "Two", "Three"], False),
+    ],
+)
+def test_a_task_item_cannot_move(workspace, tmp_path, capsys, items, moved):
+    old = "acceptance:\n  - Graph updates at least once per second\n"
+    edit(workspace, TASK, old, "acceptance:\n  - First item\n  - Second item\n  - Third item\n")
+    proposal = _proposal(capsys, workspace, "task")
+    proposal["set"]["acceptance"] = items
+    path = _save(tmp_path, proposal)
+    result = closeout_text(capsys, workspace, "--wording", path, status=2 if moved else 0)
+    assert bool(result.out) is not moved
+    assert ("set.acceptance" in result.err and "in order" in result.err) is moved
+
+
 @pytest.mark.parametrize("schema", ["etat-major/decision-proposal@1", "etat-major/other@1", 3])
 def test_decisions_and_reviews_cannot_be_proposed(workspace, tmp_path, capsys, schema):
     path = _save(tmp_path, {"schema": schema, "question": "Is it done?"})

@@ -7,7 +7,7 @@ refuses a stale record, a done task and an accepted feature. Nothing is written.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from etat_major.milestone_proposal import SCHEMA as MILESTONE_SCHEMA
@@ -65,6 +65,13 @@ def _milestone_patch(
     return f"milestone:{now.id}", patch
 
 
+def _moves(old: Sequence[str], new: Sequence[str]) -> bool:
+    """Whether an existing item, which has no id, stands at another place in the new list."""
+    before, after = ([" ".join(item.split()) for item in items] for items in (old, new))
+    known = set(before)
+    return any(was != now and now in known for was, now in zip(before, after, strict=True))
+
+
 def _record_patch(
     path: Path, data: dict, workspace: Path, project: str, members: list[Feature | Task]
 ) -> tuple[str, str]:
@@ -80,7 +87,7 @@ def _record_patch(
     if isinstance(now, Feature):
         same = [item["id"] for item in items] == [item.id for item in now.acceptance]
     else:
-        same = len(items) == len(now.acceptance)
+        same = len(items) == len(now.acceptance) and not _moves(now.acceptance, items)
     if not same:
         _refuse(path, "set.acceptance", "a closeout keeps every acceptance item, in order")
     return f"{data['kind']}:{now.id}", patch

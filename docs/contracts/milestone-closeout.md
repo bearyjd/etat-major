@@ -107,7 +107,9 @@ git apply --check closeout.patch
 With `--wording` the command prints only the patch and reads no evidence. It accepts new text for a
 milestone's `outcome` and checkpoint titles, and for existing acceptance items of its features and
 tasks. It refuses every other field, and any change to the number, order or IDs of items or
-to a checkpoint's proof. It cannot set `done`, acceptance, a review or a Decision. As in
+to a checkpoint's proof. Task items have no IDs, so a task's list is refused when the text of an
+existing item stands at another place. An item that is both moved and reworded cannot be told from
+new text, so check the patch for that. It cannot set `done`, acceptance, a review or a Decision. As in
 `milestone propose` and `record propose`, a done task and an accepted feature are refused, and a
 record that changed since is refused as stale (exit 1). Such records, and text that those commands
 cannot edit, are left out of `proposals`: edit the file in Git instead. A title is not settable
