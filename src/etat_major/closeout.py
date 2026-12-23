@@ -15,7 +15,7 @@ from itertools import zip_longest
 from typing import Literal
 
 from etat_major.acceptance_tests import AcceptanceTests, ItemTests
-from etat_major.closeout_commits import _record_id
+from etat_major.closeout_git import record_id
 from etat_major.closeout_history import UNREADABLE, Approval, History
 from etat_major.evidence import FeatureProgress, ProgressReport, TaskProgress
 from etat_major.milestone_proposal import milestone_revision
@@ -151,7 +151,7 @@ class _Comparison:
             top, _, rest = issue.path.partition("/")
             project, _, name = rest.partition("/")
             if top == folder and project in ("", self.project):
-                if not name or _record_id(name) == id_:
+                if not name or record_id(name) == id_:
                     return True
         return False
 
@@ -199,8 +199,7 @@ class _Comparison:
         return ("delivered", row.proofs) if row.state == "proven" else _OPEN
 
     def _feature_ids(self) -> list[str]:
-        planned = self.history.plan.features if self.history.plan else {}
-        return sorted(planned.keys() | self.current_features | self.history.members)
+        return self.history.feature_ids(self.current_features)
 
     def feature_rows(self) -> list[RecordCloseout]:
         now = {row.id: row for row in self.ws.features if row.project == self.project}

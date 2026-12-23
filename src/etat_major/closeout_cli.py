@@ -13,9 +13,8 @@ from etat_major.closeout_wording import starting_proposals, wording_patch
 from etat_major.evidence import ArchitectureIndexes, ProgressReport, derive_progress
 from etat_major.evidence_git import EMPTY_GIT_EVIDENCE, load_git
 from etat_major.evidence_records import load_prs, load_releases
-from etat_major.junit_xml import load_junit
+from etat_major.junit_xml import JUnitReport, load_junit
 from etat_major.planning import Milestone
-from etat_major.records import Feature
 from etat_major.refs import Ref
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe
@@ -83,8 +82,8 @@ def _milestone(ws: Workspace, project: str, id_: str) -> Milestone:
 
 
 def _evidence(
-    args: Namespace, ws: Workspace, features: list[Feature]
-) -> tuple[ProgressReport, str | None]:
+    args: Namespace, ws: Workspace
+) -> tuple[ProgressReport, JUnitReport | None, str | None]:
     """Derive progress once from one read of the workspace. Without inputs, nothing is proven."""
     given = [getattr(args, name) is not None for name in _EVIDENCE]
     if any(given) != all(given):
@@ -97,10 +96,8 @@ def _evidence(
         known = frozenset(f"{task.project}/{task.id}" for task in ws.tasks)
         git = load_git(args.repo, prs, load_releases(args.releases), known)
     report = derive_progress(ws, git, prs, (), None, ArchitectureIndexes())
-    if args.junit is not None:
-        tests = match_tests(features, load_junit(args.junit, revision=revision), git.head)
-        report = replace(report, acceptance_tests=tests)
-    return report, git.head
+    tests = load_junit(args.junit, revision=revision) if args.junit is not None else None
+    return report, tests, git.head
 
 
 def run_closeout(args: Namespace) -> CloseoutReport:
@@ -112,9 +109,15 @@ def run_closeout(args: Namespace) -> CloseoutReport:
         patch = wording_patch(args.wording, args.workspace, ws, args.project, milestone)
         return CloseoutReport(0, patch)
     target = Ref("milestone", milestone.id, project=args.project)
-    features = [row for row in ws.features if target in row.milestones]
-    progress, head = _evidence(args, ws, features)
+    progress, tests, head = _evidence(args, ws)
     history = load_history(args.workspace, ws, args.project, milestone.id)
+    if tests is not None:
+        # Every feature the comparison lists, so also one that has left the milestone.
+        listed = history.feature_ids(row.id for row in ws.features if target in row.milestones)
+        rows = [row for row in ws.features if row.project == args.project and row.id in listed]
+        # Uncut: a delivered item must name its tests, however many other features have some.
+        found = match_tests(rows, tests, head, cut_to_size=False)
+        progress = replace(progress, acceptance_tests=found)
     result = compare(ws, args.project, milestone, progress, history, head)
     data = asdict(result) | {
         "closeout": "not-recorded",

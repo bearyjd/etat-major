@@ -122,6 +122,16 @@ requests (the `request` key, or a `human` record without sources).
 
 ### Fixed
 
+- `milestone closeout` with `--junit` now also counts tests that name an acceptance item of a
+  feature that has left the milestone, if the comparison lists the feature. Before, such an item
+  read `unverified` even when its test had passed at the current revision. The 256 KiB limit of the
+  progress report no longer applies here: past it, items read `delivered` without naming a test, or
+  `unverified` although a test had passed.
+- `milestone closeout` reads the Git history in batches, so the number of Git calls no longer
+  grows with unrelated features and Decisions, and large workspaces no longer stop at the call
+  limit for that reason. Reading the history now also stops after 60 seconds or 128 MiB of record
+  versions and folder listings. Then the command gives the reason and compares nothing. Exit codes
+  and JSON keys are unchanged. See [limits](docs/LIMITS.md).
 - `plan propose` refuses credentials with a hyphenated or underscored label (`api-key: ...`,
   `client-secret = ...`, `MY_API_KEY=...`), also inside Markdown emphasis or quotes, and dotted
   hosts whose last part is also a code extension (`build.example.sh`). It used to hide file names
