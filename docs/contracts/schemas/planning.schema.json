@@ -86,6 +86,20 @@
     "nullableCommit": {
       "anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}]
     },
+    "reviewChanges": {
+      "description": "Changes since the commit that recorded the review. Present only on a record that a person reviewed, decided or accepted. The state unverified means that Git could not answer, never that nothing changed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "reason", "commit", "uncommitted", "diff", "omitted_lines"],
+      "properties": {
+        "state": {"enum": ["changed", "unchanged", "unverified"]},
+        "reason": {"enum": ["no-repository", "not-committed", "incomplete-history", "unreadable", "ambiguous", "limit", null]},
+        "commit": {"$ref": "#/$defs/nullableCommit"},
+        "uncommitted": {"type": "boolean"},
+        "diff": {"type": "array", "maxItems": 40, "items": {"type": "string", "maxLength": 258}},
+        "omitted_lines": {"type": "integer", "minimum": 0}
+      }
+    },
     "roadmap": {
       "type": "object",
       "additionalProperties": false,
@@ -175,7 +189,8 @@
         "state": {"type": "string"},
         "outcome": {"$ref": "#/$defs/nullableString"},
         "tasks": {"type": "array", "items": {"type": "string"}},
-        "architecture": {"type": "array", "items": {"$ref": "#/$defs/archRow"}}
+        "architecture": {"type": "array", "items": {"$ref": "#/$defs/archRow"}},
+        "review_changes": {"$ref": "#/$defs/reviewChanges"}
       }
     },
     "component": {
@@ -226,7 +241,8 @@
             "shipped": {"$ref": "#/$defs/rung"},
             "accepted": {"$ref": "#/$defs/rung"}
           }
-        }
+        },
+        "review_changes": {"$ref": "#/$defs/reviewChanges"}
       }
     },
     "source": {
