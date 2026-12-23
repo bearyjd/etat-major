@@ -145,6 +145,43 @@ def _ux(view, *, shown=True):
     )
 
 
+def _request(row):
+    if row.unsourced:
+        where = f"no dated source · {_t(row.origin)}" if row.origin else "no dated source"
+    else:
+        where = escape(row.source or "[source redacted]")
+    when = f" · {row.requested_on}" if row.requested_on else ""
+    same = f" · duplicate of {_t(row.same_as)}" if row.same_as else ""
+    state = _badges("unsourced" if row.unsourced else "sourced", row.status, row.provenance)
+    return f"<li>{state}{_t(row.text)} <small>{_t(row.ref)} · {where}{when}{same}</small></li>"
+
+
+def _request_group(group):
+    key = escape(group.feature)
+    anchor = f"feature-{key.replace('/', '-')}"
+    noun = "request" if group.context_count == 1 else "requests"
+    return (
+        f'<h3><a href="./planning#{anchor}">{key}</a> · {_t(group.title)}</h3>'
+        f"<p><small>{group.context_count} {noun}, shown as context only: not a priority or a "
+        f"score.</small></p><ul>{''.join(map(_request, group.requests))}</ul>"
+        f"{_omitted(group.omitted_requests, 'requests')}"
+    )
+
+
+def _requests(view, *, shown=True):
+    if not view.requests_by_feature:
+        return ""
+    if shown:
+        body = "".join(map(_request_group, view.requests_by_feature))
+    else:
+        body = '<p class="notice">Requests left out to keep the page small. Use the export.</p>'
+    return (
+        "<section><h2>Feature requests</h2><p>Imported requests a person linked to a feature, "
+        "with the duplicates a person grouped under them. Features are listed by ID, never by "
+        f"how many requests they have.</p>{body}</section>"
+    )
+
+
 def _banner(view, stale):
     notes = []
     if stale:
@@ -231,7 +268,8 @@ def render(view: DiscoverView, *, stale: bool = False) -> str:
     for review, briefs, ux in steps:
         research = "".join(_research(row, review=review) for row in view.research)
         html = (
-            f"{head}<main>{decisions}{_ux(view, shown=ux)}<section><h2>Research</h2>"
+            f"{head}<main>{decisions}{_ux(view, shown=ux)}{_requests(view, shown=ux)}"
+            "<section><h2>Research</h2>"
             f"{research or '<p>No research recorded.</p>'}"
             f"{_omitted(view.omitted_research, 'research')}</section>"
             f"{'' if briefs is None else _briefs(view, shown=briefs)}</main></body></html>"

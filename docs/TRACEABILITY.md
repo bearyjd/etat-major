@@ -63,6 +63,10 @@ unresolved:
   - Is the complaint specific to one competitor?
 ```
 
+An imported feature request is a finding with an optional `request` key (`origin`,
+`requested_on`, `same_as`); see [request intake](contracts/research-decision-proposals.md). An
+`unreviewed`, `human` record that holds only requests may also have an empty `sources` list.
+
 Findings without a `source` are allowed only with `evidence: unverified` and are shown as unsourced.
 Imported findings with an undated URL keep it as `source` and also carry
 `source_date_missing: true`. An `unreviewed`, `ai-generated` artifact may have

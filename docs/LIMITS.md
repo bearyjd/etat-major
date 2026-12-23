@@ -9,9 +9,13 @@ Status: two sizes measured from real recordings, plus synthetic inputs at the ca
 | Floorplan graph file | 64 MiB | `floorplan.py` `_LIMIT_MIB` |
 | Trail wiring file | 64 MiB | `trail.py` `_LIMIT_MIB` |
 | Entries in a recorded array (for example Trail `nodes` and `edges`) | 50,000 | `taskfile.py` `check_recorded_array` |
+| JUnit XML file | 8 MiB; 32 levels; 50,000 tests; 50,000 item names | `junit_xml.py` |
+| Acceptance test evidence | 256 KiB; 100 features; 20 items per feature; 20 tests per item; 100 unmatched names | `acceptance_tests.py`; the rest is counted |
 | Source excerpt file | 256 KiB | `understand.py` `excerpt` |
 | Understand page | 256 KiB (`LIMIT` in `understand_html.py`) | a longer page is replaced by a truncation notice |
 | Portfolio page | 256 KiB; 50 projects; 20 milestones, blocked tasks and record errors each per project | larger projects are shortened first, with a notice (`portfolio.py`, `portfolio_html.py`) |
+| Roadmap snapshot | 256 KiB; 100 milestones; 20 features and 20 tasks per milestone | a larger file is refused; hidden rows are counted (`roadmap_snapshot.py`) |
+| Feature request import | 1 MiB; 50 requests; 500 characters of text, 120 of source name; 50 requests listed per feature | a larger input is refused; extra listed requests are counted (`request_import.py`, `request_view.py`) |
 | Vision diagram file | 48 KiB (`MAX_KIB` in `planning_diagrams.py`) | a larger file is named, not drawn |
 | Vision diagrams shown | 10 (`MAX_DIAGRAMS` in `planning_diagrams.py`) | the rest are counted |
 | Rows per list page | 25 (`PAGE` in `understand.py`) | symbol and file lists are paged |

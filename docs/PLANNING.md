@@ -67,6 +67,8 @@ page again if its Update link was loaded before a service restart.
 | `--meute` | [Recorded Meute snapshot](contracts/meute-recording.md) for the configured project. |
 | `--manual-review` | [Manual Anthropic API review descriptor](contracts/manual-review.md) for an existing task. |
 | `--execution-links` | [Recorded execution links](contracts/execution-links.md) for matching tasks. |
+| `--junit` | [Recorded JUnit XML](contracts/acceptance-tests.md) whose tests name acceptance items. |
+| `--junit-revision` | Full Git commit SHA at which the `--junit` file was recorded. |
 | `--codeman-origin` | Optional trusted HTTPS origin used to display Codeman session URLs. |
 
 **Understand** opens the component inspector at `./understand`. Follow a component to an owned file and select a symbol to inspect its recorded callers and callees. The inspector uses the same refreshed snapshot as Planning and Fleet. Excerpts require an immutable source export and matching source and Trail revisions. Leave `--immutable-source` unset for a working tree. Revisions apply to the recording bytes loaded at startup. After a refresh replaces a recording, its revision is unknown and changed Trail recordings have no excerpts. Restart with the matching revisions to establish a new baseline.
@@ -199,6 +201,12 @@ With `--manual-review path/to/review.yaml`, that task's Generated evidence
 includes the labeled manual review alongside recorded Meute reports. A valid
 descriptor appears under `manual_review` in `/project.json`.
 
+With `--junit path/to/junit.xml`, **Acceptance test evidence** lists each acceptance item
+with the tests that named it, their result and their revision, and
+`/project.json` carries `acceptance_tests`. Only results at the `HEAD` of `--repo`
+count as current. A pass is not human acceptance and changes no state. See
+[acceptance test evidence](contracts/acceptance-tests.md).
+
 Configured execution links appear under **Recorded handoff context** on the
 matching task and in `execution_links` in `/project.json`. Copy a session URL
 or job reference to use it outside the sandboxed tab. Each handoff also shows a
@@ -275,6 +283,21 @@ a ranking, and nothing is scored or added up across projects. **Update
 Portfolio** reloads the snapshot of all the pages. A new error in another project,
 or in any vision, appears on the card and does not refuse the update. The data is
 in no export. See the [design](PORTFOLIO.md).
+
+## Share chosen milestones
+
+`etat-major export snapshot` writes the milestones you pick to one HTML file that
+anyone can open without État-major:
+
+```bash
+etat-major export snapshot --workspace path/to/workspace --project netlens \
+  --milestone m4 --milestone m5 --out roadmap.html
+```
+
+Add `--repo`, `--prs` and `--releases` to show the same states as this page. The file
+is a copy and never updates; its source revision tells an old copy from a new one. Read
+it before you send it. The [contract](contracts/cli-json.md#export-snapshot-html) lists
+what is shown and what is always left out.
 
 ## Add a legacy Codeman Planning tab
 

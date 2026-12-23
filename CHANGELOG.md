@@ -8,10 +8,17 @@ All notable changes to État-major are listed here. The format follows
 ## [Unreleased]
 
 Compatibility: exporter 0.8.0 and earlier refuse a research record that has a `capability`
-key. Remove the key before rolling back.
+key. Remove the key before rolling back. The same holds for a record with imported feature
+requests (the `request` key, or a `human` record without sources).
 
 ### Added
 
+- Feature request intake. `research import --requests` turns a pasted list or a local CSV or JSON
+  export into a patch of `unreviewed` findings that keep their source and date (without both they
+  are `unsourced`), with email addresses, handles, phone numbers and IPv4 addresses redacted (best
+  effort; the proposal contract lists what is not recognised). `research requests propose` prints a patch that groups the duplicates a person names and
+  links requests to a feature. Discover lists each feature's requests; the count is context only.
+  The Discover export adds the optional keys `request` and `requests_by_feature`.
 - `research brief project:<id> --type comparison` writes a feature-comparison brief (products
   against capabilities) and `--type market` writes a market brief (users and jobs, segments,
   pricing and positioning). Both ask for a source and one label per claim: Shipped, Publicly
@@ -54,6 +61,20 @@ key. Remove the key before rolling back.
   and record errors, within project, row and page limits. Evidence is configured for one project,
   so checkpoints of the others that need it read `unverified`. It has no ranking, score or total,
   and the CLI and JSON exports are unchanged.
+- `export snapshot --milestone ID` prints the milestones a person picks, with their features and
+  tasks, as one HTML file to share. The file has no script and loads nothing. It shows the source
+  revision and its date, the export date and whether the workspace records had uncommitted
+  changes; what is not known reads `unverified`. Research, decisions, reviewer
+  and owner names, paths and evidence details are never included. `--out` creates a new file and
+  refuses an existing file or a symlink. The JSON exports are unchanged.
+- `progress`, `serve` and `export planning` accept `--junit FILE`, a recorded JUnit XML file whose
+  tests name acceptance items through the property `etat-major.acceptance`
+  (`feature:<project>/<id>#<item>`). They show the tests, results and revision per item. The
+  revision comes from `--junit-revision` or the property `etat-major.revision`, never from a guess,
+  and a result from another revision is never shown as current. A pass is not human acceptance and
+  changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
+  `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
+  schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
 
 ### Changed
 

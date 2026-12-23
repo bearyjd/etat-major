@@ -11,6 +11,7 @@ prs.json, releases.json ---------------> evidence_records.py -+-> evidence.py (P
 local git repo (bare, read-only) ------> evidence_git.py ----+    ^ uses planning.py board col
 Meute snapshot YAML -------------------> meute.py -----------+
 manual review / execution links YAML --> manual_review.py, execution_links.py
+JUnit XML -----------------------------> junit_xml.py --> acceptance_tests.py (per item)
 intent workspace (Markdown+YAML) ------> workspace.py + records.py, taskfile.py, planning.py
 component YAML ------------------------> components.py (+component_paths, components_seed)
 Gradle settings/build scripts ---------> gradle.py (+gradle_parse/_settings/_plugins) -> gradle_drift.py

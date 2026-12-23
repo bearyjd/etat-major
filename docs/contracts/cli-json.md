@@ -20,7 +20,7 @@ command results and errors. Help uses the regular CLI help format.
 | `components seed --root DIR --project P --out FILE` | [`etat-major/components-seed@1`](schemas/components-seed.schema.json) | The project, the created file's basename, and the proposed component IDs in file order. Use `--proposal-for FILE` in place of `--out FILE` to propose additions to an existing model. |
 | `workspace validate --workspace D` | [`etat-major/workspace-validate@1`](schemas/workspace-validate.schema.json) | Empty object. Validation results appear in `issues`. |
 
-The propose and preview commands (`research import --preview`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`) print a patch and are not in this table. See [research and decision proposals](research-decision-proposals.md).
+The propose and preview commands (`research import --preview`, `research import --requests`, `research requests propose`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`) print a patch and are not in this table. See [research and decision proposals](research-decision-proposals.md).
 
 Each schema uses JSON Schema Draft 2020-12 and can be validated locally.
 
@@ -147,7 +147,8 @@ schema update or an `@2` marker. A client must treat `schema` as the
 compatibility gate and reject values it does not know.
 Top-level keys include `schema`, `project`, `features`, `components`, `tasks`,
 `sources`, `issues` and `version`. The `meute`, `manual_review` and
-`execution_links` keys appear only when those inputs are supplied. The optional
+`execution_links` keys, and [`acceptance_tests`](acceptance-tests.md) for `--junit`,
+appear only when those inputs are supplied. The optional
 [`roadmap`](planning-roadmap.md) section exposes milestone horizons, membership,
 task blockers and authored acceptance items. Keys are
 sorted, output is indented two spaces and ends with one newline, so the same
@@ -159,6 +160,54 @@ stdout empty and exits 2, with no traceback; the message names
 A bad recorded input, such as an unreadable `--graph`, can still exit 0: the
 problem is listed in the payload's `issues` instead. Check `issues` before
 trusting the data.
+
+## `export snapshot` (HTML)
+
+`etat-major export snapshot --workspace DIR --project P --milestone ID` prints one
+self-contained HTML file to share with someone who does not use État-major. Repeat
+`--milestone` for more milestones (at most 100). It is the only export that is not
+JSON, so it takes no `--json` flag and carries no `schema` marker. The markup is for
+reading and may change.
+
+| Shown for each chosen milestone | Never in the file |
+| --- | --- |
+| ID, title, horizon, outcome and target date | Other milestones, features, tasks and projects, and any count of them |
+| Checkpoint titles, the kind of proof each needs, and `proven` or `unverified` | Research, decisions, and names of reviewers, owners and people who accepted work |
+| ID, title and state of the features that list the milestone | Record bodies, feature problems and outcomes, acceptance items, architecture links, vision |
+| ID, title and state of the tasks that name the milestone | Proof references, session links, blockers and dependency IDs |
+
+There is no option that adds the right-hand column. Text the chosen records hold is
+shown as written, apart from the redaction below, so read the file before you send it:
+a title can itself say something private. A state can also depend on a record that is
+not shown. For example, a feature reads `rejected` because of its Decision.
+
+**States** are those of `export planning` for the same inputs. `--repo`, `--prs` and
+`--releases` supply evidence. Without them, states that need a commit, pull request,
+check or release read `unverified`. There are no percentages or totals.
+
+**Source.** The page shows the export date, the workspace's `HEAD` commit with its
+date, and whether the workspace records had uncommitted changes. All dates are UTC. The
+repository is the nearest one at or above `--workspace`, which can differ from `--repo`.
+
+- `yes`: a file in the record folders (`research`, `decisions`, `features`, `tasks`,
+  `milestones`, `visions`, `components`, `diagrams`) was edited, added, deleted or staged.
+  An added file counts even if Git ignores it. Changes elsewhere in the repository do not.
+- `unverified`: the workspace is not in a readable Git repository, `HEAD` holds none of
+  its records, it changed during the export, or a file could not be compared.
+
+File contents are compared without running Git's filters, so a file that a Git filter
+rewrites can read `yes`. A change of file mode alone is not detected.
+
+**Output.** The page goes to stdout as ASCII, with character references for other characters. `--out FILE` creates that one new file
+instead. It refuses an existing file and any symlink in the path. Each milestone shows at
+most 20 features and 20 tasks and counts the rest. A file over 256 KiB is refused. Text is
+escaped and redacted as in the other exports.
+
+**Exit codes.** 0 on success. 2 for a bad argument, an unknown or invalid milestone, an
+unreadable input, a refused output or a file over the limit, with a message on stderr and
+nothing on stdout. When project records, research or decisions have problems, the export
+still exits 0, and both the page and stderr say that it may be incomplete. Run
+`workspace validate` first.
 
 ## `export discover --json`
 
@@ -183,7 +232,18 @@ built by `discover_view.discover_payload` from the view dataclasses, so keys
 mirror them: `research`, `decisions`, `omitted_research`, `omitted_decisions`,
 `issue_count` and `query` (always empty in an export). Dates (`source_date`,
 `decided_on`) are ISO 8601 strings or `null`. Each finding's `kind` is its source's kind (`reddit`, `github-issue`, `docs`, `article`, `store-review`, `ux` or `other`), or `null` when the finding has no dated source or its source has no kind. A finding's optional `capability` is shown on the Discover page only and is not in this export. Decision `alternatives` are
-`[option, why_not]` pairs. Text is already sanitized for display (see the
+`[option, why_not]` pairs.
+
+Imported [feature requests](research-decision-proposals.md) add two optional keys, absent when a
+workspace has none. A finding that is a request has `request` with `origin`, `requested_on` and
+`same_as` (each may be `null`); its `source_date`, when sourced, is its own request date. The
+document has `requests_by_feature`: one entry per feature that lists a request, ordered by project
+and feature ID, with `feature`, `title`, `context_count`, `requests` (at most 50, in record order)
+and `omitted_requests`. `context_count` is context only: it is never a priority or a score, and
+nothing is ordered by it. Each request has `ref`, `text`, `source`, `origin`, `requested_on`,
+`unsourced`, `same_as`, `status` and `provenance`.
+
+Text is already sanitized for display (see the
 line-break rule under [Stability and input
 handling](#stability-and-input-handling)); Discover also redacts what would read
 as a location once line breaks and controls are escaped. Output is

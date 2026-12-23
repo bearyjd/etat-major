@@ -2,11 +2,13 @@
 
 from dataclasses import asdict
 
+from etat_major.acceptance_tests import tests_text
 from etat_major.evidence import ProgressReport, Rung
 from etat_major.text_safety import safe
 
 
 def progress_data(report: ProgressReport) -> dict[str, object]:
+    optional = {"meute": report.meute, "acceptance_tests": report.acceptance_tests}
     rows = {item.key: {"state": item.state, **asdict(item.evidence)} for item in report.tasks}
     feature_rows = {
         item.key: {
@@ -26,7 +28,7 @@ def progress_data(report: ProgressReport) -> dict[str, object]:
         "stale_milestones": report.stale_milestones,
         "stale_links": report.stale_links,
         "unimplemented_requirements": report.unimplemented_requirements,
-    } | ({"meute": asdict(report.meute)} if report.meute else {})
+    } | {key: asdict(value) for key, value in optional.items() if value}
 
 
 def render_text(report: ProgressReport) -> str:
@@ -52,6 +54,8 @@ def render_text(report: ProgressReport) -> str:
         for row in snapshot.reports:
             link = f"linked to {row.task}" if row.linked else "unlinked"
             lines.append(safe(f"  {row.ref}  recorded {row.recorded_at}  {row.outcome}  {link}"))
+    if report.acceptance_tests is not None:
+        lines.extend(tests_text(report.acceptance_tests))
     return "\n".join(lines) + ("\n" if lines else "")
 
 

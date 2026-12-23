@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from etat_major import __version__
+from etat_major.acceptance_tests import supplied_revision
 from etat_major.cli_json import (
     COMMAND_NAMES,
     decisions_data,
@@ -30,6 +31,7 @@ from etat_major.gradle_cli import run_gradle
 from etat_major.milestone_proposal import StaleMilestone, milestone_patch
 from etat_major.record_proposal import record_patch
 from etat_major.repo_index import load_repo_index
+from etat_major.request_cli import add_request_arguments, run_requests
 from etat_major.research_brief import BRIEF_TYPES, write_brief
 from etat_major.research_import import import_answer, preview_import
 from etat_major.research_review import StaleResearch, research_revision_of, review_patch
@@ -108,22 +110,28 @@ def _parser() -> argparse.ArgumentParser:
     components_parser(sub.add_parser("components", help="inspect and seed component models"))
     floorplan_parser(sub.add_parser("floorplan", help="run a pinned deterministic Floorplan step"))
     progress = sub.add_parser("progress", help="derive progress from local Git and recorded PRs")
-    for flag in ("workspace", "repo", "prs", "releases"):
-        progress.add_argument(f"--{flag}", type=Path, required=True)
-    progress.add_argument("--graph", type=Path, help="optional recorded Floorplan graph")
-    progress.add_argument("--trail", type=Path, help="optional recorded Trail wiring")
-    progress.add_argument("--meute", type=Path, help="optional recorded Meute snapshot")
-    progress.add_argument("--as-of", help="date for overdue milestone checks (YYYY-MM-DD)")
+    _progress_parser(progress)
     workspace = sub.add_parser("workspace", help="inspect an intent workspace")
     validate = workspace.add_subparsers(dest="action", required=True).add_parser(
         "validate", help="report workspace validation issues", **help_options
     )
     validate.add_argument("--workspace", type=Path, required=True)
     serve_parser(sub.add_parser("serve", help="serve one read-only Planning view on loopback"))
-    export_parser(sub.add_parser("export", help="print a read-only view as JSON"))
+    export_parser(sub.add_parser("export", help="print a read-only view as JSON or HTML"))
     for command in (trace, index, dlist, progress, validate):
         command.add_argument("--format", choices=("json", "text"), default="text")
     return parser
+
+
+def _progress_parser(progress: argparse.ArgumentParser) -> None:
+    for flag in ("workspace", "repo", "prs", "releases"):
+        progress.add_argument(f"--{flag}", type=Path, required=True)
+    progress.add_argument("--graph", type=Path, help="optional recorded Floorplan graph")
+    progress.add_argument("--trail", type=Path, help="optional recorded Trail wiring")
+    progress.add_argument("--meute", type=Path, help="optional recorded Meute snapshot")
+    progress.add_argument("--junit", type=Path, help="optional JUnit XML naming acceptance items")
+    progress.add_argument("--junit-revision", help="full commit SHA the --junit file was run at")
+    progress.add_argument("--as-of", help="date for overdue milestone checks (YYYY-MM-DD)")
 
 
 def _research_parser(parser: argparse.ArgumentParser) -> None:
@@ -146,6 +154,7 @@ def _research_parser(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="print the patch the import would create and write nothing",
     )
+    add_request_arguments(paste, actions)
     _review_parser(actions.add_parser("review", help="prepare a source review as a patch"))
     preview = actions.add_parser(
         "roadmap-preview", help="validate a proposed roadmap and print a patch"
@@ -353,6 +362,8 @@ def _research(args: argparse.Namespace) -> int:
             write_brief(args.ref, args.workspace, args.out, args.type)
         elif args.action == "review":
             return _review(args)
+        elif args.action == "requests" or getattr(args, "requests", False):
+            run_requests(args)
         elif args.action == "roadmap-preview":
             sys.stdout.write(roadmap_preview(args.file, args.workspace, args.project))
         elif args.preview:
@@ -381,6 +392,7 @@ def _as_of(value: str | None) -> date | None:
 
 def _progress(args: argparse.Namespace) -> int:
     as_of = _as_of(args.as_of)
+    revision = supplied_revision("progress", args.junit, args.junit_revision)
     report = load_progress(
         args.workspace,
         args.repo,
@@ -390,6 +402,8 @@ def _progress(args: argparse.Namespace) -> int:
         today=as_of,
         use_clock=args.format != "json",
         meute=args.meute,
+        junit=args.junit,
+        junit_revision=revision,
     )
     status = PROBLEMS if report.issues else OK
     if args.format == "json":

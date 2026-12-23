@@ -16,10 +16,15 @@ progress               cli._progress         evidence.load_progress -> derive_pr
 workspace validate     cli._workspace_validate  load_workspace(validate_all=True)
 research brief|import|roadmap-preview
                        cli._research          research_brief (brief_types, brief_sections) | research_import | roadmap_preview
+research import --requests, research requests propose
+                       request_cli.run_requests  request_import (request_rows, request_redaction) |
+                                             request_proposal (patch only); Discover lists them via request_view
 milestone propose      cli._milestone         milestone_proposal.milestone_patch (revision check, patch only)
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
 export planning|discover|understand --json
                        export_cli.run_export  versioned local exports without the web extra
+export snapshot        export_cli._run_snapshot  roadmap_snapshot (chosen milestones only) -> roadmap_snapshot_html.render;
+                                             record_state (HEAD and uncommitted records)
 gradle deps|drift      gradle_cli.run_gradle gradle.load_dependencies; drift: floorplan.load_graph(architecture=True),
                                              trail.load_wiring, gradle_drift.compare_dependencies
 components validate|map|coverage|seed
