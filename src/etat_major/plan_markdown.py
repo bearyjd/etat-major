@@ -11,9 +11,8 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 _MAX_NESTING = 40
-_CHECKBOX = re.compile(r"\[(?:\s*([^\]\s]?)\s*)\](?![(\[])\s*(.*)", re.DOTALL)
+_CHECKBOX = re.compile(r"\[\s*(?:([^\]\s])\s*)?\](?![(\[])\s*(.*)", re.DOTALL)
 _SPACES = re.compile(r"[ \t\n]+")
-_FENCE_END = re.compile(r"(?:`{3,}|~{3,})[ \t]*$")
 
 
 class PlanSyntaxError(ValueError):
@@ -31,10 +30,10 @@ class Block:
     used: bool = False
 
     @property
-    def checkbox(self) -> tuple[bool, str] | None:
-        """Whether the box is ticked and the text after it, for a task-list item."""
+    def checkbox(self) -> tuple[str, str] | None:
+        """The mark in the box and the text after it, for a task-list item."""
         match = _CHECKBOX.match(self.text) if self.kind == "item" else None
-        return ((match[1] or "").lower() == "x", match[2]) if match else None
+        return (match[1] or "", match[2]) if match else None
 
 
 @dataclass(eq=False)
@@ -44,8 +43,7 @@ class Section:
     line: int
     parent: "Section | None" = None
     blocks: list[Block] = field(default_factory=list)
-    has_children: bool = False
-    used: bool = False
+    kept: bool = False  # whether a record holds the title
 
     def lineage(self) -> list["Section"]:
         """This section and the ones that contain it, innermost first."""
@@ -98,14 +96,14 @@ def _tokens(text: str) -> list[Token]:
 
 def _check_fence(token: Token, lines: list[str]) -> None:
     start, end = token.map or [0, 0]
-    if end - start < 2 or not _FENCE_END.search(lines[end - 1]):
+    # The closing line may stand in a quote. It holds only the fence character.
+    closing = lines[end - 1].strip(" \t>")
+    if end - start < 2 or len(closing) < len(token.markup) or closing.strip(token.markup[0]):
         raise PlanSyntaxError(f"code fence on line {start + 1} is not closed")
 
 
 def _open(sections: list[Section], level: int, line: int) -> Section:
     parent = next((s for s in sections[-1].lineage() if s.level < level), None)
-    if parent is not None:
-        parent.has_children = True
     section = Section(level, "", line, parent)
     sections.append(section)
     return section

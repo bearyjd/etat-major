@@ -53,10 +53,18 @@ inside a file, the line number. It covers:
 
 - files with no matching record, such as `plan.md`, `design.md` and contracts;
 - sections that still hold text no field took, with the number of blocks left;
+- `heading not kept`: a heading whose title no record holds, even when items under it were
+  imported. Read these first, because a heading such as "Deferred to version 2" changes what the
+  items under it mean. `## Why`, `## What Changes` and the plain `ADDED`, `MODIFIED` and
+  `REMOVED Requirements` headings are not listed when their content is imported, because the
+  record's fields stand for them;
+- checkbox marks other than a space or `x`, such as `[-]`. The item itself is imported;
 - items refused one by one: over a limit, a repeated ID, control or formatting characters, or a
   hit in the redaction check (an address, an absolute path, a URL or a credential). The text itself
   is not repeated;
-- folders without a `spec.md` or `proposal.md`, and folders left out by `--only`;
+- folders without a `spec.md` or `proposal.md`, and folders left out by `--only`, each as one line;
+- every file of a folder whose `spec.md` or `proposal.md` has nothing to import, while another
+  folder is imported;
 - `.specify/`, `openspec/specs/` (what exists, not planned work) and `openspec/changes/archive/`
   (finished work), each as one line.
 
@@ -67,7 +75,7 @@ names such as `minio.default`, which look like paths and hosts. Add those items 
 ## Refused input
 
 These exit 2 with one line on stderr and no patch: a symlink or special file in a folder being
-imported, a file that is not UTF-8 or has control characters, an unclosed code fence, very deep
+imported, a file that is not UTF-8 or has control characters, a code fence with no closing line, very deep
 nesting, anything over the [read limits](../LIMITS.md#enforced-caps), more than 20 folders, a
 folder with nothing to import, and an unsafe project ID. Exit 0 means a patch was printed.
 
@@ -79,9 +87,9 @@ printed `ok`.
 
 | Format | Read at | Tried on | Patch |
 | --- | --- | --- | --- |
-| Spec Kit | v1.5.1 is the latest release; templates read at commit `571736d35db0f0611f2faf90bc0703f2eb632670` | [grycap/oscar](https://github.com/grycap/oscar) at `566004c1cd6a71859a6fc93c7305853b6fd0a458` | 5 features, 36 draft tasks, 346 entries listed |
-| Spec Kit (project made with 0.14.3) | As above | [mnriem/spec-kit-dotnet-cli-demo](https://github.com/mnriem/spec-kit-dotnet-cli-demo) at `100d45108be5fd83d4aa69afb2b7871fbdb29b2e` | 1 feature, 9 draft tasks, 79 entries listed |
-| OpenSpec | v2.4.2 is the latest release; templates and parser read at commit `cbd4eddfba9997ad58bdc51c69b3f1d39013a239` | The same repository's own `openspec/` folder | 6 features, 39 draft tasks, 440 entries listed |
+| Spec Kit | v1.5.1 is the latest release; templates read at commit `571736d35db0f0611f2faf90bc0703f2eb632670` | [grycap/oscar](https://github.com/grycap/oscar) at `566004c1cd6a71859a6fc93c7305853b6fd0a458` | 5 features, 36 draft tasks, 386 entries listed |
+| Spec Kit (project made with 0.14.3) | As above | [mnriem/spec-kit-dotnet-cli-demo](https://github.com/mnriem/spec-kit-dotnet-cli-demo) at `100d45108be5fd83d4aa69afb2b7871fbdb29b2e` | 1 feature, 9 draft tasks, 86 entries listed |
+| OpenSpec | v2.4.2 is the latest release; templates and parser read at commit `cbd4eddfba9997ad58bdc51c69b3f1d39013a239` | The same repository's own `openspec/` folder | 6 features, 39 draft tasks, 460 entries listed |
 
 None of these files is copied here. The fixtures in `tests/fixtures/plans/` were written for the
 tests.

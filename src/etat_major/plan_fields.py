@@ -52,15 +52,23 @@ class Notes:
         self.lines.append(f"{where}: {shown}{reason}")
 
     def leftovers(self, rel: str, sections: list[Section]) -> None:
-        """List every section that still holds content no field took."""
+        """List every heading no record holds, and every section with content left."""
+        if len(sections) == 1 and not sections[0].blocks:
+            self.add(rel, "the file is empty")
         for section in sections:
             left = sum(not block.used for block in flat(section.blocks))
             title = section.title or ("empty heading" if section.level else "text before a heading")
             if left:
                 count = f"{left} block{'s' if left > 1 else ''} with no matching field"
                 self.add(rel, count, line=section.line, title=title)
-            elif section.level and not section.used and not section.has_children:
+            elif section.level and not section.kept:
                 self.add(rel, "heading not kept", line=section.line, title=title)
+
+
+def skip_files(files: list[str], notes: Notes) -> None:
+    """List the files left unread when a folder's main file has nothing to import."""
+    for rel in files:
+        notes.add(rel, "not read, because its folder was skipped")
 
 
 def find(sections: list[Section], title: str) -> Section | None:
@@ -102,7 +110,7 @@ def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
             notes.add(rel, f"text: {reason}", line=block.line, title=section.title)
         else:
             joined = candidate
-    section.used = True
+    section.kept = bool(joined)
     return joined or None
 
 
@@ -121,9 +129,7 @@ def _grouped(sections: list[Section]) -> Iterator[tuple[Section, list[Block]]]:
     yield from groups.values()
 
 
-def _group_items(
-    group: Section, boxes: list[Block], notes: Notes, rel: str
-) -> list[tuple[str, Block]]:
+def _group_items(boxes: list[Block], notes: Notes, rel: str) -> list[tuple[str, Block]]:
     items: dict[str, Block] = {}
     for box in boxes:
         text = full_text(box, own=box.checkbox[1])
@@ -133,7 +139,8 @@ def _group_items(
             notes.add(rel, f"task item: {reason}", line=box.line)
         else:
             items[text] = box
-    group.used = True
+            if box.checkbox[0] not in ("", "x", "X"):
+                notes.add(rel, "checkbox mark not kept", line=box.line, title=box.checkbox[0])
     return list(items.items())
 
 
@@ -146,7 +153,8 @@ def draft_tasks(name: str, sections: list[Section], notes: Notes, rel: str) -> l
         if reason or len(title) > MAX_TEXT - 20:
             notes.add(rel, f"group title: {reason or 'it is too long'}", line=group.line)
             title = f"{name}: Tasks"
-        items = _group_items(group, boxes, notes, rel)
+        items = _group_items(boxes, notes, rel)
+        group.kept = bool(items)
         parts = [items[at : at + MAX_ITEMS] for at in range(0, len(items), MAX_ITEMS)]
         for number, part in enumerate(parts, 1):
             suffix = f" ({number} of {len(parts)})" if len(parts) > 1 else ""
@@ -156,7 +164,7 @@ def draft_tasks(name: str, sections: list[Section], notes: Notes, rel: str) -> l
                     tuple(text for text, _ in part),
                     rel,
                     (part[0][1].line, part[-1][1].line),
-                    sum(box.checkbox[0] for _, box in part),
+                    sum(box.checkbox[0] in ("x", "X") for _, box in part),
                 )
             )
     return tasks
@@ -174,7 +182,7 @@ def feature_title(name: str, sections: list[Section], prefix: str, notes: Notes,
     heading = next((s for s in sections if s.level == 1), None)
     if heading is None:
         return name
-    heading.used = True
+    heading.kept = True
     title = one_line(re.sub(prefix, "", heading.title, flags=re.IGNORECASE))
     if not title:
         return name

@@ -7,6 +7,7 @@ from etat_major.plan_fields import (
     ProposedFeature,
     draft_tasks,
     feature_title,
+    skip_files,
     take_acceptance,
     usable_folder,
 )
@@ -77,7 +78,6 @@ def _rules(sections: list[Section]) -> list[Row]:
             if match:
                 rows[match[1].startswith("SC")].append((match[1], match[2], block.line))
                 use(block)
-                section.used = True
     return rows[False] + rows[True]
 
 
@@ -115,6 +115,7 @@ def read_feature(plan: PlanFolder, name: str, notes: Notes) -> ProposedFeature |
     take_acceptance(feature, notes, spec, _rules(sections) + _scenarios(sections))
     if not feature.acceptance:
         notes.add(spec, "no requirement, success criterion or acceptance scenario to import")
+        skip_files([rel for rel in files if rel != spec], notes)
         return None
     notes.leftovers(spec, sections)
     if tasks in files:

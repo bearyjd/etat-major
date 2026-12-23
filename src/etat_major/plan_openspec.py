@@ -9,6 +9,7 @@ from etat_major.plan_fields import (
     feature_title,
     find,
     leading_text,
+    skip_files,
     take_acceptance,
     usable_folder,
 )
@@ -60,7 +61,9 @@ def _requirements(sections: list[Section], start: int) -> list[tuple[str, str, i
             use(block)
         label = name[1] if kind == "ADDED" else f"{kind}: {name[1]}"
         rows.append((f"R{start + len(rows)}", f"{label}: {body}" if body else label, section.line))
-        section.used = True
+        section.kept = True
+        # The record names the delta, so only extra words in that heading would be lost.
+        section.parent.kept = delta[0] == section.parent.title
     return rows
 
 
@@ -102,6 +105,7 @@ def read_feature(plan: PlanFolder, name: str, notes: Notes) -> ProposedFeature |
     _take_specs(plan, feature, specs, notes)
     if not (feature.problem or feature.outcome or feature.acceptance):
         notes.add(proposal, "no Why, What Changes or requirement to import")
+        skip_files([rel for rel in files if rel not in (proposal, *specs)], notes)
         return None
     notes.leftovers(proposal, sections)
     if tasks in files:
