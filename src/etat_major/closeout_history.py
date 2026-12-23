@@ -5,6 +5,9 @@ version is the one in the newest commit that recorded the approval of a Decision
 that same commit. A milestone has no approval of its own. Its approved version, and that of its
 tasks, is taken from the earliest such commit in which an approved feature was in it.
 
+Newest and earliest mean that the commit contains, or is contained in, all the others. Approvals
+on parallel branches have no such order, so then nothing is compared.
+
 The approvals come from every Decision and feature file in the history of HEAD, not from the
 files and links of today. So a later approval, a deleted feature or a removed link never moves
 the milestone to a later version. What cannot be read is a stated reason, not a guess.
@@ -27,8 +30,15 @@ from etat_major.taskfile import Task
 from etat_major.workspace import Workspace, linked_decisions
 
 UNREADABLE = "an earlier version of a record could not be read, so its approval is not known"
-NO_APPROVAL = "no commit records an approved Decision that was linked to this feature"
-NO_FEATURE = "no feature of this milestone has an approved version in Git history"
+PARALLEL = "approvals were recorded on parallel branches, so their order is not known"
+NO_APPROVAL = (
+    "no commit records the approval of a Decision while the Decision was linked to this feature "
+    "and the feature file existed"
+)
+NO_PLAN = (
+    "no commit records the approval of a feature while that feature was in this milestone "
+    "and the milestone file existed"
+)
 
 
 @dataclass(frozen=True)
@@ -64,7 +74,7 @@ class History:
     reasons: dict[str, str] = field(default_factory=dict)
     members: frozenset[str] = frozenset()  # in the milestone at any approval that covers them
     plan: Plan | None = None
-    reason: str = NO_FEATURE
+    reason: str = NO_PLAN
 
 
 @dataclass(frozen=True)
@@ -81,8 +91,9 @@ class _Approvals:
         self.commits, self.project, self.id = commits, project, id_
         self.target = Ref("milestone", id_, project=project)
         events = [event for key in commits.decision_ids() for event in commits.approvals(key)]
-        # Newest first. In one commit, a certain approval comes before an uncertain one.
-        events.sort(key=lambda row: (commits.position(row.commit), not row.certain, row.id))
+        commits.relate(event.commit for event in events)
+        # In one commit, a certain approval comes before an uncertain one.
+        events.sort(key=lambda event: (not event.certain, event.id))
         self.rows = [self._seen(event) for event in events]
         self.unread = any(event.decision is None for event in events)
         # What any readable version links, to judge the versions that cannot be read.
@@ -104,17 +115,26 @@ class _Approvals:
 
     def feature(self, id_: str) -> Approved[Feature] | str:
         """Return the version in the newest approval that covers the feature, or the reason."""
+        found: dict[str, list[_Seen]] = {}
         for row in self.rows:
-            if id_ not in row.features:
-                continue
-            feature, event = row.features[id_], row.event
-            if id_ in row.linked and feature and event.certain:
-                return Approved(feature, self._approval(event, id_))
-            # The unread version may hold a newer approval, so an older one is not used instead.
-            unread = feature is None or event.decision is None
-            if id_ in row.linked or (unread and (event.id, id_) in self.pairs):
-                return UNREADABLE
-        return UNREADABLE if self.unread else NO_APPROVAL
+            if id_ in row.features and self._may_cover(row, id_):
+                found.setdefault(row.event.commit, []).append(row)
+        if not found:
+            return UNREADABLE if self.unread else NO_APPROVAL
+        rows = [found[oid][0] for oid in self.commits.newest(found)]
+        approved = [
+            Approved(feature, self._approval(row.event, id_))
+            for row in rows
+            if id_ in row.linked and row.event.certain and (feature := row.features[id_])
+        ]
+        # An unread version may hold a newer approval, so an older one is not used instead.
+        if len(approved) < len(rows):
+            return UNREADABLE
+        return approved[0] if len(approved) == 1 else PARALLEL
+
+    def _may_cover(self, row: _Seen, id_: str) -> bool:
+        unread = row.features[id_] is None or row.event.decision is None
+        return id_ in row.linked or (unread and (row.event.id, id_) in self.pairs)
 
     def _approval(self, event: Event, id_: str) -> Approval:
         decision = event.decision
@@ -133,37 +153,48 @@ class _Approvals:
         If an earlier commit may hold such an approval but cannot be read, return the reason and
         not a later version, because that would hide the edits in between.
         """
-        oldest = sorted(
-            self.rows,
-            key=lambda row: (-self.commits.position(row.event.commit), not row.event.certain),
-        )
-        for row in oldest:
+        found: dict[str, list[_Seen]] = {}
+        for row in self.rows:
             members = self.members(row)
-            covered = sorted(row.linked & members.keys())
             possible = None in row.features.values() or (row.event.decision is None and members)
-            if not covered and not possible:
-                continue
-            folder = f"milestones/{self.project}"
+            if row.linked & members.keys() or possible:
+                found.setdefault(row.event.commit, []).append(row)
+        while found:
+            first = self.commits.oldest(found)
             try:
-                milestone = self.commits.load(row.event.commit, folder, self.id, Milestone)
+                milestones = {oid: self._milestone(oid) for oid in first}
             except Unreadable:
                 return UNREADABLE
-            if milestone is None:
-                continue
-            if not covered or not row.event.certain:
-                return UNREADABLE
-            return self._plan(milestone, self._approval(row.event, covered[0]), row)
-        return UNREADABLE if self.unread else NO_FEATURE
+            absent = [oid for oid, milestone in milestones.items() if milestone is None]
+            if not absent:
+                rows = [self._plan(row, found[oid]) for oid, row in milestones.items() if row]
+                plans = [plan for plan in rows if plan]
+                if len(plans) < len(first):
+                    return UNREADABLE
+                return plans[0] if len(plans) == 1 else PARALLEL
+            for oid in absent:
+                del found[oid]
+        return UNREADABLE if self.unread else NO_PLAN
 
-    def _plan(self, milestone: Milestone, approval: Approval, row: _Seen) -> Plan:
-        tasks = self.commits.load_all(approval.commit, f"tasks/{self.project}", Task)
-        return Plan(
-            milestone,
-            approval,
-            self.members(row),
-            {key: task for key, task in tasks.items() if task and task.milestone == self.id},
-            sum(item is None for item in (*row.features.values(), *tasks.values())),
-        )
+    def _milestone(self, commit: str) -> Milestone | None:
+        return self.commits.load(commit, f"milestones/{self.project}", self.id, Milestone)
+
+    def _plan(self, milestone: Milestone, rows: list[_Seen]) -> Plan | None:
+        """Return the plan in one commit, or None if no approval in it is certain."""
+        for row in rows:
+            members = self.members(row)
+            covered = sorted(row.linked & members.keys())
+            if not covered or not row.event.certain:
+                continue
+            tasks = self.commits.load_all(row.event.commit, f"tasks/{self.project}", Task)
+            return Plan(
+                milestone,
+                self._approval(row.event, covered[0]),
+                members,
+                {key: task for key, task in tasks.items() if task and task.milestone == self.id},
+                sum(item is None for item in (*row.features.values(), *tasks.values())),
+            )
+        return None
 
 
 def _history(commits: Commits, ws: Workspace, project: str, id_: str) -> History:

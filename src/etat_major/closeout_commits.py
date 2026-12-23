@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -50,7 +51,8 @@ class Commits:
         if self.git("rev-parse", "--is-shallow-repository") != "false\n":
             raise NoHistory(SHALLOW)
         self.tip = tip
-        self.order: dict[str, int] = {}
+        self._bits: dict[str, int] = {}  # one bit for each commit to put in order
+        self._before: dict[str, int] = {}  # the bits of its ancestors
         self._files: dict[tuple[str, str], list[tuple[str, str]]] = {}
         self._parsed: dict[tuple[str, str, str], BaseModel | None] = {}
 
@@ -60,12 +62,38 @@ class Commits:
             raise NoHistory(TOO_LONG)
         return _read(self.fd, args, limit=limit)
 
-    def position(self, commit: str) -> int:
-        """Return the place in topological order. The newest commit is 0."""
-        if not self.order:
-            rows = self.git("rev-list", "--topo-order", self.tip, "--").splitlines()
-            self.order = {oid: index for index, oid in enumerate(rows)}
-        return self.order[commit]
+    def relate(self, commits: Iterable[str]) -> None:
+        """Find which of these commits contain each other. `oldest` and `newest` need it.
+
+        Only ancestry counts. Dates can be set to anything, and the place of parallel branches
+        in a log depends on how they were merged.
+        """
+        self._bits = {oid: 1 << index for index, oid in enumerate(dict.fromkeys(commits))}
+        if len(self._bits) < 2:
+            self._before = dict.fromkeys(self._bits, 0)
+            return
+        before: dict[str, int] = {}
+        options = ("--topo-order", "--reverse", "--parents")
+        for row in self.git("rev-list", *options, self.tip, "--").splitlines():
+            oid, *parents = row.split(" ")
+            before[oid] = 0
+            for parent in parents:
+                before[oid] |= before[parent] | self._bits.get(parent, 0)
+        self._before = {oid: before[oid] for oid in self._bits}
+
+    def oldest(self, commits: Iterable[str]) -> list[str]:
+        """Return the commits that contain none of the others. Several have no known order."""
+        rows = list(commits)
+        given = sum(self._bits[oid] for oid in rows)
+        return [oid for oid in rows if not self._before[oid] & given]
+
+    def newest(self, commits: Iterable[str]) -> list[str]:
+        """Return the commits that none of the others contains. Several have no known order."""
+        rows = list(commits)
+        contained = 0
+        for oid in rows:
+            contained |= self._before[oid]
+        return [oid for oid in rows if not self._bits[oid] & contained]
 
     def day(self, commit: str) -> str:
         options = ("--no-show-signature", "--no-patch", "--format=%ct")

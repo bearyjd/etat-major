@@ -263,7 +263,7 @@ def test_a_workspace_outside_git_has_no_approved_version(workspace_dir, capsys):
 def test_the_plain_demo_milestone_has_no_approved_feature(workspace_dir, capsys):
     git(workspace_dir, "init", "-q", "-b", "main")
     commit(workspace_dir, "docs: demo")
-    _assert_not_compared(closeout(capsys, workspace_dir), "no feature")
+    _assert_not_compared(closeout(capsys, workspace_dir), "no commit records")
 
 
 def test_an_uncommitted_approval_is_not_in_history(workspace_dir, capsys):
@@ -272,7 +272,7 @@ def test_an_uncommitted_approval_is_not_in_history(workspace_dir, capsys):
     git(workspace_dir, "init", "-q", "-b", "main")
     commit(workspace_dir, "docs: propose")
     edit(workspace_dir, DECISION, "status: proposed", "status: approved")
-    _assert_not_compared(closeout(capsys, workspace_dir), "no feature")
+    _assert_not_compared(closeout(capsys, workspace_dir), "no commit records")
 
 
 def test_a_link_added_after_the_approval_approves_nothing(workspace_dir, capsys):
@@ -284,7 +284,10 @@ def test_a_link_added_after_the_approval_approves_nothing(workspace_dir, capsys)
     edit(workspace_dir, FEATURE, "research: [research:0007]\n", linked)
     link(workspace_dir)
     commit(workspace_dir, "docs: link it")
-    _assert_not_compared(closeout(capsys, workspace_dir), "no feature")
+    data = closeout(capsys, workspace_dir)
+    _assert_not_compared(data, "no commit records")
+    # The Decision is approved and linked now, so the reason must be about the time of approval.
+    assert "while the Decision was linked" in record(data, F31)["reason"]
 
 
 def test_a_shallow_clone_is_not_trusted(approved, tmp_path, capsys):

@@ -71,10 +71,11 @@ key. Remove the key before rolling back.
 - `milestone closeout <id>` shows a milestone's wording as approved beside the wording now, for
   the milestone, its features and its tasks, and what recorded evidence says was delivered.
   Approved wording comes from the first commit that recorded an approved Decision for a feature of
-  the milestone, also when that feature or link is gone today. Without one, the command gives the
-  reason and compares nothing. Only recorded evidence reads `delivered`, only a postponed Decision
-  reads `deferred`, and the rest is `unverified`. With `--wording FILE` it prints a patch that
-  changes wording only. It writes nothing, and skipping it blocks nothing. JSON output is the new
+  the milestone, also when that feature or link is gone today. Without one, or when approvals on
+  parallel branches have no known order, the command gives the reason and compares nothing. Only
+  recorded evidence reads `delivered`, only a postponed Decision reads `deferred`, and the rest is
+  `unverified`. With `--wording FILE` it prints a patch that changes wording only. It writes
+  nothing, and skipping it blocks nothing. JSON output is the new
   `etat-major/milestone-closeout@1`. The loopback Planning page notes under a milestone with every
   checkpoint proven that closeout is not recorded. Contract: [milestone
   closeout](docs/contracts/milestone-closeout.md).

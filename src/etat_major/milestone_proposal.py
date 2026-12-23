@@ -133,13 +133,8 @@ def _check_checkpoints(path: Path, current: Milestone) -> None:
         )
 
 
-def milestone_patch(
-    path: Path, workspace: Path, project: str, *, content: object | None = None
-) -> str:
-    """Return a patch that applies the proposal, or raise without writing anything.
-
-    `content` is the parsed file, when the caller has already read it.
-    """
+def check_project(path: Path, project: str) -> None:
+    """Refuse a project name that is unsafe in a path or a patch."""
     if (
         project == "drafts"
         or len(project) > 128
@@ -147,6 +142,16 @@ def milestone_patch(
         or _contains_sensitive(project)
     ):
         raise TaskFileError(path, "project", "expected a safe project identifier")
+
+
+def milestone_patch(
+    path: Path, workspace: Path, project: str, *, content: object | None = None
+) -> str:
+    """Return a patch that applies the proposal, or raise without writing anything.
+
+    `content` is the parsed file, when the caller has already read it.
+    """
+    check_project(path, project)
     data = checked_milestone_proposal(path, read_json(path) if content is None else content)
     name, text, current = _find(workspace, project, data["milestone"], path)
     if milestone_revision(current) != data["base"]:

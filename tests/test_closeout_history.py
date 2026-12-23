@@ -32,6 +32,7 @@ def approve_second(workspace) -> str:
     feature = (workspace / FEATURE).read_text().replace("0031", "0032").replace("0012", "0014")
     (workspace / SECOND).write_text(feature)
     decision = (workspace / DECISION).read_text().replace("0012", "0014").replace("0031", "0032")
+    decision = decision.replace("status: proposed", "status: approved")
     (workspace / SECOND_DECISION).write_text(decision)
     return commit(workspace, "docs: approve a second feature")
 
@@ -135,6 +136,113 @@ def test_a_planned_feature_without_an_approval_borrows_none(workspace_dir, capsy
     row = record(closeout(capsys, workspace_dir), "feature:netlens/0033")
     assert (row["scope"], row["approval"]) == ("dropped", None)
     assert "no commit records" in row["reason"]
+
+
+def test_a_feature_planned_after_its_approval_gets_a_true_reason(workspace_dir, capsys):
+    """Approve first, then plan: the feature has an approved version and the milestone has none."""
+    git(workspace_dir, "init", "-q", "-b", "main")
+    first = commit(workspace_dir, "docs: approve")
+    link(workspace_dir)
+    commit(workspace_dir, "docs: plan it")
+    edit(workspace_dir, MILESTONE, OUTCOME, EDITED)
+    data = closeout(capsys, workspace_dir)
+    assert record(data, F31)["approval"]["commit"] == first
+    for ref in (M3, "task:netlens/0042"):
+        row = record(data, ref)
+        assert row["approval"] is None
+        assert "while that feature was in this milestone" in row["reason"]
+        assert {item["wording"] for item in row["lines"]} == {"no-approved-version"}
+
+
+# Approvals on parallel branches. The parent order of the merge must not decide anything.
+
+
+def branch_with_approval(workspace) -> str:
+    """Approve Decision 0012 on branch `y`, and go back to `main`, where it is proposed."""
+    edit(workspace, DECISION, "status: approved", "status: proposed")
+    git(workspace, "init", "-q", "-b", "main")
+    commit(workspace, "docs: propose")
+    git(workspace, "checkout", "-q", "-b", "y")
+    edit(workspace, DECISION, "status: proposed", "status: approved")
+    oid = commit(workspace, "docs: approve")
+    git(workspace, "checkout", "-q", "main")
+    return oid
+
+
+def merge(workspace, into):
+    git(workspace, "checkout", "-q", into)
+    git(workspace, "merge", "-q", "--no-ff", "-m", "merge", "y" if into == "main" else "main")
+
+
+@pytest.mark.parametrize("into", ["main", "y"])
+def test_parallel_approvals_have_no_earliest_one(workspace_dir, capsys, into):
+    link(workspace_dir)
+    first = branch_with_approval(workspace_dir)
+    edit(workspace_dir, MILESTONE, OUTCOME, EDITED)
+    commit(workspace_dir, "docs: edit it")
+    second = approve_second(workspace_dir)
+    merge(workspace_dir, into)
+    data = closeout(capsys, workspace_dir)
+    for ref in (M3, "task:netlens/0042"):
+        row = record(data, ref)
+        assert row["approval"] is None and "parallel branches" in row["reason"]
+        assert {item["wording"] for item in row["lines"]} == {"no-approved-version"}
+    # Each feature has one approval, so the features are still compared.
+    assert record(data, F31)["approval"]["commit"] == first
+    assert record(data, F32)["approval"]["commit"] == second
+
+
+@pytest.mark.parametrize("into", ["main", "y"])
+def test_parallel_approvals_have_no_newest_one_until_a_later_approval(workspace_dir, capsys, into):
+    link(workspace_dir)
+    both = "decisions: [decision:0012, decision:0014]"
+    edit(workspace_dir, FEATURE, "decisions: [decision:0012]", both)
+    text = (workspace_dir / DECISION).read_text().replace("0012", "0014")
+    (workspace_dir / SECOND_DECISION).write_text(
+        text.replace("status: approved", "status: proposed")
+    )
+    branch_with_approval(workspace_dir)
+    edit(workspace_dir, FEATURE, "once per second.", "every five seconds.")
+    (workspace_dir / SECOND_DECISION).write_text(text)
+    commit(workspace_dir, "docs: approve other wording")
+    merge(workspace_dir, into)
+    row = record(closeout(capsys, workspace_dir), F31)
+    assert row["approval"] is None and "parallel branches" in row["reason"]
+    assert line(row, "acceptance a1")["wording"] == "no-approved-version"
+    # An approval that contains both is the newest, whatever came before.
+    edit(workspace_dir, DECISION, "decided_on: 2026-11-21", "decided_on: 2026-12-02")
+    again = commit(workspace_dir, "docs: approve the merged wording")
+    data = closeout(capsys, workspace_dir)
+    assert record(data, F31)["approval"]["commit"] == again
+    assert "parallel branches" in record(data, M3)["reason"]
+
+
+@pytest.mark.parametrize("into", ["main", "y"])
+def test_an_approval_before_the_branches_is_the_earliest(workspace_dir, capsys, into):
+    first = approved_history(workspace_dir)
+    git(workspace_dir, "checkout", "-q", "-b", "y")
+    edit(workspace_dir, DECISION, "decided_on: 2026-11-21", "decided_on: 2026-12-02")
+    commit(workspace_dir, "docs: approve again")
+    git(workspace_dir, "checkout", "-q", "main")
+    edit(workspace_dir, MILESTONE, OUTCOME, EDITED)
+    approve_second(workspace_dir)
+    merge(workspace_dir, into)
+    assert_first_approval(closeout(capsys, workspace_dir), first)
+
+
+@pytest.mark.parametrize("into", ["main", "y"])
+def test_an_unreadable_version_on_a_parallel_branch_is_not_ignored(workspace_dir, capsys, into):
+    approved_history(workspace_dir)
+    git(workspace_dir, "checkout", "-q", "-b", "y")
+    break_and_restore(workspace_dir, DECISION)
+    git(workspace_dir, "checkout", "-q", "main")
+    edit(workspace_dir, FEATURE, "once per second.", "every five seconds.")
+    text = (workspace_dir / DECISION).read_text().replace("0012", "0014")
+    (workspace_dir / SECOND_DECISION).write_text(text)
+    commit(workspace_dir, "docs: approve with a second decision")
+    merge(workspace_dir, into)
+    row = record(closeout(capsys, workspace_dir), F31)
+    assert row["approval"] is None and "could not be read" in row["reason"]
 
 
 # Versions that cannot be read.

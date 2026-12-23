@@ -18,11 +18,9 @@ from pydantic import BaseModel, ValidationError
 
 from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.localfiles import directory_names, open_directory, read_text
-from etat_major.milestone_proposal import StaleMilestone, read_json
+from etat_major.milestone_proposal import StaleMilestone, check_project, read_json
 from etat_major.planning_issues import export_prose, planning_text
 from etat_major.records import Acceptance, Feature
-from etat_major.refs import PROJECT_ID
-from etat_major.research_brief import _contains_sensitive
 from etat_major.roadmap_preview import _validate_values
 from etat_major.taskfile import (
     Task,
@@ -223,13 +221,7 @@ def record_patch(
 
     `content` is the parsed file, when the caller has already read it.
     """
-    if (
-        project == "drafts"
-        or len(project) > 128
-        or not re.fullmatch(PROJECT_ID, project)
-        or _contains_sensitive(project)
-    ):
-        raise TaskFileError(path, "project", "expected a safe project identifier")
+    check_project(path, project)
     data = checked_record_proposal(path, read_json(path) if content is None else content)
     kind: Kind = data["kind"]
     name, text, current, graph = _find(workspace, kind, project, data["record"], path)

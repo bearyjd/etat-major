@@ -30,17 +30,29 @@ its feature or Decision was deleted, unlinked or moved out of the milestone:
   approved again still reads `changed` against the first version. The output names the commit,
   Decision and feature.
 
+One approval is earlier than another only if the later commit contains it. Commit dates do not
+count, because they can be set to anything. If approvals were recorded on parallel branches, there
+may be no earliest or no newest one. Then the command says that their order is not known and
+compares nothing, whichever way the branches were merged. For a feature, an approval recorded after
+the merge is the newest again. For a milestone, nothing recorded later settles which was first.
+
 "Now" is the working tree, so uncommitted edits count. Without an approved version the command
 gives the reason and compares nothing. That happens when:
 
 - the workspace is not in a Git repository, or its history cannot be read within the limits;
 - the clone is shallow, because then the first commit seems to have added everything;
-- no commit records an approved Decision linked to a feature of the milestone, for example because
-  the link was added after the approval or the approval is not committed;
+- for the milestone and its tasks, no commit records the approval of a feature while that feature
+  was in the milestone and the milestone file existed. This includes a feature that was approved
+  first and put in the milestone later, which can still have an approved version of its own;
+- for a feature, no commit records the approval of a Decision while it was linked to the feature and
+  the feature file existed, for example because the link was added later or the approval is not
+  committed;
+- approvals were recorded on parallel branches, so the earliest or the newest is not known;
 - an earlier version of a Decision, feature or milestone that the answer rests on cannot be read.
   For the milestone that is a version from before its first readable approval, for a feature one
-  from after its newest. A version that cannot be read counts against a feature only if a readable
-  version links that Decision and that feature. No other approval is used instead.
+  from after its newest, and for both also one on a parallel branch. A version that cannot be read
+  counts against a feature only if a readable version links that Decision and that feature. No
+  other approval is used instead.
 
 History is followed by folder and ID. If the workspace or project folder was moved, or a milestone
 got a new ID, versions from before that are not found, and the commit that moved them reads as the
