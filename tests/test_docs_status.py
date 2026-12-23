@@ -68,6 +68,7 @@ def test_current_status_is_stated(name, fact):
         ("Start a proposal from a reviewed finding", "paseo-etat-major/pull/157"),
         ("| N3 |", "etat-major/pull/134"),
         ("| X1 |", "etat-major/pull/135"),
+        ("| X2 |", "etat-major/pull/137"),
         ("| X4 |", "etat-major/pull/140"),
     ],
 )
