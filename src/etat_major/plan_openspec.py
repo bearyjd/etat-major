@@ -6,6 +6,7 @@ from etat_major.plan_fields import (
     UNSTORABLE_NAME,
     Notes,
     ProposedFeature,
+    Row,
     draft_tasks,
     feature_title,
     find,
@@ -47,7 +48,7 @@ def folders(plan: PlanFolder, notes: Notes) -> list[str]:
     return names
 
 
-def _requirements(sections: list[Section], start: int) -> list[tuple[str, str, int]]:
+def _requirements(sections: list[Section], start: int) -> list[Row]:
     """Return each requirement with its delta. The number is its place in the change."""
     rows = []
     for section in sections:
@@ -61,7 +62,8 @@ def _requirements(sections: list[Section], start: int) -> list[tuple[str, str, i
         for block in blocks:
             use(block)
         label = name[1] if kind == "ADDED" else f"{kind}: {name[1]}"
-        rows.append((f"R{start + len(rows)}", f"{label}: {body}" if body else label, section.line))
+        text = f"{label}: {body}" if body else label
+        rows.append((f"R{start + len(rows)}", text, section.line, section.after_label))
         section.kept = True
         # The record names the delta, so only extra words in that heading would be lost.
         section.parent.kept = delta[0] == section.parent.title

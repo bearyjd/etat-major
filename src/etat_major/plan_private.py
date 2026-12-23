@@ -46,14 +46,14 @@ _OPAQUE = re.compile(
 )
 _KEY_LENGTH = 11  # `sk-` and eight more characters; `sk-SK` is a locale
 # A word that goes on in letters, such as `tokenizer`, is not a credential word.
-_LABEL_WORD = re.compile(_LABEL.pattern + r"s?[0-9]*(?![^\W\d_])")
+_LABEL_WORD = re.compile(
+    r"(?i)(?:(?:secret|client|signing|encryption)[-_\s]*key|"
+    + _LABEL.pattern.removeprefix("(?i)")
+    + r")s?[0-9]*(?![^\W\d_])"
+)
 _NAME_REST = re.compile(r"[\w.-]*")
 # What follows the whole name: closing marks, then a separator and a value.
 _VALUE_NEXT = re.compile(r"(?i)[^\w\s:=]{0,8}+\s*([:=]|\bis\b)(?=\s*\S)")
-_ONLY_LABEL = re.compile(
-    r"(?i)(?:(?:x|client|auth|api|access|private|key|token|secret|credential|bearer|pwd"
-    r"|pass(?:word|wd|phrase|code))s?[-_.]*)+"
-)
 _MARKS = re.compile(r"</?[a-z]{1,10}>|[*`~\\]", re.I)
 _EDGES = re.compile(r"(?<![^\W_])[-_]+|[-_]+(?![^\W_])")
 # The brief check skips a host after a dot. `.env.production.local` is a file.
@@ -120,11 +120,6 @@ def announces_value(text: str) -> bool:
     """Whether text ends in a credential label, so that what comes next is its value."""
     plain = _unmarked(_normalized(text)).rstrip()
     return plain.endswith((":", "=", " is")) and _labelled(f"{plain} x")
-
-
-def only_label(name: str) -> bool:
-    """Whether a folder name says nothing but a credential word, as `api-key` does."""
-    return bool(_ONLY_LABEL.fullmatch(name))
 
 
 def shown_text(text: str, *, limit: int) -> str:

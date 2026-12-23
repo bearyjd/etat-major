@@ -5,14 +5,16 @@ import re
 from etat_major.plan_fields import (
     Notes,
     ProposedFeature,
+    Row,
     draft_tasks,
     feature_title,
     skip_files,
     take_acceptance,
+    text_refusal,
     usable_folder,
 )
 from etat_major.plan_markdown import Block, Section, full_text, one_line, use
-from etat_major.plan_source import PlanFolder, refusal
+from etat_major.plan_source import PlanFolder
 
 ROOT = "specs"
 # The id must end at a colon or a space, outside its own emphasis. Otherwise FR-001.1 would be
@@ -25,7 +27,6 @@ _RULE_PARENTS = ("requirements", "success criteria")
 _STORY = re.compile(r"User Story ([0-9]{1,4})\b(?!\.[0-9])", re.IGNORECASE)
 _GIVEN = re.compile(r"\*{0,2}Given\b", re.IGNORECASE)
 _LABEL = re.compile(r"\*\*([^*\n]{1,60}?):?\*\*:?[ \t]*")
-Row = tuple[str, str, int]
 
 
 def folders(plan: PlanFolder, notes: Notes) -> list[str]:
@@ -60,7 +61,7 @@ def _header(feature: ProposedFeature, sections: list[Section], notes: Notes, rel
                 notes.add(rel, "no matching field", line=line, title=label[1])
                 continue
             value = re.sub(r"^\"?User description:\s*", "", value, flags=re.IGNORECASE).strip('" ')
-            reason = refusal(value)
+            reason = text_refusal(value, block.after_label)
             if reason:
                 notes.add(rel, reason, line=line, title=label[1])
             else:
@@ -84,7 +85,8 @@ def _rules(sections: list[Section], notes: Notes, rel: str) -> list[Row]:
             use(block)
             match = _RULE.match(text)
             if match:
-                rows[match[2].startswith("SC")].append((match[2], match[3], block.line))
+                row = (match[2], match[3], block.line, block.after_label)
+                rows[match[2].startswith("SC")].append(row)
             else:
                 reason = "the requirement has no text or its id cannot be read"
                 notes.add(rel, reason, line=block.line)
@@ -110,7 +112,7 @@ def _scenarios(sections: list[Section]) -> list[Row]:
             if block.kind == "item" and _GIVEN.match(block.text):
                 counts[story[1]] = counts.get(story[1], 0) + 1
                 item_id = f"US{story[1]}-{counts[story[1]]}"
-                rows.append((item_id, full_text(block), block.line))
+                rows.append((item_id, full_text(block), block.line, block.after_label))
                 use(block)
     return rows
 

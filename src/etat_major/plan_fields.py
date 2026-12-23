@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from etat_major.plan_markdown import Block, Section, flat, full_text, one_line, use
-from etat_major.plan_private import announces_value, only_label, shown_path, shown_text
+from etat_major.plan_private import WITHHELD, announces_value, shown_path, shown_text
 from etat_major.plan_source import MAX_TEXT, refusal, storable_path
 from etat_major.roadmap_preview import _MAX_RECORDS
 
@@ -17,6 +17,7 @@ MAX_ITEMS = _MAX_RECORDS
 UNSTORABLE_NAME = (
     "the name has characters a source path cannot keep, or looks like a host or credential"
 )
+Row = tuple[str, str, int, bool]  # id, text, line and whether it follows a credential label
 _SENTENCE_END = (".", ":", ";", "!", "?")
 
 
@@ -61,6 +62,7 @@ class Notes:
         for section in sections:
             left = sum(not block.used for block in flat(section.blocks))
             title = section.title or ("empty heading" if section.level else "text before a heading")
+            title = WITHHELD if section.after_label else title
             if left:
                 count = f"{left} block{'s' if left > 1 else ''} with no matching field"
                 self.add(rel, count, line=section.line, title=title)
@@ -78,12 +80,17 @@ def find(sections: list[Section], title: str) -> Section | None:
     return next((s for s in sections if s.title.casefold() == title.casefold()), None)
 
 
-def take_acceptance(
-    feature: ProposedFeature, notes: Notes, rel: str, rows: list[tuple[str, str, int]]
-) -> None:
-    """Keep the first 20 storable rows of id, text and line, and list the others."""
-    for item_id, text, line in rows:
-        reason = refusal(text)
+def text_refusal(text: str, after_label: bool, *, file_names: bool = True) -> str | None:
+    """Say why text cannot be stored, also when it is one half of a split credential."""
+    if after_label or announces_value(text):
+        return "it is or follows a credential label"
+    return refusal(text, file_names=file_names)
+
+
+def take_acceptance(feature: ProposedFeature, notes: Notes, rel: str, rows: list[Row]) -> None:
+    """Keep the first 20 storable rows, and list the others."""
+    for item_id, text, line, after_label in rows:
+        reason = text_refusal(text, after_label)
         if any(item_id == kept for kept, _ in feature.acceptance):
             reason = "the id is repeated"
         elif reason is None and len(feature.acceptance) >= MAX_ITEMS:
@@ -97,16 +104,14 @@ def take_acceptance(
 def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
     """Join a section's own paragraphs and bullets while they fit in one field."""
     joined = ""
-    full = announced = False
+    full = False
     for block in section.blocks:
         if block.kind not in ("text", "item") or block.checkbox:
             continue
         text = full_text(block)
         mark = " " if joined.endswith(_SENTENCE_END) else "; "
         candidate = joined + mark + text if joined else text
-        # A label left in the text would also make a credential of the next paragraph kept.
-        after, announced = announced, announces_value(text)
-        reason = "it is or follows a credential label" if after or announced else refusal(text)
+        reason = text_refusal(text, block.after_label)
         if reason is None and (full or len(candidate) > MAX_TEXT):
             full, reason = True, f"it does not fit in {MAX_TEXT} characters with the text before it"
         reason = reason or refusal(candidate)
@@ -138,7 +143,7 @@ def _group_items(boxes: list[Block], notes: Notes, rel: str) -> list[tuple[str, 
     items: dict[str, Block] = {}
     for box in boxes:
         text = full_text(box, own=box.checkbox[1])
-        reason = "the group repeats it" if text in items else refusal(text)
+        reason = "the group repeats it" if text in items else text_refusal(text, box.after_label)
         use(box)
         if reason:
             notes.add(rel, f"task item: {reason}", line=box.line)
@@ -149,16 +154,30 @@ def _group_items(boxes: list[Block], notes: Notes, rel: str) -> list[tuple[str, 
     return list(items.items())
 
 
+def _task_title(name: str, group: Section, number: int, notes: Notes, rel: str) -> str:
+    """Join the folder name and the heading, or leave out a heading the check refuses.
+
+    `add-api-key: Phase 1` reads as a key, and so would a real one after that name.
+    """
+    words = re.sub(r"[-_.]+", " ", name).strip()
+    shown = words if refusal(name) else name
+    if group.title:
+        # Spaces must not hide a label that the folder name itself ends in.
+        title = f"{name if announces_value(f'{name}:') else shown}: {group.title}"
+        reason = text_refusal(title, group.after_label)
+        if reason is None and len(title) <= MAX_TEXT - 20:
+            return title
+        notes.add(rel, f"group title: {reason or 'it is too long'}", line=group.line)
+        group.after_label = bool(reason)  # if it is listed again, it is not printed
+    titles = (f"{shown}: Tasks", f"Tasks for {shown}, group {number}")
+    return next((t for t in titles if refusal(t) is None), f"Imported tasks, group {number}")
+
+
 def draft_tasks(name: str, sections: list[Section], notes: Notes, rel: str) -> list[DraftTask]:
     """Turn each headed group of checkboxes into draft tasks of at most 20 items."""
     tasks = []
-    for group, boxes in _grouped(sections):
-        title = f"{name}: {group.title or 'Tasks'}"
-        # The folder name was checked already. `add-api-key: Phase 1` does not state a key.
-        reason = refusal(title if only_label(name) else title.removeprefix(name))
-        if reason or len(title) > MAX_TEXT - 20:
-            notes.add(rel, f"group title: {reason or 'it is too long'}", line=group.line)
-            title = f"{name}: Tasks"
+    for place, (group, boxes) in enumerate(_grouped(sections), 1):
+        title = _task_title(name, group, place, notes, rel)
         items = _group_items(boxes, notes, rel)
         group.kept = bool(items)
         parts = [items[at : at + MAX_ITEMS] for at in range(0, len(items), MAX_ITEMS)]
@@ -206,7 +225,7 @@ def feature_title(name: str, sections: list[Section], prefix: str, notes: Notes,
     title = one_line(re.sub(prefix, "", heading.title, flags=re.IGNORECASE))
     if not title:
         return _folder_title(name, notes, rel)
-    reason = refusal(title, file_names=False)
+    reason = text_refusal(title, heading.after_label, file_names=False)
     if reason:
         notes.add(rel, f"title: {reason}", line=heading.line)
         return _folder_title(name, notes, rel)

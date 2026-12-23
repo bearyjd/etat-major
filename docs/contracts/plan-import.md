@@ -10,7 +10,8 @@ etat-major plan propose path/to/project --project netlens --workspace path/to/wo
   --owner maintainer --initiative networking > plan.patch
 ```
 
-Read the patch and the list on stderr, apply the patch from the workspace's Git root, then run
+Read the whole patch and the list on stderr first. The [redaction check](#the-redaction-check) does
+not find every credential. Then apply the patch from the workspace's Git root, then run
 `etat-major workspace validate --workspace D`.
 
 | Option | Meaning |
@@ -40,7 +41,7 @@ Read the patch and the list on stderr, apply the patch from the workspace's Git 
 | Feature `problem` | The `**Input**` line | The text under `## Why`, as far as it fits |
 | Feature `outcome` | Not set | The text under `## What Changes`, as far as it fits |
 | Feature `acceptance` | `FR-`, `NFR-` and `SC-` items with their IDs, then the `Given` items of each user story as `US1-1`, also when nested under an "Acceptance Scenarios" bullet | One item per requirement under `ADDED`, `MODIFIED` or `REMOVED Requirements`, as `R1`, `R2`. The last two start with that word. |
-| Task | Each phase in `tasks.md` that has checkboxes | Each group in `tasks.md` that has checkboxes |
+| Task | Each phase in `tasks.md` that has checkboxes. See [task titles](#task-titles). | Each group in `tasks.md` that has checkboxes |
 | Task `acceptance` | The checkbox items | The checkbox items |
 
 A record holds at most 20 items, like the other proposal commands. A longer task group becomes
@@ -64,8 +65,11 @@ inside a file, the line number. It covers:
 - items refused one by one: over a limit, a repeated ID, control or formatting characters, or a
   hit in the redaction check (an address, an absolute path, a URL or a credential). The text itself
   is not repeated;
-- a paragraph under `## Why` or `## What Changes` that ends in a credential label, such as
-  `api-key:`, and the paragraph after it;
+- text that ends in a credential label with its separator, such as `api-key:`, and the heading,
+  paragraph or list item right after it, also in the next section. This covers requirements, task
+  items, titles, `**Input**`, `## Why` and `## What Changes`. An ordinary line such as
+  `Rotate these tokens:` therefore also costs the item after it;
+- a task group's heading that cannot stand in the task's title;
 - folders without a `spec.md` or `proposal.md`, and folders left out by `--only`, each as one line;
 - every file of a folder whose `spec.md` or `proposal.md` has nothing to import, while another
   folder is imported;
@@ -80,8 +84,10 @@ lets a match through only when all of it is an ordinary relative file name or pa
 refuses:
 
 - a credential word with a value after `:`, `=` or `is`, such as `api-key: ...`,
-  `CLIENT_SECRET=...` or `**access key**: ...`. This includes ordinary sentences such as
-  `password-reset: add a form`;
+  `CLIENT_SECRET=...` or `**access key**: ...`. The words are `password`, `passwd`, `passphrase`,
+  `passcode`, `pwd`, `token`, `secret`, `credential` and `bearer`, and `key` after `api`, `access`,
+  `private`, `secret`, `client`, `signing` or `encryption`, also written like `clientKey`. This
+  includes ordinary sentences such as `password-reset: add a form`;
 - a dotted host. `cc`, `java`, `md`, `py`, `rs`, `sh` and `tf` are code extensions and also
   top-level domains, so a file name with one of them may hold no other dot: `setup.sh` is kept and
   `build.example.sh` is refused, and so is a file such as `README.fr.md`. Names with other code
@@ -93,14 +99,41 @@ Add refused items by hand. A heading, file name or folder name that the check re
 `(withheld)`, with its line where there is one. A change or feature folder, or an OpenSpec spec
 folder, named after a host or credential is not imported, because its source path would name it.
 
-The check is best effort. These are kept, so read the patch before applying it:
+The check is best effort and does not find every credential. Read the patch before applying it.
+These are the shapes known to be kept:
 
-- a host that looks exactly like a file name, such as `build01.sh`, also with a port, or
-  `example.com.yml`;
+- a value with no label: a password or key of under 32 characters in no format the check knows, or
+  words of lowercase letters joined by hyphens, at any length;
+- a long key used as a file name, such as `src/<40 hex digits>.py`, unless it switches often between
+  letters and digits;
+- a label that is not in the list above, such as `key`, `MY_KEY`, `DB_PASS`, `pin`, `masterKey`,
+  `sshKey`, `Authorization: Basic ...`, `session cookie`, or a word in another language;
+- a credential word that runs on in letters, such as `passwordHash: ...` or `secretValue=...`;
+- a label without `:`, `=` or `is` right after it: `api-key ...`, `api-key -> ...`,
+  `password (...)`, `password was ...`, `password[prod]: ...` or `password for prod: ...`;
+- a value written before its label, as in `... is the password`;
 - a value after a file name and a colon, as in `password.txt: ...`, which reads like a note on the
   file. With `=` it is refused;
-- a secret with no credential word, separator or known key format, such as `api-key ...`, or one
-  made of lowercase words joined by hyphens.
+- a label and a value in two places, when the label has no separator (the heading `API key`, then an
+  item with the value), when other text stands between them, or when they are in different files;
+- a value whose only label is the folder name or a requirement ID: an item or feature title with
+  the value in the folder `db_password`, or `**FR-SECRET**: ...`;
+- a value that is itself the name of a folder or file, in the source path;
+- a host that looks exactly like a file name, such as `build01.sh` or `example.com.yml`.
+
+## Task titles
+
+A task's title is the folder name and the group's heading, as in `add-login: Phase 1`. The check
+reads the joined title, because a folder `db_password` and a heading can form a credential together.
+A title it refuses is not written:
+
+- the heading is listed as `group title:` with its line and without its text;
+- the title is then `<folder>: Tasks`, or `Tasks for <folder>, group 2` when the folder name itself
+  ends in a label. An ordinary folder such as `add-api-key` also loses its phase names this way,
+  because `add-api-key: Phase 1` has the same form as a key. The number is the group's place among
+  the groups with checkboxes. Add the names by hand;
+- a folder name the check refuses in text, such as one of 32 characters or more with digits, is
+  written with spaces for `-`, `_` and `.`.
 
 ## Titles and research briefs
 

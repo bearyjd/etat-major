@@ -28,6 +28,7 @@ class Block:
     text: str = ""
     children: list["Block"] = field(default_factory=list)
     used: bool = False
+    after_label: bool = False  # the text before it announces a credential
 
     @property
     def checkbox(self) -> tuple[str, str] | None:
@@ -44,6 +45,7 @@ class Section:
     parent: "Section | None" = None
     blocks: list[Block] = field(default_factory=list)
     kept: bool = False  # whether a record holds the title
+    after_label: bool = False  # the title may be a credential, so it is not printed
 
     def lineage(self) -> list["Section"]:
         """This section and the ones that contain it, innermost first."""
