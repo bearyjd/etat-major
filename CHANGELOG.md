@@ -8,10 +8,17 @@ All notable changes to État-major are listed here. The format follows
 ## [Unreleased]
 
 Compatibility: exporter 0.8.0 and earlier refuse a research record that has a `capability`
-key. Remove the key before rolling back.
+key. Remove the key before rolling back. The same holds for a record with imported feature
+requests (the `request` key, or a `human` record without sources).
 
 ### Added
 
+- Feature request intake. `research import --requests` turns a pasted list or a local CSV or JSON
+  export into a patch of `unreviewed` findings that keep their source and date (without both they
+  are `unsourced`), with email addresses, handles, phone numbers and IPv4 addresses redacted (best
+  effort; the proposal contract lists what is not recognised). `research requests propose` prints a patch that groups the duplicates a person names and
+  links requests to a feature. Discover lists each feature's requests; the count is context only.
+  The Discover export adds the optional keys `request` and `requests_by_feature`.
 - `research brief project:<id> --type comparison` writes a feature-comparison brief (products
   against capabilities) and `--type market` writes a market brief (users and jobs, segments,
   pricing and positioning). Both ask for a source and one label per claim: Shipped, Publicly
