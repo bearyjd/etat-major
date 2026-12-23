@@ -1,9 +1,11 @@
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from code_trace_helpers import MODEL
+from etat_major import renames
 from etat_major.cli import main
 from plan_support import PLANS
 from test_cli_json import read_envelope
@@ -81,3 +83,17 @@ def plan_run(workspace_dir, capsys):
         return out, err
 
     return call
+
+
+@pytest.fixture
+def git_calls(monkeypatch):
+    """Record the Git command of every subprocess the product code starts."""
+    calls = []
+
+    class Recorded(subprocess.Popen):
+        def __init__(self, command, **options):
+            calls.append(command)
+            super().__init__(command, **options)
+
+    monkeypatch.setattr(renames.subprocess, "Popen", Recorded)
+    return calls

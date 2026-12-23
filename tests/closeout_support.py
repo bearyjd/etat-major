@@ -6,6 +6,8 @@ import subprocess
 from pathlib import Path
 
 from etat_major.cli import main
+from etat_major.closeout_history import load_history
+from etat_major.workspace import load_workspace
 from test_cli_json import read_envelope
 
 MILESTONE = "milestones/netlens/m3-latency.md"
@@ -13,6 +15,7 @@ FEATURE = "features/netlens/0031-latency-graph.md"
 DECISION = "decisions/0012-add-latency-graph.md"
 TASK = "tasks/netlens/0042-show-latency.md"
 OUTCOME = "Users can see recent round-trip times for a host"
+IN_M3 = "milestones: [milestone:netlens/m3]\n"
 
 
 def git(repo: Path, *args: str) -> str:
@@ -115,3 +118,22 @@ def merged_pr(oid: str) -> dict:
 
 def snapshot(root: Path) -> dict[Path, bytes]:
     return {p: p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def add_pair(workspace, number: int, *, milestone: bool = False) -> None:
+    """Add a feature with an approved Decision of its own, outside the milestone by default."""
+    feature, decision = f"{number:04}", f"{number + 1000:04}"
+    text = (workspace / FEATURE).read_text().replace("0031", feature).replace("0012", decision)
+    text = (
+        text if milestone else text.replace(IN_M3, "").replace("tasks: [task:netlens/0042]\n", "")
+    )
+    (workspace / f"features/netlens/{feature}-extra.md").write_text(text)
+    text = (workspace / DECISION).read_text().replace("0012", decision).replace("0031", feature)
+    (workspace / f"decisions/{decision}-extra.md").write_text(text)
+
+
+def history_calls(workspace, git_calls):
+    ws = load_workspace(workspace)
+    git_calls.clear()
+    history = load_history(workspace, ws, "netlens", "m3")
+    return len(git_calls), history

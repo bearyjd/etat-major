@@ -24,7 +24,7 @@ from closeout_support import (
     snapshot,
 )
 from etat_major import closeout as closeout_module
-from etat_major import closeout_commits
+from etat_major import closeout_commits, closeout_git
 from etat_major.cli import main
 from junit_support import case, suite, write
 
@@ -354,10 +354,11 @@ def test_private_and_hostile_text_is_cleaned(approved, capsys):
 
 
 @pytest.mark.parametrize(
-    ("limit", "reason"), [("MAX_READS", "limit"), ("MAX_VERSIONS", "not be read")]
+    ("module", "limit", "reason"),
+    [(closeout_git, "MAX_READS", "limit"), (closeout_commits, "MAX_VERSIONS", "not be read")],
 )
-def test_history_over_a_limit_is_not_compared(approved, capsys, monkeypatch, limit, reason):
-    monkeypatch.setattr(closeout_commits, limit, 1)
+def test_history_over_a_limit_is_not_compared(approved, capsys, monkeypatch, module, limit, reason):
+    monkeypatch.setattr(module, limit, 1)
     _assert_not_compared(closeout(capsys, approved[0]), reason)
 
 

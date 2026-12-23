@@ -169,8 +169,13 @@ def match_tests(
     current: str | None,
     *,
     project: str | None = None,
+    cut_to_size: bool = True,
 ) -> AcceptanceTests:
-    """Join test names to authored items. With ``project``, other projects are only counted."""
+    """Join test names to authored items. With ``project``, other projects are only counted.
+
+    A shown report is cut to ``MAX_BYTES``. Without ``cut_to_size`` only the counts are limited, so
+    an item with a result keeps the tests that prove it.
+    """
     items = _Items(row for row in features if project in (None, row.project))
     found: defaultdict[tuple[str, str], list[RecordedTest]] = defaultdict(list)
     unmatched: dict[UnmatchedName, None] = {}
@@ -187,7 +192,8 @@ def match_tests(
             else:
                 shown = planning_text(value, limit=_TEXT_LIMIT, prose=False)
                 unmatched[UnmatchedName(shown, recorded.name, target)] = None
-    return _bounded(items, found, tuple(unmatched), (current, report.tests_read, outside))
+    facts = (current, report.tests_read, outside)
+    return _bounded(items, found, tuple(unmatched), facts, cut_to_size=cut_to_size)
 
 
 def _rows(
@@ -221,6 +227,8 @@ def _bounded(
     found: dict[tuple[str, str], list[RecordedTest]],
     unmatched: tuple[UnmatchedName, ...],
     facts: tuple[str | None, int, int],
+    *,
+    cut_to_size: bool,
 ) -> AcceptanceTests:
     current, tests_read, outside = facts
 
@@ -233,7 +241,7 @@ def _bounded(
         omitted: Counter[str] = Counter()
         rows = tuple(_rows(items, found, limit, omitted))
         result = build(rows, names, omitted)
-        if _fits(result):
+        if not cut_to_size or _fits(result):
             return result
     ranked = sorted(range(len(rows)), key=lambda index: _KEPT_FIRST.index(rows[index].state))
 
