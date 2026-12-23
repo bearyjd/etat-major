@@ -10,6 +10,7 @@ from closeout_support import (
     TASK,
     approved_history,
     closeout,
+    closeout_text,
     commit,
     edit,
     evidence,
@@ -123,7 +124,20 @@ def test_a_feature_that_came_and_went_after_the_first_approval_is_named(edited, 
     data = closeout(capsys, workspace)
     assert_first_approval(data, first)
     row = record(data, F32)
-    assert (row["scope"], row["approval"]["commit"]) == ("dropped", later)
+    assert (row["scope"], row["approval"]["commit"]) == ("left", later)
+    text = closeout_text(capsys, workspace).out
+    assert f"{F32}  not in the approved plan or in the milestone now" in text
+    assert "dropped" not in text
+
+
+def test_a_feature_moved_out_after_a_later_approval_was_never_dropped(edited, capsys):
+    """The approved plan is the first approval, and the second feature was not in it."""
+    workspace, first, _ = edited
+    edit(workspace, SECOND, "milestones: [milestone:netlens/m3]\n", "")
+    commit(workspace, "docs: move the second feature out")
+    data = closeout(capsys, workspace)
+    assert_first_approval(data, first)
+    assert (record(data, F32)["scope"], record(data, F31)["scope"]) == ("left", "planned")
 
 
 def test_a_planned_feature_without_an_approval_borrows_none(workspace_dir, capsys):
@@ -190,6 +204,19 @@ def test_parallel_approvals_have_no_earliest_one(workspace_dir, capsys, into):
     # Each feature has one approval, so the features are still compared.
     assert record(data, F31)["approval"]["commit"] == first
     assert record(data, F32)["approval"]["commit"] == second
+
+
+@pytest.mark.parametrize("into", ["main", "y"])
+def test_without_an_approved_version_nothing_reads_dropped(workspace_dir, capsys, into):
+    link(workspace_dir)
+    branch_with_approval(workspace_dir)
+    approve_second(workspace_dir)
+    merge(workspace_dir, into)
+    edit(workspace_dir, SECOND, "milestones: [milestone:netlens/m3]\n", "")
+    data = closeout(capsys, workspace_dir)
+    assert record(data, M3)["approval"] is None
+    assert {row["scope"] for row in data["records"]} == {"unknown"}
+    assert "dropped" not in closeout_text(capsys, workspace_dir).out
 
 
 @pytest.mark.parametrize("into", ["main", "y"])

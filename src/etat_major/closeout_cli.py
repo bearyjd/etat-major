@@ -24,6 +24,10 @@ from etat_major.workspace import Issue, Workspace, load_workspace
 _COMMAND = Path("milestone")
 _EVIDENCE = ("repo", "prs", "releases")
 _WORDINGS = {"no-approved-version": "not compared"}
+_SCOPES = {
+    "planned": "in the approved plan",
+    "left": "not in the approved plan or in the milestone now",
+}
 _UNKNOWN_SCOPE = (
     "not known whether it was in the approved plan: its file in that commit could not be read"
 )
@@ -142,7 +146,7 @@ def _line_text(row: Line) -> list[str]:
 def _record_text(row: RecordCloseout, *, planned: bool) -> list[str]:
     parts = [row.ref]
     if row.scope != "unknown":
-        parts.append({"planned": "in the approved plan"}.get(row.scope, row.scope))
+        parts.append(_SCOPES.get(row.scope, row.scope))
     if row.delivery:
         parts.append(row.delivery)
     if row.state:

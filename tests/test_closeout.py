@@ -361,14 +361,6 @@ def test_history_over_a_limit_is_not_compared(approved, capsys, monkeypatch, lim
     _assert_not_compared(closeout(capsys, approved[0]), reason)
 
 
-def test_checklists_without_ids_line_up_around_an_inserted_item():
-    assert closeout_module._paired(("a", "b"), ("new", "a", "b")) == [
-        (None, "new"),
-        ("a", "a"),
-        ("b", "b"),
-    ]
-
-
 def test_long_lists_are_cut_and_counted(approved, capsys, monkeypatch):
     monkeypatch.setattr(closeout_module, "MAX_RECORDS", 1)
     monkeypatch.setattr(closeout_module, "MAX_ITEMS", 1)

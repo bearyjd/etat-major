@@ -76,14 +76,19 @@ Wording and delivery are separate. Evidence names an item by its ID, so a change
 | `unverified` | Everything else, including merged work that no person accepted. What is recorded is still listed as evidence |
 
 `scope` says whether a feature or task was in the milestone in its approved version: `planned`,
-`added` since, `dropped` from it, or `unknown` without one. It is also `unknown` when the file is
-in the approved commit but cannot be read there, and when an error in the workspace may hide the
-record now. In the second case nothing is compared, and `reason` says so. A file that cannot be
+`added` since, or `dropped` from it. `left` means that it was not in that version and is not in the
+milestone now, but a Decision approved it in the milestone at another time. Without an approved
+version of the milestone, `scope` is `unknown` for every record, also for one that is not in the
+milestone now. It is also `unknown` when the file is in the approved commit but cannot be read
+there, and when an error in the workspace may hide the record now. In that last case nothing is compared, and `reason` says so. A file that cannot be
 read never reads as `added` or `dropped`, or as a record that no longer exists. Unreadable files of
 the approved commit without a row of their own are named in `unreadable_approved`, because they may
 have been in the milestone. A milestone has no `delivery` of its
 own, and there is no total or percentage. A feature that was approved in the milestone at any time
 is listed, also when its file is gone. One that no Decision approved has no approved wording.
+
+Acceptance items of a task have no IDs. They are lined up in order by their text, so a reworded item
+reads `changed`, and an item that was moved can read as removed and added.
 
 The text of a feature file below the frontmatter is not read, so it is not compared.
 

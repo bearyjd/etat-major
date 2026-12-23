@@ -181,6 +181,7 @@
             "planned",
             "added",
             "dropped",
+            "left",
             "unknown"
           ]
         },

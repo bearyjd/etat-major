@@ -7,10 +7,11 @@ not say which wording was tested or accepted. Nothing here is stored.
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
-from difflib import SequenceMatcher
+from itertools import zip_longest
 from typing import Literal
 
 from etat_major.acceptance_tests import AcceptanceTests, ItemTests
@@ -33,7 +34,7 @@ TEXT_LIMIT = 1000
 
 type Wording = Literal["unchanged", "changed", "added", "removed", "no-approved-version"]
 type Delivery = Literal["delivered", "deferred", "unverified"]
-type Scope = Literal["planned", "added", "dropped", "unknown"]
+type Scope = Literal["planned", "added", "dropped", "left", "unknown"]
 type Claim = tuple[Delivery, tuple[str, ...]]
 _OPEN: Claim = ("unverified", ())
 UNREADABLE_NOW = "workspace errors may hide this record now, so nothing is compared"
@@ -156,13 +157,11 @@ class _Comparison:
 
     def _scope(self, *, planned: bool, current: bool, unread: bool) -> Scope:
         """`unread` means that one of the two versions is there but cannot be read."""
-        if unread:
+        if unread or self.history.plan is None:
             return "unknown"
-        if self.history.plan is None:
-            return "unknown" if current else "dropped"
-        if not current:
-            return "dropped"
-        return "planned" if planned else "added"
+        if planned:
+            return "planned" if current else "dropped"
+        return "added" if current else "left"
 
     def milestone(self, now: Milestone) -> RecordCloseout:
         plan = self.history.plan
@@ -326,18 +325,44 @@ def _tests(found: AcceptanceTests | None) -> dict[tuple[str, str], ItemTests]:
 
 
 def _paired(old: Sequence[str], new: Sequence[str]) -> list[tuple[str | None, str | None]]:
-    """Line up two checklists without IDs, so an inserted item does not shift the rest."""
+    """Line up two checklists without IDs, so an inserted item does not shift the rest.
+
+    Repeats are numbered, so an item has at most one partner and long lists stay cheap.
+    """
+    places = {key: place for place, key in enumerate(_numbered(new))}
+    same = [(at, places[key]) for at, key in enumerate(_numbered(old)) if key in places]
     rows: list[tuple[str | None, str | None]] = []
-    for _, a, b, c, d in SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-        left, right = old[a:b], new[c:d]
-        for index in range(max(len(left), len(right))):
-            rows.append(
-                (
-                    left[index] if index < len(left) else None,
-                    right[index] if index < len(right) else None,
-                )
-            )
-    return rows
+    left = right = 0
+    for at, place in _in_order(same):
+        rows += zip_longest(old[left:at], new[right:place])
+        rows.append((old[at], new[place]))
+        left, right = at + 1, place + 1
+    return [*rows, *zip_longest(old[left:], new[right:])]
+
+
+def _numbered(items: Sequence[str]) -> Iterator[tuple[str, int]]:
+    seen: Counter[str] = Counter()
+    for item in items:
+        seen[item] += 1
+        yield item, seen[item]
+
+
+def _in_order(pairs: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Return the longest run of pairs whose second place rises too, in O(n log n)."""
+    ends: list[int] = []  # the lowest last place of a run of each length
+    last: list[int] = []  # the index of the pair that ends that run
+    before: list[int | None] = []
+    for index, (_, place) in enumerate(pairs):
+        length = bisect_left(ends, place)
+        before.append(last[length - 1] if length else None)
+        ends[length : length + 1] = [place]
+        last[length : length + 1] = [index]
+    found = []
+    step = last[-1] if last else None
+    while step is not None:
+        found.append(pairs[step])
+        step = before[step]
+    return found[::-1]
 
 
 def compare(
