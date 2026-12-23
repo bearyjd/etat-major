@@ -28,6 +28,9 @@ def read(name):
         ("docs/RESEARCH-EXPANSION.md", "UX review section of the briefs"),
         ("docs/ROADMAP-PRACTICES.md", "Nothing here is decided or built"),
         ("docs/ROADMAP-PRACTICES.md", "release and deployment remain"),
+        ("docs/FEATURE-ROADMAP.md", "is why traceability"),
+        ("docs/FEATURE-ROADMAP.md", "is how traceability fails"),
+        ("docs/FEATURE-ROADMAP.md", "StrictDoc and Sphinx-Test-Reports connect"),
     ],
 )
 def test_stale_status_is_gone(name, stale):

@@ -8,9 +8,9 @@
 
 1. **The research-to-evidence chain is still the gap.** The searches found no product that links reviewed research and rejected options to code and to proof of delivery, all in Git. That means "not found", not "does not exist".
 2. **The gap is narrowing.** Linear shipped Documents for specs, research and technical decisions on 2026-12-03 and lists an agent that captures project decisions as coming soon [S1, S2].
-3. **The clearest missing piece is proof per acceptance item.** État-major proves checkpoints and tasks. StrictDoc and Sphinx-Test-Reports connect test results to single requirements, and OpenSpec users have asked for both halves [S3 to S6].
+3. **The clearest missing piece is proof per acceptance item.** État-major proves checkpoints and tasks. Sphinx-Test-Reports can link a test result to a single requirement [S4], and two OpenSpec issues ask for better ways to verify work against a spec [S6].
 4. **Most planning tools can hand a stakeholder a view of the plan.** État-major cannot.
-5. **More features are a risk.** The skeptic run argued for a freeze: upkeep nobody benefits from is why traceability and decision records get dropped [S14, S15]. So each item below must save a reader work and must not add a mandatory field.
+5. **More features are a risk.** The skeptic run argued for a freeze. It suggested that upkeep without a visible benefit is a likely reason traceability and decision records get dropped. That is its inference, not a finding: one case study reports that people struggle to see the benefit of traceability, as one challenge among several [S14], and the decision-record study leaves the cause open [S15]. As a precaution, each item below must save a reader work and must not add a mandatory field.
 
 ## Proposed order
 
@@ -37,7 +37,7 @@ Step 1 is a person's work and stays open beside the building. If the pilot shows
 
 | # | Feature | Problem | Who has it, and demand | Done when |
 | --- | --- | --- | --- | --- |
-| X1 | **Proof per acceptance item.** Read a recorded JUnit XML file whose tests name an acceptance item, and show which items had a passing test at which revision. | A green check does not say which behavior it covers. | StrictDoc, Sphinx-Test-Reports, reqstool. GitLab can mark requirements satisfied from CI [S3 to S6]. | An item shows the test, result and revision. A result from another revision is never shown as current. A pass is not human acceptance. |
+| X1 | **Proof per acceptance item.** Read a recorded JUnit XML file whose tests name an acceptance item, and show which items had a passing test at which revision. | A green check does not say which behavior it covers. | Sphinx-Test-Reports [S4]. GitLab can mark requirements satisfied from CI [S6]. Not confirmed: reqstool [S5], and StrictDoc, whose guide lists a JUnit XML section that was not read [S3]. | An item shows the test, result and revision. A result from another revision is never shown as current. A pass is not human acceptance. |
 | X2 | **Closeout comparison.** When work finishes, show the approved wording beside what was delivered, deferred or changed, and prepare a patch for the person to apply. | Plans drift after small fixes, and the record goes stale. | OpenSpec folds changes into its living spec, and users still report drift [S16]. | One real milestone is closed with it. Skipping it is allowed and shown plainly. |
 | X3 | **Import an existing plan.** Turn Spec Kit or OpenSpec Markdown from a local folder into a reviewable patch of `proposed` records. | Adopting État-major means retyping a plan. | A Spec Kit user asked to import an existing requirements document [S17]. | One real public project of each format imports with its source paths kept. Nothing is written without a patch review. |
 | X4 | **Request intake.** Import requests from a pasted list or a local export as unreviewed findings, and let a person group duplicates and link them to a feature. | Repeated requests lose their origin and their link to a decision. | Productboard, Linear and Fider have intake. Demand evidence for a Git-based version: not found. | A feature lists its requests with sources. Counts are context and never a priority. |
@@ -62,7 +62,7 @@ X1 needs one contract choice: how a test names an acceptance item. The [default 
 | Percentages, burndown, velocity, rollups | Breaks the evidence rule (hard constraint 3). |
 | A stored priority score | Common in commercial tools, but [ROADMAP-PRACTICES.md](ROADMAP-PRACTICES.md) already chose a written rationale over a score. |
 | Live sync with Jira, Linear or GitHub Issues | Needs credentials and network calls in the core, and creates a second source of truth. |
-| A mandatory link from every requirement to code | Upkeep without a reader is how traceability fails [S14]. |
+| A mandatory link from every requirement to code | It adds upkeep to every requirement. The skeptic run argued, without proof, that upkeep with no visible benefit gets dropped (see [item 5](#what-the-survey-says)). |
 | A hosted feedback portal with voting | Needs public accounts and hosting. Fider already does it. |
 | A fuller kanban or Gantt chart | Duplicates GitHub Projects and Linear. Keep the board thin. |
 
@@ -86,7 +86,7 @@ The maintainer has not ruled on these. They are the defaults used so that work c
 | --- | --- | --- | --- |
 | S1 | [Linear Documents](https://linear.app/changelog/2026-12-03-linear-documents) | 2026-12-03 | Reopened (vendor claim) |
 | S2 | [Linear Orbit launches](https://linear.app/changelog/2026-12-17-orbit-launches) | 2026-12-17 | Reopened (vendor claim) |
-| S3 | [StrictDoc user guide](https://strictdoc.readthedocs.io/en/stable/stable/docs/strictdoc_01_user_guide.sdoc.html), JUnit XML section | 2026-12-11 (date from Codex) | Reopened, contents list only |
+| S3 | [StrictDoc user guide](https://strictdoc.readthedocs.io/en/stable/stable/docs/strictdoc_01_user_guide.sdoc.html), JUnit XML section | 2026-12-11 (date from Codex) | Contents list only; does not confirm a link from a test result to a requirement |
 | S4 | [Sphinx-Test-Reports](https://sphinx-test-reports.readthedocs.io/en/latest/index.html) and [property mapping](https://github.com/useblocks/sphinx-needs-demo/issues/62) | not shown; 2026-05-21 | Reopened |
 | S5 | [reqstool 1.1.0](https://github.com/reqstool/reqstool-client/releases/tag/1.1.0) | 2026-11-29 | Codex only (repository and MIT license confirmed) |
 | S6 | [OpenSpec #1967](https://github.com/Fission-AI/OpenSpec/issues/1967), [OpenSpec #381](https://github.com/Fission-AI/OpenSpec/issues/381), [GitLab requirements](https://docs.gitlab.com/user/project/requirements/) | 2026-09-24; 2025-12-21; not shown | Reopened |
@@ -97,8 +97,8 @@ The maintainer has not ruled on these. They are the defaults used so that work c
 | S11 | [airfocus shared views](https://help.lucid.co/hc/en-us/articles/43200662995092-Share-views-in-airfocus) | 2026-11-06 (date from Codex) | Reopened |
 | S12 | [Jira Product Discovery Q&A](https://community.atlassian.com/forums/discussion/2375106/how-to-get-started-with-jira-product-discovery-webinar-recording-q-a) | not shown | Reopened |
 | S13 | [Jira external sharing request](https://community.atlassian.com/forums/discussion/3015811/external-sharing-roadmap) | not shown | Reopened |
-| S14 | [When Traceability Goes Awry](https://arxiv.org/abs/2206.04462); [traceability case study](https://d-nb.info/1174791950/34) | 2022-06-09; 2018-11-21 | First: paper confirmed, abstract opening only. Second: Codex only |
-| S15 | [Decision record adoption study](https://phaidra.ustp.at/api/object/o%3A5493/get) | 2023-06-19 | Codex only; its text could not be extracted |
+| S14 | [When Traceability Goes Awry](https://arxiv.org/abs/2206.04462); [traceability case study](https://d-nb.info/1174791950/34) | 2022-06-09; 2018-11-21 | Claude searched the text of both on 2026-12-23. The first did not study the root cause. The second reports unseen benefits as one challenge among several |
+| S15 | [Decision record adoption study](https://phaidra.ustp.at/api/object/o%3A5493/get) | 2023-06-19 | Claude searched the text on 2026-12-23. It leaves the reasons for dropping decision records to future research |
 | S16 | [OpenSpec discussion 169](https://github.com/Fission-AI/OpenSpec/discussions/169) | opened 2025-10-13 | Reopened |
 | S17 | [Spec Kit #1527](https://github.com/github/spec-kit/issues/1527) | 2026-01-26 | Reopened (closed issue) |
 | S18 | [Log4brains discussion 22](https://github.com/Thomvaill/log4brains/discussions/22) | 2021-01-26 | Reopened |
