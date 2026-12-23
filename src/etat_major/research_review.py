@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import get_args
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from etat_major.frontmatter_edit import edit_frontmatter
 from etat_major.localfiles import open_directory, read_text
@@ -37,6 +37,8 @@ _BASE = re.compile(r"[0-9a-f]{16}")
 _ID = re.compile(r"[0-9]{4}")
 _SAFE_NAME = re.compile(r"[A-Za-z0-9._-]+")
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# Reads a stored source date as the record model does: YAML gives a string for a quoted date.
+_STORED_DATE = TypeAdapter(date)
 
 
 class StaleResearch(StaleMilestone):
@@ -137,7 +139,7 @@ def _review_finding(path: Path, index: int, entry: dict, raw: dict, sources: lis
             raise TaskFileError(path, f"{field}.date", "a person must supply the source date")
         source = {"url": url, "date": given, **({"kind": entry["kind"]} if "kind" in entry else {})}
         sources.append({**source, "evidence": entry["evidence"]})
-    elif given is not None and given != known["date"]:
+    elif given is not None and given != _STORED_DATE.validate_python(known["date"]):
         raise TaskFileError(path, f"{field}.date", "differs from the recorded source date")
     elif given is None:
         raise TaskFileError(path, f"{field}.date", "a person must confirm the source date")

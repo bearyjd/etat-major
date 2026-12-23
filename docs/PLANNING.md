@@ -169,6 +169,11 @@ file with a new record ID and an edit too large for Git to match the two. An unr
 removed or moved can cause it too, if it held the same review values.
 Any result from a history that was cut off, such as a shallow clone, is also `unverified`.
 
+Discover and Planning share one limit on Git calls and time. Each first gets an equal share, so
+many reviewed research records cannot use up what accepted features and tasks need. What is left
+then goes to the records that were not reached. Records that Discover does not list are not
+compared.
+
 What it cannot see:
 
 - An edit made in the same commit as the review, which includes a squash merge that joins them.
@@ -199,8 +204,9 @@ source is what you see in a tab that allows no scripts, such as a frame with a b
 `sandbox` attribute. A frame with `sandbox="allow-scripts"` draws the diagrams, and its
 origin stays opaque.
 
-- The page shows the first 10 diagrams, each at most 48 KiB, because Mermaid refuses more
-  than 50,000 characters. It counts the rest.
+- The page shows the first 10 diagrams and counts the rest. Each file may have at most 48 KiB,
+  and at most 50,000 characters as shown, which is Mermaid's limit. A tab counts as up to four
+  spaces, and an escaped character or a redaction as the text that replaces it.
 - A missing, oversized, symlinked, empty or non-UTF-8 file gets a message with its name.
   So does a diagram that Mermaid cannot draw, and its source stays open. These messages do
   not block **Update Planning** and are not in the JSON export, which is unchanged.
@@ -212,7 +218,8 @@ origin stays opaque.
   front matter cannot change the security settings.
 
 Mermaid 13.0.0 (MIT) ships inside the package and is served from the loopback server. Its
-license, source URL and hash are in `src/etat_major/vendor/mermaid/`.
+license, source URL and hash are in `src/etat_major/vendor/mermaid/`. A browser may keep this one
+file, because its address holds the release and changes with it. Pages and data keep `no-store`.
 
 Safeguards, in order:
 

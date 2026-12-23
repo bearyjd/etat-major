@@ -28,6 +28,7 @@ from etat_major.records import DECIDED_STATUSES, Decision, Feature, ResearchArti
 from etat_major.renames import open_repository
 from etat_major.review_history import (
     MAX_RECORD_KIB,
+    BudgetSpent,
     GitReader,
     HistoryUnknown,
     Reason,
@@ -37,7 +38,9 @@ from etat_major.review_history import (
 from etat_major.taskfile import Task, split_frontmatter
 from etat_major.workspace import Workspace
 
-# Shared by every record of one page load or export. The Paseo plugin stops an export after 20 s.
+# Shared by every record of one page load or export: each view first gets an equal share, and what
+# is left then goes to the records that a share did not reach. The Paseo plugin stops an export
+# after 20 s.
 MAX_GIT_CALLS = 1000
 MAX_GIT_SECONDS = 8.0
 MAX_DIFF_LINES = 40  # per record
@@ -248,6 +251,24 @@ def _unverified(records: list[_Reviewed], reason: Reason) -> dict[str, ReviewCha
     return {record.key: ReviewChanges("unverified", reason) for record in records}
 
 
+def _compare_view(
+    comparison: _Comparison,
+    records: list[_Reviewed],
+    room: _DiffRoom,
+    found: dict[str, ReviewChanges],
+) -> list[_Reviewed]:
+    """Record a result for each record, and return those that the budget did not reach."""
+    unread = []
+    for record in records:
+        try:
+            found[record.key] = comparison.compare(record, room)
+        except HistoryUnknown as exc:
+            found |= _unverified([record], exc.reason)
+            if isinstance(exc, BudgetSpent):
+                unread.append(record)
+    return unread
+
+
 def _compare_all(root: Path, views: tuple[list[_Reviewed], ...]) -> dict[str, ReviewChanges]:
     repo = _repository(root)
     found: dict[str, ReviewChanges] = {}
@@ -258,22 +279,27 @@ def _compare_all(root: Path, views: tuple[list[_Reviewed], ...]) -> dict[str, Re
     ):
         git = GitReader(fd, MAX_GIT_CALLS, MAX_GIT_SECONDS)
         comparison = _Comparison(git, git.head(), repo_fd, root_fd, root.relative_to(repo).parts)
-        for records in views:
-            room = _DiffRoom(MAX_DIFF_BYTES)
-            for record in records:
-                try:
-                    found[record.key] = comparison.compare(record, room)
-                except HistoryUnknown as exc:
-                    found |= _unverified([record], exc.reason)
+        waiting = [(records, _DiffRoom(MAX_DIFF_BYTES)) for records in views if records]
+        unread = []
+        for index, (records, room) in enumerate(waiting):
+            git.share(len(waiting) - index)
+            unread.append((_compare_view(comparison, records, room, found), room))
+        git.share(1)
+        for records, room in unread:
+            if records and not git.spent:
+                _compare_view(comparison, records, room, found)
     return found
 
 
 def load_review_changes(workspace: Path, ws: Workspace, project: str) -> dict[str, ReviewChanges]:
     """Return an entry for each reviewed record that Discover or the project's Planning shows."""
+    from etat_major.discover_view import MAX_DECISIONS, MAX_RESEARCH  # it imports this module
+
+    discover = (*ws.decisions[:MAX_DECISIONS], *ws.research[:MAX_RESEARCH])
     planning = [r for r in (*ws.features, *ws.tasks) if r.project == project]
     views = tuple(
         [reviewed for record in records if (reviewed := _reviewed(record))]
-        for records in ((*ws.decisions, *ws.research), planning)
+        for records in (discover, planning)
     )
     everything = [record for records in views for record in records]
     if not everything:

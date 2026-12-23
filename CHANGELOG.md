@@ -130,6 +130,19 @@ requests (the `request` key, or a `human` record without sources).
   codes are unchanged. The [contract](docs/contracts/plan-import.md#the-redaction-check) lists what
   it cannot tell apart, such as a host named like a file.
 - `scripts/real_data_smoke.py` exits 2 when `--plan` and `--copy` overlap, before it runs anything.
+- `research review propose` accepts the source date that is already recorded for a URL. It compared
+  the date with the quoted text that the importers store, so it refused every such confirmation.
+  A different or missing date is still refused.
+- `export snapshot` no longer counts a feature as "not shown" under a chosen milestone when the
+  feature links to a milestone with the same ID in another project.
+- Many reviewed Decisions and research records no longer make accepted features and tasks read
+  `unverified` (`limit`). Discover and Planning each get an equal share of the unchanged total of
+  Git calls and seconds, and what is left goes to the records not reached. Records that Discover
+  does not list are not compared, and a history listing that failed is not read again per record.
+- A vision diagram that passes Mermaid's 50,000 characters once tabs, escapes and redactions are
+  written out is named with that reason on the Planning page, instead of failing in the browser.
+- The bundled Mermaid script is read once per server start, and the browser may cache it under its
+  version-named address. Every page and data response keeps `no-store`.
 
 ## [0.8.0] - 2026-12-18
 
