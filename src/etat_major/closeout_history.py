@@ -21,8 +21,8 @@ from pathlib import Path, PurePosixPath
 from pydantic import BaseModel
 
 from etat_major.evidence_git import GIT_ERRORS, _oids, _read, _resolve_commit
-from etat_major.localfiles import entry_mode, open_directory
 from etat_major.planning import Milestone
+from etat_major.record_state import _repository
 from etat_major.records import Decision, Feature
 from etat_major.refs import Ref
 from etat_major.renames import _open_repository
@@ -276,20 +276,6 @@ def _history(commits: _Commits, ws: Workspace, project: str, id_: str) -> Histor
     if isinstance(plan, str):
         return History(commits.tip, approved, reasons, None, plan)
     return History(commits.tip, approved, reasons, plan, "")
-
-
-def _repository(root: Path) -> Path | None:
-    """Return the nearest folder at or above the workspace that holds Git metadata."""
-    for folder in (root, *root.parents):
-        try:
-            with open_directory(folder) as fd:
-                entry_mode(Path(".git"), fd)
-            return folder
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError):
-            return None
-    return None
 
 
 def load_history(workspace: Path, ws: Workspace, project: str, milestone_id: str) -> History:

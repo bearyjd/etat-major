@@ -54,6 +54,12 @@ key. Remove the key before rolling back.
   and record errors, within project, row and page limits. Evidence is configured for one project,
   so checkpoints of the others that need it read `unverified`. It has no ranking, score or total,
   and the CLI and JSON exports are unchanged.
+- `export snapshot --milestone ID` prints the milestones a person picks, with their features and
+  tasks, as one HTML file to share. The file has no script and loads nothing. It shows the source
+  revision and its date, the export date and whether the workspace records had uncommitted
+  changes; what is not known reads `unverified`. Research, decisions, reviewer
+  and owner names, paths and evidence details are never included. `--out` creates a new file and
+  refuses an existing file or a symlink. The JSON exports are unchanged.
 - `progress`, `serve` and `export planning` accept `--junit FILE`, a recorded JUnit XML file whose
   tests name acceptance items through the property `etat-major.acceptance`
   (`feature:<project>/<id>#<item>`). They show the tests, results and revision per item. The

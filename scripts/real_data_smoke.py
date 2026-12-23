@@ -41,6 +41,7 @@ OPERATIONS = {
     "export planning": "workspace project graph trail repo prs releases ?meute",
     "export discover": "workspace project graph trail repo prs releases ?meute",
     "export understand": "workspace project graph trail",
+    "export snapshot": "workspace project milestone repo prs releases",
     "floorplan scan": "copy source",
     "floorplan build": "copy source",
     "floorplan refresh": "copy source",
@@ -52,6 +53,7 @@ PASSTHROUGH = (
     "decision propose",
     "milestone propose",
     "record propose",
+    "export snapshot",
 )
 SELECTOR = re.compile(
     r"(?:[A-Za-z_][A-Za-z_0-9]*|[0-9]{1,8}|#)(?:\.(?:\w{1,64}|#)){0,15}", re.ASCII

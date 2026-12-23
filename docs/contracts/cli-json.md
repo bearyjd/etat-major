@@ -162,6 +162,54 @@ A bad recorded input, such as an unreadable `--graph`, can still exit 0: the
 problem is listed in the payload's `issues` instead. Check `issues` before
 trusting the data.
 
+## `export snapshot` (HTML)
+
+`etat-major export snapshot --workspace DIR --project P --milestone ID` prints one
+self-contained HTML file to share with someone who does not use État-major. Repeat
+`--milestone` for more milestones (at most 100). It is the only export that is not
+JSON, so it takes no `--json` flag and carries no `schema` marker. The markup is for
+reading and may change.
+
+| Shown for each chosen milestone | Never in the file |
+| --- | --- |
+| ID, title, horizon, outcome and target date | Other milestones, features, tasks and projects, and any count of them |
+| Checkpoint titles, the kind of proof each needs, and `proven` or `unverified` | Research, decisions, and names of reviewers, owners and people who accepted work |
+| ID, title and state of the features that list the milestone | Record bodies, feature problems and outcomes, acceptance items, architecture links, vision |
+| ID, title and state of the tasks that name the milestone | Proof references, session links, blockers and dependency IDs |
+
+There is no option that adds the right-hand column. Text the chosen records hold is
+shown as written, apart from the redaction below, so read the file before you send it:
+a title can itself say something private. A state can also depend on a record that is
+not shown. For example, a feature reads `rejected` because of its Decision.
+
+**States** are those of `export planning` for the same inputs. `--repo`, `--prs` and
+`--releases` supply evidence. Without them, states that need a commit, pull request,
+check or release read `unverified`. There are no percentages or totals.
+
+**Source.** The page shows the export date, the workspace's `HEAD` commit with its
+date, and whether the workspace records had uncommitted changes. All dates are UTC. The
+repository is the nearest one at or above `--workspace`, which can differ from `--repo`.
+
+- `yes`: a file in the record folders (`research`, `decisions`, `features`, `tasks`,
+  `milestones`, `visions`, `components`, `diagrams`) was edited, added, deleted or staged.
+  An added file counts even if Git ignores it. Changes elsewhere in the repository do not.
+- `unverified`: the workspace is not in a readable Git repository, `HEAD` holds none of
+  its records, it changed during the export, or a file could not be compared.
+
+File contents are compared without running Git's filters, so a file that a Git filter
+rewrites can read `yes`. A change of file mode alone is not detected.
+
+**Output.** The page goes to stdout as ASCII, with character references for other characters. `--out FILE` creates that one new file
+instead. It refuses an existing file and any symlink in the path. Each milestone shows at
+most 20 features and 20 tasks and counts the rest. A file over 256 KiB is refused. Text is
+escaped and redacted as in the other exports.
+
+**Exit codes.** 0 on success. 2 for a bad argument, an unknown or invalid milestone, an
+unreadable input, a refused output or a file over the limit, with a message on stderr and
+nothing on stdout. When project records, research or decisions have problems, the export
+still exits 0, and both the page and stderr say that it may be incomplete. Run
+`workspace validate` first.
+
 ## `export discover --json`
 
 `etat-major export discover --json --workspace DIR --project P` prints the
