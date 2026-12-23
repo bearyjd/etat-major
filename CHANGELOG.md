@@ -79,8 +79,9 @@ requests (the `request` key, or a `human` record without sources).
   acceptance items, linked decisions with the options not chosen, cited research, constraints,
   evidence so far and open questions. The Planning page shows the same text per task to copy.
   Each statement names its record, record text is always quoted, and missing or cut parts are
-  stated. When records share an ID, the pack says so and never joins them. It is only text for a person to copy: nothing is sent, started or queued. An unknown
-  task exits 2. The JSON exports are unchanged.
+  stated. When records share an ID, the pack says so and never joins them. It is only text for
+  a person to copy: nothing is sent, started or queued. An unknown task exits 2. The JSON
+  exports are unchanged.
   Contract: [`task context`](docs/contracts/cli-json.md#task-context-markdown).
 - `plan propose DIR` reads a local Spec Kit or OpenSpec project folder and prints a patch of new
   records. It writes nothing. Features are always `proposed` and tasks always `draft`, even when the

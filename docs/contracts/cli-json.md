@@ -235,14 +235,15 @@ added. Features of other projects are counted, not named.
 
 **Evidence.** `--repo`, `--prs`, `--releases`, `--junit` and `--junit-revision` work as in
 `progress`, and each is optional. Without them the matching evidence reads `unverified`. States
-are those of `export planning` for the same inputs, unless one rests on a repeated ID (below). Generated reports (Meute, manual review)
-are not in the pack, which says so. Code targets and architecture links are not checked.
+are those of `export planning` for the same inputs, unless one rests on a
+repeated ID (below). Generated reports (Meute, manual review) are not in the pack, which says
+so. Code targets and architecture links are not checked.
 
 **Repeated IDs.** When several records share the ID of a dependency, a milestone or cited
 research, the pack says so and takes no text, date or state from any of them. Features and
-decisions that share an ID are all shown when they are linked, with a warning. So are
-findings that share an ID in one research record. A derived state
-that rests on a repeated task, feature or decision ID is not given.
+decisions that share an ID are all shown when they are linked, with a warning. So are findings
+that share an ID in one research record. A derived state that rests on a repeated task,
+feature or decision ID is not given.
 
 **Redaction.** Free text gets the redaction of the other exports and then the check of the
 research briefs, which also covers host names, e-mail and IP addresses, credential labels and
