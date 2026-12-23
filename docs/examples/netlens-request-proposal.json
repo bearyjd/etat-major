@@ -1,0 +1,5 @@
+{
+  "schema": "etat-major/request-proposal@1",
+  "duplicates": [{"same_as": "research:0008#f1", "requests": ["research:0008#f2"]}],
+  "link": {"feature": "feature:netlens/0031", "requests": ["research:0008#f1"]}
+}

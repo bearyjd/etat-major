@@ -24,6 +24,7 @@ PYTHONPATH=src python scripts/real_data_smoke.py "$BASELINE" \
   --milestone-proposal docs/examples/netlens-milestone-proposal.json --milestone-id m3 \
   --record-proposal docs/examples/netlens-record-proposal.json \
   --review-proposal docs/examples/netlens-review-proposal.json --research-id 0007 \
+  --request-proposal docs/examples/netlens-request-proposal.json \
   --decision-proposal docs/examples/netlens-decision-proposal.json \
   --milestone "$MILESTONE_ID" \
   --as-of "$AS_OF" \
@@ -39,7 +40,7 @@ Baseline keys are the operation names printed by the script. Each contains a man
 | research roadmap-preview | `data.lines` |
 | milestone propose | `data.lines` |
 | record propose | `data.lines` |
-| research review propose, research review revision, decision propose, export snapshot | `data.lines` |
+| research requests propose, research review propose, research review revision, decision propose, export snapshot | `data.lines` |
 | serve | `data.planning`, `data.fleet` (HTTP statuses), fields below `data.project` from GET /project.json |
 | floorplan scan, build, refresh | `data.lines.0` for the recorded artifact, `data.lines.1` for refresh retention |
 
@@ -49,7 +50,7 @@ The three Floorplan operations run in order through the existing pinned wrapper.
 
 ## NetLens snapshot
 
-The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectations for 28 operations on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. The original [NetLens run](https://github.com/bearyjd/etat-major/pull/24) passed its 17 operations. The baseline later added the three CLI exports, roadmap patch preview, milestone propose and record propose. The five newest operations (research review propose, research review revision, decision propose, export snapshot and milestone closeout) are pinned from the demo-derived NetLens workspace and have not been run against the real NetLens checkout yet. For reproduction:
+The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectations for 29 operations on revision `5188ca6725007bd663ce0eaa5ad2de9e460d26a0`. The original [NetLens run](https://github.com/bearyjd/etat-major/pull/24) passed its 17 operations. The baseline later added the three CLI exports, roadmap patch preview, milestone propose and record propose. The six newest operations (research requests propose, research review propose, research review revision, decision propose, export snapshot and milestone closeout) are pinned from the demo-derived NetLens workspace and have not been run against the real NetLens checkout yet. For reproduction:
 
 - Generate Trail wiring from a disposable copy of that revision. Supply the same recorded wiring to the index, Gradle and seed operations.
 - For Floorplan, use the pinned deterministic runner with this architecture input in `floorplan/architecture.json`. Generate the read-only graph first, then prepare a separate disposable copy containing the same architecture input for the three wrapper checks.
@@ -59,6 +60,7 @@ The [full NetLens baseline](examples/netlens-real-data-smoke.json) has expectati
   ```
 
 - Copy `tests/fixtures/demo-workspace` into a temporary workspace. Seed `components/netlens.yaml` there with `components seed`, the NetLens root and its Trail wiring. This model consists of unreviewed proposals. Use `netlens`, `feature:netlens/0031`, `core/network/build.gradle.kts` and `m3` for the project, feature, map and milestone inputs.
+- For `research requests propose`, import `docs/examples/netlens-requests.txt` into that temporary workspace with `research import --requests` and `git apply` the printed patch.
 - Use the two recorded JSON files in `tests/fixtures/progress/`, the date `2026-11-23` and a temporary copy of `tests/fixtures/research/sample.md` with the `SOURCE_URL` placeholder replaced by `https://example.org/topic/1`. The intent, answer and GitHub records in this exercise are demonstration inputs. The Git history, scanned files, Gradle declarations, Trail symbols and Floorplan scan come from the named revision.
 
 A separate run of the released v0.5.1 `export understand` checked both output modes against full recordings of the pinned NetLens revision. See [the export measurements](LIMITS.md#understand-export-on-full-netlens-recordings). On 2026-12-08, all 21 operations of the then-current baseline passed on that revision using fresh Floorplan and Trail recordings. The run also enabled `--understand` and received HTTP 200 from the local inspector. The component model consisted of seeded proposals.

@@ -90,6 +90,7 @@ def test_full_baseline_tracks_public_cli_leaves():
                 "milestone-proposal": "file",
                 "record-proposal": "file",
                 "review-proposal": "file",
+                "request-proposal": "file",
                 "decision-proposal": "file",
                 "research-id": "id",
                 "milestone-id": "id",

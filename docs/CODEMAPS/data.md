@@ -17,6 +17,7 @@ Git holds intent (Markdown + YAML frontmatter); recorded JSON/YAML are read-only
 | Intent workspace (features, decisions, research, tasks, milestones, vision) | workspace.load_workspace; records.py, taskfile.py, planning.py parse files | 1 MiB per file; 2000 dir entries; 200 issues (unless validate_all) | contracts/task-file.md (+ task-file.schema.json), research-answer-format.md |
 | Gradle settings/build scripts, version catalog | gradle.load_dependencies (gradle_settings/_parse/_plugins) | 256 KiB per script; depth 64; 5000-file probe; 1000 plugin entries; 32 composition depth | contracts/gradle-adapter.md |
 | Pasted research answer | research_import.import_answer | bounded text read; writes a new unreviewed artifact | contracts/research-answer-format.md |
+| Feature request list, CSV or JSON | request_import.request_patch (request_rows, request_redaction) | 1 MiB; 50 requests; 500-character text; personal data redacted; prints a patch | contracts/research-decision-proposals.md |
 | Roadmap proposal JSON | roadmap_preview | 64 KiB; up to 20 records per array; prints a patch | contracts/research-answer-format.md |
 
 ## Outputs

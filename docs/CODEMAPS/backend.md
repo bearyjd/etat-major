@@ -16,6 +16,9 @@ progress               cli._progress         evidence.load_progress -> derive_pr
 workspace validate     cli._workspace_validate  load_workspace(validate_all=True)
 research brief|import|roadmap-preview
                        cli._research          research_brief (brief_types, brief_sections) | research_import | roadmap_preview
+research import --requests, research requests propose
+                       request_cli.run_requests  request_import (request_rows, request_redaction) |
+                                             request_proposal (patch only); Discover lists them via request_view
 milestone propose      cli._milestone         milestone_proposal.milestone_patch (revision check, patch only)
 milestone closeout     cli._closeout         closeout_cli.run_closeout: closeout_history.load_history (approved versions from Git),
                                              evidence.derive_progress, closeout.compare; --wording: closeout_wording.wording_patch
