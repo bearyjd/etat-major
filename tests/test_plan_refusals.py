@@ -16,29 +16,44 @@ def test_owner_and_initiative_come_together(plan_run, spec_kit):
     plan_run(spec_kit, "--owner", "a@example.org", "--initiative", "x", status=2)
 
 
+# Every case starts with an importable requirement, so only the named guard can refuse it.
+GOOD = b"# T\n\n## Requirements\n\n- **FR-001**: a\n\n"
+NO_READ = "cannot read a regular UTF-8 file up to 256 KiB"
 HOSTILE = {
-    "not UTF-8": b"# Feature Specification: \xff\n",
-    "control character": b"# Feature Specification: a\x1b[31m\n",
-    "NUL": b"# Feature Specification: a\x00\n",
-    "open fence": b"# T\n\n## Requirements\n\n- **FR-001**: a\n\n```text\n- **FR-002**: b\n",
-    "deep nesting": b"# T\n\n" + b"> " * 200 + b"x\n",
-    "oversized": b"# T\n" + b"a" * (256 * 1024),
-    "no requirements": b"just text\n",
-    "empty": b"",
+    "not UTF-8": (GOOD + b"\xff\n", NO_READ),
+    "oversized": (GOOD + b"a" * (256 * 1024 + 1 - len(GOOD)), NO_READ),
+    "control character": (GOOD + b"a\x1b[31m\n", "the file has control characters"),
+    "NUL": (GOOD + b"a\x00\n", "the file has control characters"),
+    "open fence": (GOOD + b"```text\n- **FR-002**: b\n", "code fence on line 7 is not closed"),
+    "deep quotes": (GOOD + b"> " * 40 + b"x\n", "nested too deeply"),
+    "deep lists": (GOOD + b"- " * 20 + b"x\n", "nested too deeply"),
+    "no requirements": (b"just text\n", "no requirement, success criterion"),
+    "empty": (b"", "no requirement, success criterion"),
 }
 
 
+@pytest.mark.parametrize("target", ["spec.md", "tasks.md"])
 @pytest.mark.parametrize("name", HOSTILE)
-def test_malformed_files_are_refused(plan_run, spec_kit, name):
-    (spec_kit / SPEC / "spec.md").write_bytes(HOSTILE[name])
+def test_malformed_files_are_refused(plan_run, spec_kit, name, target):
+    data, reason = HOSTILE[name]
+    if target == "tasks.md" and not data.startswith(GOOD):
+        pytest.skip("a task file without tasks is not malformed")
+    (spec_kit / SPEC / target).write_bytes(data)
     _, err = plan_run(spec_kit, status=2)
-    assert "001-scan-history" in err and str(spec_kit) not in err
+    assert f"{SPEC}/{target}: " in err and reason in err and str(spec_kit) not in err
+
+
+@pytest.mark.parametrize(
+    "tail", [b"a" * (256 * 1024 - len(GOOD)), b"> " * 37 + b"x\n", b"- " * 18 + b"x\n"]
+)
+def test_files_at_a_limit_are_read(plan_run, spec_kit, tail):
+    (spec_kit / SPEC / "spec.md").write_bytes(GOOD + tail)
+    patch, err = plan_run(spec_kit)
+    assert "FR-001" in patch and "with no matching field" in err
 
 
 @pytest.mark.parametrize("target", ["file", "folder", "root", "specs", "nested"])
 def test_symlinks_are_refused(plan_run, spec_kit, tmp_path, target):
-    outside = tmp_path / "outside"
-    shutil.copytree(spec_kit, outside)
     path = {
         "file": spec_kit / SPEC / "spec.md",
         "folder": spec_kit / SPEC,
@@ -46,17 +61,22 @@ def test_symlinks_are_refused(plan_run, spec_kit, tmp_path, target):
         "specs": spec_kit / "specs",
         "nested": spec_kit / SPEC / "contracts" / "extra.yaml",
     }[target]
+    (spec_kit / SPEC / "contracts" / "extra.yaml").write_text("x\n")
+    outside = tmp_path / "outside"
+    shutil.copytree(spec_kit, outside)
     if path.is_dir():
         shutil.rmtree(path)
     path.unlink(missing_ok=True)
-    path.symlink_to(outside / path.relative_to(spec_kit) if target != "root" else outside)
-    plan_run(spec_kit, status=2)
+    path.symlink_to(outside / path.relative_to(spec_kit))
+    plan_run(outside)  # what the link points to is importable, so only the link is refused
+    err = plan_run(spec_kit, status=2)[1]
+    assert ("it is a symlink" if target in ("root", "specs") else "not a link") in err
 
 
 def test_special_files_and_missing_folders_are_refused(plan_run, spec_kit, tmp_path):
     os.mkfifo(spec_kit / SPEC / "pipe")
-    plan_run(spec_kit, status=2)
-    plan_run(tmp_path / "missing", status=2)
+    assert "pipe: expected a regular file or folder" in plan_run(spec_kit, status=2)[1]
+    assert "cannot read the folder" in plan_run(tmp_path / "missing", status=2)[1]
 
 
 def test_too_many_entries_and_depth_are_refused(plan_run, spec_kit):
@@ -77,7 +97,7 @@ def test_too_many_features_ask_for_a_selection(plan_run, spec_kit):
 
 @pytest.mark.parametrize("project", ["../x", "drafts", "Bad", "a/b"])
 def test_unsafe_projects_are_refused(plan_run, spec_kit, project):
-    plan_run(spec_kit, project=project, status=2)
+    assert "safe project identifier" in plan_run(spec_kit, project=project, status=2)[1]
 
 
 def test_unreadable_workspaces_are_refused(plan_run, workspace_dir, spec_kit, tmp_path):
