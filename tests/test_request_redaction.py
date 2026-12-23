@@ -48,6 +48,18 @@ def test_email_addresses_are_redacted(address):
     assert redact_personal(f"Mail {address} today") == f"Mail {EMAIL} today"
 
 
+@pytest.mark.parametrize(
+    "handle",
+    ["@j.smith", "@john.smith", "@jane.bsky.social", "@j.o.smith", "@john..smith", "@a_.smith"],
+)
+def test_no_part_of_a_dotted_handle_is_left(handle):
+    assert redact_personal(f"Ask {handle}. Then") == "Ask [redacted handle]. Then"
+
+
+def test_a_dotted_handle_in_a_url_query_is_cut():
+    assert redact_url("https://example.org/u?by=@j.smith") == "https://example.org/u"
+
+
 def test_no_part_of_a_federated_handle_is_left():
     assert "example" not in redact_personal("Ask @jane@social.example today")
 

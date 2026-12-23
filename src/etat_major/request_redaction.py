@@ -21,7 +21,8 @@ _EMAIL = re.compile(
     (?:@|%40)(?:\[[^\]\s]{1,64}\]|[\w-]+(?:\.[\w-]+)*)""",
     re.VERBOSE,
 )
-_HANDLE = re.compile(r"(?<![\w@])@[\w-]{2,}")
+# Dots inside a handle belong to it (`@jane.bsky.social`); a closing full stop does not.
+_HANDLE = re.compile(r"(?<![\w@])@(?:[\w-]|(?<=[\w-])\.+(?=[\w-])){2,}")
 _ADDRESS = re.compile(r"(?<!\d)(?<!\d\.)(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)")
 _SEPARATORS = " .\\-/()\u2010-\u2015\u2212"
 # A run of digits and separators; `_phone` decides whether it is a number.

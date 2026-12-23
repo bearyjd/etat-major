@@ -67,7 +67,7 @@ In the text and the source name these are replaced, in this order:
 
 - every URL (`scheme://...`), as `[redacted location]`;
 - email addresses, also written with `%40` or an HTML entity, and with a quoted local part;
-- `@handles` of two or more characters;
+- `@handles` of two or more characters, including dots inside them (`@jane.bsky.social`);
 - IPv4 addresses;
 - phone numbers: any run of digits, separated by spaces, dots, dashes, slashes or brackets, that
   holds 9 digits or more, or 7 or more after a `+`. Order numbers, timestamps and other long
