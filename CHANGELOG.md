@@ -87,6 +87,13 @@ requests (the `request` key, or a `human` record without sources).
   `etat-major/milestone-closeout@1`. The loopback Planning page notes under a milestone with every
   checkpoint proven that closeout is not recorded. Contract: [milestone
   closeout](docs/contracts/milestone-closeout.md).
+- The loopback Discover and Planning pages show what changed in a reviewed research record, a
+  decided Decision, or an accepted feature or task since the commit that recorded the review: a
+  short diff, "Unchanged", or `unverified` with a reason when Git cannot tell. Redaction in the
+  diff is best effort (links, paths and some well-known token formats); other secrets are shown. The
+  Discover and Planning JSON exports gain an optional `review_changes` key on those records only.
+  Existing keys, types and exit codes are unchanged. Both commands now read the local Git
+  history of the workspace, read-only and within a fixed limit, and store nothing.
 
 ### Changed
 

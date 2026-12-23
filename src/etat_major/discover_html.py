@@ -4,6 +4,7 @@ from html import escape
 
 from etat_major.discover_view import MAX_QUERY, DiscoverView, filter_decisions
 from etat_major.planning_issues import planning_text
+from etat_major.review_changes_html import changes_section
 
 LIMIT = 256 * 1024
 _STYLE = """
@@ -18,6 +19,10 @@ font-size:.875rem}.notice{border-left:.3rem solid #945300;padding-left:.6rem}
 textarea{width:100%;min-height:14rem;font:.875rem/1.4 ui-monospace,monospace}
 code{background:#eef0ea;padding:0 .25rem}"""
 _MAX_LISTED = 20
+_NO_CHANGES = (
+    '<p class="notice">Changes since review are left out to keep the page small, so a reviewed '
+    "record here may have changed.</p>"
+)
 _IMPORT = "etat-major research import ANSWER.md --workspace WORKSPACE --id NNNN"
 
 
@@ -68,7 +73,7 @@ def _checklist(row):
     return f"<details><summary>Before marking this reviewed</summary><ul>{items}</ul></details>"
 
 
-def _research(row, *, review=True):
+def _research(row, *, review=True, diffs=True):
     project = escape(row.project) if row.project else "not linked to a project"
     features = ", ".join(map(escape, row.features)) or "none"
     review = review and row.status == "unreviewed"
@@ -76,7 +81,7 @@ def _research(row, *, review=True):
     return (
         f'<article id="research-{escape(row.id)}"><h3>{escape(row.id)} · {_t(row.title)}</h3>'
         f"<p>{_badges(row.status, row.provenance)} project: {project} · features: {features}</p>"
-        f"<ul>{findings}</ul>"
+        f"{changes_section(row.review_changes, 'review', diffs=diffs)}<ul>{findings}</ul>"
         f"{_omitted(row.omitted_findings, 'findings')}{_checklist(row) if review else ''}</article>"
     )
 
@@ -90,7 +95,7 @@ def _cite(row):
     return f"<li>{_t(row.ref)} {_badges(state)}{cited}</li>"
 
 
-def _decision(row):
+def _decision(row, *, diffs=True):
     alternatives = "".join(
         f"<li>{_t(option)}: not chosen because {_t(why)}</li>" for option, why in row.alternatives
     )
@@ -98,6 +103,7 @@ def _decision(row):
     when = f" · decided {row.decided_on}" if row.decided_on else ""
     parts = [f'<article id="decision-{escape(row.id)}"><h3>{escape(row.id)} · {_t(row.question)}']
     parts.append(f"</h3><p>{_badges(row.status)}{when} · features: {features}</p>")
+    parts.append(changes_section(row.review_changes, "decision", diffs=diffs))
     if row.chosen:
         parts.append(f"<p>Chosen: {_t(row.chosen)}</p>")
     if row.rationale:
@@ -197,9 +203,9 @@ def _banner(view, stale):
     return "".join(f'<p class="notice">{escape(n)}</p>' for n in notes)
 
 
-def _decisions(view):
+def _decisions(view, *, diffs=True):
     if view.decisions:
-        body = "".join(map(_decision, view.decisions))
+        body = "".join(_decision(row, diffs=diffs) for row in view.decisions)
     elif view.query:
         body = "<p>No prior decision found for this query.</p>"
     else:
@@ -262,13 +268,21 @@ def render(view: DiscoverView, *, stale: bool = False) -> str:
         '<header><nav><a href="./planning">Planning</a></nav><h1>Discover</h1>'
         f"{_banner(view, stale)}</header>"
     )
-    decisions = _decisions(view)
     # Optional parts give way in turn, so they never push the records off the page.
-    steps = ((True, True, True), (True, False, True), (False, False, True), (False, None, False))
-    for review, briefs, ux in steps:
-        research = "".join(_research(row, review=review) for row in view.research)
+    steps = (
+        (True, True, True, True),
+        (True, True, True, False),
+        (True, False, True, False),
+        (False, False, True, False),
+        (False, None, False, False),
+        (False, None, False, None),
+    )
+    for review, briefs, ux, diffs in steps:
+        research = "".join(_research(row, review=review, diffs=diffs) for row in view.research)
+        note = _NO_CHANGES if diffs is None else ""
+        decisions = _decisions(view, diffs=diffs)
         html = (
-            f"{head}<main>{decisions}{_ux(view, shown=ux)}{_requests(view, shown=ux)}"
+            f"{head}<main>{note}{decisions}{_ux(view, shown=ux)}{_requests(view, shown=ux)}"
             "<section><h2>Research</h2>"
             f"{research or '<p>No research recorded.</p>'}"
             f"{_omitted(view.omitted_research, 'research')}</section>"
