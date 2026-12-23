@@ -36,6 +36,13 @@ class HistoryUnknown(ValueError):
         self.reason = reason
 
 
+class BudgetSpent(HistoryUnknown):
+    """The shared calls or seconds ran out, which says nothing about the history itself."""
+
+    def __init__(self) -> None:
+        super().__init__("limit")
+
+
 @dataclass(frozen=True)
 class Version:
     commit: str
@@ -71,30 +78,42 @@ class GitReader:
     calls: int
     seconds: float
     _blobs: dict[str, str] = field(default_factory=dict)
-    _entries_of: dict[tuple[str, str], list[Entry]] = field(default_factory=dict)
+    _entries_of: dict[tuple[str, str], list[Entry] | Reason] = field(default_factory=dict)
     _listings: dict[tuple[str, str], dict[str, str]] = field(default_factory=dict)
     _whole: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         self._deadline = monotonic() + self.seconds
+        self.share(1)
+
+    def share(self, parts: int) -> None:
+        """Allow only one of ``parts`` equal shares of what is left, until the next call."""
+        now = monotonic()
+        self._kept_calls = self.calls - self.calls // parts
+        self._stop = now + (self._deadline - now) / parts
+
+    @property
+    def spent(self) -> bool:
+        """Say whether the whole budget is gone, not only the current share."""
+        return self.calls <= 0 or monotonic() >= self._deadline
 
     def time_left(self) -> float:
         """Return the seconds left. Cached answers check it too, as their callers do work."""
-        left = self._deadline - monotonic()
+        left = self._stop - monotonic()
         if left <= 0:
-            raise HistoryUnknown("limit")
+            raise BudgetSpent
         return left
 
     def run(self, *args: str, limit: int = _MAX_OUTPUT) -> bytes:
         left = self.time_left()
-        if self.calls <= 0:
-            raise HistoryUnknown("limit")
+        if self.calls <= self._kept_calls:
+            raise BudgetSpent
         self.calls -= 1
         try:
             return read_git(self.fd, args, limit, timeout=left)
         except ValueError:
-            late = monotonic() >= self._deadline
-            raise HistoryUnknown("limit" if late else "unreadable") from None
+            late = monotonic() >= self._stop
+            raise (BudgetSpent() if late else HistoryUnknown("unreadable")) from None
 
     def _lines(self, *args: str, end: str = "\n") -> list[str]:
         output = self.run(*args).decode("utf-8", errors="surrogateescape")
@@ -169,16 +188,26 @@ class GitReader:
         self._whole.add(commit)
 
     def kind_entries(self, commit: str, folder: tuple[str, ...]) -> list[Entry]:
-        """Return every text the history gave a record of this kind, in any project or workspace."""
+        """Return every text the history gave a record of this kind, in any project or workspace.
+
+        A listing that failed is remembered too, because every record of the kind asks for it.
+        """
         pattern = "/".join((folder[0], *("*" for _ in folder[1:]), "*.md"))
         key = (commit, pattern)
         if key not in self._entries_of:
             options = ("--full-history", "--no-follow", "--root", "-m", "-z", "--no-renames")
             output = ("--raw", "--no-abbrev", "--no-ext-diff", "--no-textconv", "--format=%H")
             spec = f":(glob)**/{pattern}"
-            fields = iter(self._lines("log", *options, *output, commit, "--", spec, end="\0"))
-            self._entries_of[key] = list(self._entries(fields))
-        return self._entries_of[key]
+            try:
+                fields = iter(self._lines("log", *options, *output, commit, "--", spec, end="\0"))
+                self._entries_of[key] = list(self._entries(fields))
+            except BudgetSpent:
+                raise
+            except HistoryUnknown as exc:
+                self._entries_of[key] = exc.reason
+        if isinstance(found := self._entries_of[key], str):
+            raise HistoryUnknown(found)
+        return found
 
     @staticmethod
     def _entries(fields: Iterator[str]) -> Iterator[Entry]:

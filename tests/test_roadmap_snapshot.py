@@ -100,6 +100,17 @@ def test_several_milestones_are_grouped_by_horizon(demo, capsys):
     assert text.count("Title m1") == 1
 
 
+def test_a_milestone_of_another_project_is_not_counted_as_hidden(demo, capsys):
+    milestone(demo, "m1", project="other")
+    refs = ["milestone:demo/m2", "milestone:other/m1"]
+    feature(demo, "0003", milestones=refs)
+    inputs = SnapshotInputs(demo, "demo", ("m1", "m2"))
+    first, second = build_snapshot(inputs).milestones
+    assert (first.omitted_features, second.omitted_features) == (0, 0)
+    assert [item.id for item in second.features] == ["demo/0002", "demo/0003"]
+    assert "not shown" not in visible(export(capsys, demo, "m1", "m2"))
+
+
 def _plant(root):
     """Fill every field that nobody picked with ZQX, and keep the workspace valid."""
     record(
