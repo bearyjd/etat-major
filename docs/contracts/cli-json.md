@@ -241,10 +241,14 @@ are not in the pack, which says so. Code targets and architecture links are not 
 **Redaction.** Free text gets the redaction of the other exports and then the check of the
 research briefs, which also covers host names, e-mail and IP addresses, credential labels and
 long tokens. A brief is refused at the first match. A pack replaces the match, and what follows
-it on the line when that may be private, with `[redacted]`. When a match cannot be cut out, the
-whole field is withheld and the pack says so. Plain file names such as `cli.py` and lowercase
-names joined by `-`, `_` or `/` stay readable. Source URLs appear without credentials, query
-and fragment. This is best effort, so read the text before you paste it.
+it on the line when that may be private, with `[redacted]`. A credential word such as
+`password`, `token` or `api key` that is part of a match, or that is followed by `:`, `=` or
+`is`, can have its value on a later line. Everything from there on becomes
+`[redacted to the end of this text]`. When a match cannot be cut out, the whole field is
+withheld and the pack says so. Plain file names such as `cli.py` and lowercase names joined by
+`-`, `_` or `/` stay readable, except a name of 32 characters or more that holds a credential
+word. Source URLs appear without credentials, query and fragment. This is best effort, so read
+the text before you paste it.
 
 **Limits.** A pack has at most 16,384 characters, 1,000 characters per field and 60 entries per
 section. When space runs out, every section keeps its first entries. A cut field, a cut section

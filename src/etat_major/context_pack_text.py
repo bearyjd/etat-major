@@ -5,12 +5,14 @@ A quoted line always starts with ``>``, so record text can never read as a line 
 """
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from html import escape
 from typing import Literal
+from unicodedata import category, normalize
 
 from etat_major.planning_issues import planning_text
-from etat_major.research_brief import _SENSITIVE, _contains_sensitive
+from etat_major.research_brief import _SENSITIVE
 from etat_major.text_safety import (
     _TOKEN,
     public_source_url,
@@ -23,18 +25,30 @@ MAX_FIELD = 1000
 MAX_REF = 128
 _RAW_LIMIT = 2 * MAX_FIELD
 _REDACTED = "[redacted]"
+_REST_REDACTED = "[redacted to the end of this text]"
 # The brief check reads `cli.py` as a host name and a long lowercase path as a key. Those two
 # shapes stay readable. Extensions that are also country domains need a name without a dot.
-_ORDINARY = re.compile(
+_FILE_NAME = re.compile(
     r"(?i:[\w-]+\.(?:cc|md|py|rs|sh)"
     r"|[\w.-]+\.(?:cfg|cpp|cs|css|csv|gradle|html|ini|java|js|json|jsx|kt|kts|lock|mmd|php|rb"
     r"|sql|svg|swift|toml|ts|tsx|txt|vue|xml|yaml|yml))"
-    r"|[a-z]+(?:[_/-]+[a-z]+)+"
 )
+# The scan also meets the tail of a long name, which can start with a separator.
+_LONG_NAME = re.compile(r"[_/-]*[a-z]+(?:[_/-]+[a-z]+)+")
 _CREDENTIAL_PREFIX = re.compile(r"(?i)(?:sk|gh[pousr]|github_pat|glpat|xox[baprs])[-_]")
+# These words announce a credential, whose value can be anywhere after them, also on a later
+# line. The brief check needs the separator right after the word; `password`: and
+# password.old: count here too.
+_LABEL = re.compile(
+    r"(?i)(?:pass(?:word|wd|phrase|code)|pwd|token|secret|credential|bearer"
+    r"|(?:api|access|private)[-_/\s]*key)"
+)
+_LABELLED = re.compile(_LABEL.pattern + r"""[\w.-]*["'`*)\]]*\s*(?:[:=]|is\b)""")
 # A match with one of these can be followed by the private part, so the rest of the line goes.
 _OPEN_ENDED = re.compile(r"[\s:=/\\／∕]")
+_VALUE_FOLLOWS = re.compile(r"\S*[:=]|\s*(?:[:=]|is\b)")
 _WORD_REST = re.compile(r"\S*")
+_LINE_REST = re.compile(r"[^\n]*")
 
 type Mode = Literal["prose", "ref", "url"]
 
@@ -52,27 +66,55 @@ def shown_ref(ref: object) -> str:
 
 def _is_ordinary(match: re.Match[str]) -> bool:
     found = match[0]
-    return bool(_ORDINARY.fullmatch(found)) and not _CREDENTIAL_PREFIX.match(found)
+    if _CREDENTIAL_PREFIX.match(found):
+        return False
+    if _FILE_NAME.fullmatch(found):
+        return True
+    return bool(_LONG_NAME.fullmatch(found)) and not _LABEL.search(found)
 
 
-def _redact_line(line: str) -> str:
+def _private_matches(value: str) -> Iterator[re.Match[str]]:
+    """Yield what the research briefs refuse, including matches that start inside another."""
+    at = 0
+    while match := _SENSITIVE.search(value, at):
+        if not _is_ordinary(match):
+            yield match
+        at = match.start() + 1
+
+
+def _before_credential(value: str) -> str:
+    """Return the text up to the first credential label, or all of it when there is none."""
+    labelled = _LABELLED.search(value)
+    starts = [labelled.start()] if labelled else []
+    named = (match.start() for match in _private_matches(value) if _LABEL.search(match[0]))
+    return value[: min([*starts, next(named, len(value))])]
+
+
+def _redact_matches(value: str) -> str:
     parts, start = [], 0
-    for match in _SENSITIVE.finditer(line):
-        if match.start() < start or _is_ordinary(match):
-            continue
-        parts += [line[start : match.start()], _REDACTED]
-        if _OPEN_ENDED.search(match[0]):
-            return "".join(parts)
-        start = _WORD_REST.match(line, match.end()).end()
-    return "".join([*parts, line[start:]])
+    for match in _private_matches(value):
+        if match.start() >= start:
+            parts += [value[start : match.start()], _REDACTED]
+        open_ended = _OPEN_ENDED.search(match[0]) or _VALUE_FOLLOWS.match(value, match.end())
+        rest = _LINE_REST if open_ended else _WORD_REST
+        start = max(start, rest.match(value, match.end()).end())
+    return "".join([*parts, value[start:]])
+
+
+def _normalized(value: str) -> str:
+    return "".join(char for char in normalize("NFKC", value) if category(char) != "Cf")
 
 
 def _public_prose(value: str) -> str | None:
     """Redact what the research briefs refuse. Return None when some of it cannot be cut out."""
-    public = redact_escaped_locations(public_text(value, scp_remotes=True))
-    public = "\n".join(map(_redact_line, public.split("\n")))
-    masked = _SENSITIVE.sub(lambda match: "name" if _is_ordinary(match) else match[0], public)
-    return None if _contains_sensitive(masked, prose=True) else public
+    kept, plain = _before_credential(value), _normalized(value)
+    if _normalized(kept) != _before_credential(plain):
+        return None  # a label only shows once look-alike or invisible characters are resolved
+    public = _redact_matches(redact_escaped_locations(public_text(kept, scp_remotes=True)))
+    for text in (public, _normalized(public)):
+        if any(_private_matches(text)) or public_text(text, scp_remotes=True) != text:
+            return None
+    return public if kept == value else public + _REST_REDACTED
 
 
 def _shorten(value: str) -> str:
