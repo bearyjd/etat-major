@@ -16,7 +16,7 @@ requests (the `request` key, or a `human` record without sources).
 - Feature request intake. `research import --requests` turns a pasted list or a local CSV or JSON
   export into a patch of `unreviewed` findings that keep their source and date (without both they
   are `unsourced`), with email addresses, handles, phone numbers and IPv4 addresses redacted (best
-  effort). `research requests propose` prints a patch that groups the duplicates a person names and
+  effort; the proposal contract lists what is not recognised). `research requests propose` prints a patch that groups the duplicates a person names and
   links requests to a feature. Discover lists each feature's requests; the count is context only.
   The Discover export adds the optional keys `request` and `requests_by_feature`.
 - `research brief project:<id> --type comparison` writes a feature-comparison brief (products

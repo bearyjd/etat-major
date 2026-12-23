@@ -60,11 +60,36 @@ characters of text and 120 of source name. Invalid input is refused as a whole, 
 or item: unknown shapes, repeated keys, a date that is not one, a URL with credentials, control
 characters and angle brackets.
 
-**Redaction is best effort.** Email addresses (also written with `%40`), `@handles`, phone numbers
-and IPv4 addresses are replaced, then locations (every URL inside the text) and known token shapes.
-A URL's query and fragment are dropped when they hold such data, and the URL is dropped when its
-host or path holds an email address or phone number. Names, postal addresses, spelled-out
-addresses and handles in a URL path are **not** recognised. Read the patch before you apply it.
+**Redaction is best effort, not a privacy guarantee.** Read the whole patch before you apply it,
+and before you commit it: Git keeps what you commit.
+
+In the text and the source name these are replaced, in this order:
+
+- every URL (`scheme://...`), as `[redacted location]`;
+- email addresses, also written with `%40` or an HTML entity, and with a quoted local part;
+- `@handles` of two or more characters;
+- IPv4 addresses;
+- phone numbers: any run of digits, separated by spaces, dots, dashes, slashes or brackets, that
+  holds 9 digits or more, or 7 or more after a `+`. Order numbers, timestamps and other long
+  numbers are replaced too. Dates written `YYYY-MM-DD`, `DD-MM-YYYY`, `DD.MM.YYYY` or
+  `DD/MM/YYYY` are kept;
+- other locations and known token shapes.
+
+A source URL keeps its numeric IDs, so it is judged more narrowly. A number counts there only
+when it starts with `+` or `0` (9 digits or more after a `0`), or is written like `555-123-4567`.
+A query or fragment holding personal data is dropped, and the whole URL is dropped when its host
+or path holds an email address or phone number.
+
+**Not recognised**, among others:
+
+- names, user names written without `@` (such as `u/name`), postal addresses and account or
+  customer numbers of fewer than 9 digits;
+- phone numbers of fewer than 9 digits without a `+` (local numbers, and many 8-digit national
+  ones), numbers spelled in words, glued to letters (`tel0612345678`) or separated by other
+  characters such as commas or underscores;
+- email addresses spelled out (`jane at example dot com`) or with spaces around the `@`;
+- IPv6 and MAC addresses, and host names written without a scheme or path;
+- handles in a URL path, and in a source URL any number that does not match the rule above.
 
 ## `research requests propose FILE --workspace D`
 
