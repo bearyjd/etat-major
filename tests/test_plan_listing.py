@@ -184,3 +184,21 @@ def test_files_of_a_skipped_openspec_change_are_listed(plan_run, openspec):
     assert "changes/zz/specs/a/spec.md: the file is empty" in err
     for name in ("tasks.md", "design.md"):
         assert f"changes/zz/{name}: not read, because its folder was skipped" in err
+
+
+def test_scenarios_under_a_bulleted_label_are_kept_or_listed(plan_run, spec_kit):
+    (spec_kit / SPEC / "spec.md").write_text(
+        "# Feature Specification: Export\n\n## Requirements\n\n- **FR-001**: Export CSV\n\n"
+        "### User Story 1 - Export\n\n- **Acceptance Scenarios**:\n"
+        "  1. **Given** a scan, **When** exported, **Then** a file is saved\n"
+        "     - Dated name\n"
+        "  2. **Given** no scan, **Then** nothing is saved\n"
+        "- Acceptance Scenarios:\n\n  Deferred: do not build.\n\n  - Offline is out of scope\n"
+        "\n### Notes\n\n- Acceptance Scenarios\n  - **Given** no story, **Then** list this\n"
+    )
+    patch, err = plan_run(spec_kit)
+    assert "US1-1" in patch and "a file is saved - Dated" in patch
+    assert "US1-2" in patch and "nothing is saved" in patch
+    assert "US1-3" not in patch and "Deferred" not in patch and "no story" not in patch
+    assert f'{SPEC}/spec.md:7: "User Story 1 - Export": 2 blocks with no matching field' in err
+    assert f'{SPEC}/spec.md:19: "Notes": 1 block with no matching field' in err

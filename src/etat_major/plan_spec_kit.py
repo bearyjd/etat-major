@@ -11,7 +11,7 @@ from etat_major.plan_fields import (
     take_acceptance,
     usable_folder,
 )
-from etat_major.plan_markdown import Section, full_text, one_line, use
+from etat_major.plan_markdown import Block, Section, full_text, one_line, use
 from etat_major.plan_source import PlanFolder, refusal
 
 ROOT = "specs"
@@ -81,19 +81,26 @@ def _rules(sections: list[Section]) -> list[Row]:
     return rows[False] + rows[True]
 
 
+def _is_scenario_label(block: Block) -> bool:
+    return one_line(block.text).strip("*: ").casefold() == "acceptance scenarios"
+
+
 def _scenarios(sections: list[Section]) -> list[Row]:
     rows: list[Row] = []
     counts: dict[str, int] = {}
     for section in sections:
         story = next((m for s in section.lineage() if (m := _STORY.match(s.title))), None)
-        for block in section.blocks if story else []:
+        blocks = []
+        for block in section.blocks:
+            blocks.append(block)
+            if _is_scenario_label(block):
+                block.used = True  # only the label, so anything else under it is still listed
+                blocks += block.children
+        for block in blocks if story else []:
             if block.kind == "item" and _GIVEN.match(block.text):
                 counts[story[1]] = counts.get(story[1], 0) + 1
                 item_id = f"US{story[1]}-{counts[story[1]]}"
                 rows.append((item_id, full_text(block), block.line))
-                use(block)
-        for block in section.blocks:
-            if one_line(block.text).strip("*: ").casefold() == "acceptance scenarios":
                 use(block)
     return rows
 

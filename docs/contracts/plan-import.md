@@ -39,7 +39,7 @@ Read the patch and the list on stderr, apply the patch from the workspace's Git 
 | Feature `title` | `# Feature Specification:` heading in `spec.md`, else the folder name | Heading of `proposal.md` unless it only says "Proposal", else the folder name |
 | Feature `problem` | The `**Input**` line | The text under `## Why`, as far as it fits |
 | Feature `outcome` | Not set | The text under `## What Changes`, as far as it fits |
-| Feature `acceptance` | `FR-`, `NFR-` and `SC-` items with their IDs, then the acceptance scenarios as `US1-1` | One item per requirement under `ADDED`, `MODIFIED` or `REMOVED Requirements`, as `R1`, `R2`. The last two start with that word. |
+| Feature `acceptance` | `FR-`, `NFR-` and `SC-` items with their IDs, then the `Given` items of each user story as `US1-1`, also when nested under an "Acceptance Scenarios" bullet | One item per requirement under `ADDED`, `MODIFIED` or `REMOVED Requirements`, as `R1`, `R2`. The last two start with that word. |
 | Task | Each phase in `tasks.md` that has checkboxes | Each group in `tasks.md` that has checkboxes |
 | Task `acceptance` | The checkbox items | The checkbox items |
 
