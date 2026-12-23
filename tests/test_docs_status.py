@@ -69,6 +69,7 @@ def test_current_status_is_stated(name, fact):
         ("| N3 |", "etat-major/pull/134"),
         ("| X1 |", "etat-major/pull/135"),
         ("| X2 |", "etat-major/pull/137"),
+        ("| X3 |", "etat-major/pull/138"),
         ("| X4 |", "etat-major/pull/140"),
     ],
 )

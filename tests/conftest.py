@@ -5,6 +5,7 @@ import pytest
 
 from code_trace_helpers import MODEL
 from etat_major.cli import main
+from plan_support import PLANS
 from test_cli_json import read_envelope
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -53,3 +54,30 @@ def trace_text(workspace_dir, capsys):
         return capsys.readouterr()
 
     return run
+
+
+@pytest.fixture
+def spec_kit(tmp_path):
+    return Path(shutil.copytree(PLANS / "spec-kit", tmp_path / "spec-kit"))
+
+
+@pytest.fixture
+def openspec(tmp_path):
+    return Path(shutil.copytree(PLANS / "openspec", tmp_path / "openspec-project"))
+
+
+@pytest.fixture
+def plan_run(workspace_dir, capsys):
+    """Run `plan propose` and return stdout and stderr."""
+
+    def call(folder, *extra, status=0, project="netlens"):
+        argv = ["plan", "propose", str(folder), "--project", project]
+        code = main([*argv, "--workspace", str(workspace_dir), *extra])
+        out, err = capsys.readouterr()
+        assert code == status, err
+        assert "Traceback" not in err
+        if status:
+            assert out == "" and err.startswith("error: ")
+        return out, err
+
+    return call
