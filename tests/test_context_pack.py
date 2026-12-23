@@ -117,11 +117,11 @@ def test_labels_survive_a_section_cut(tmp_path, capsys):
     text = pack(capsys, crowded_workspace(tmp_path / "w"))
     assert text.count("more entries of this section are not shown.") >= 2
     rows = quoted(text)
-    for id_ in ("0007", "0008"):
-        (label,) = [k for k, value in rows.items() if value == f"Vendor X is insecure {id_}"]
-        assert "research `unreviewed`, provenance `ai-generated`" in label
-    for ref in ("decision:0007", "research:0007"):
-        assert f"`{ref}` is the ID of 2 records. Do not rely on it." in text
+    (label,) = [k for k, value in rows.items() if value == "Vendor X is insecure 0008"]
+    assert "research `unreviewed`, provenance `ai-generated`" in label
+    assert "`decision:0007` is the ID of 2 records. Do not rely on it." in text
+    assert "`research:0007` is the ID of 2 records, so none of them is shown." in text
+    assert "Vendor X is insecure 0007" not in text
 
 
 def test_missing_parts_are_stated(tmp_path, capsys):

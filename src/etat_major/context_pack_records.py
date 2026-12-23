@@ -8,7 +8,7 @@ from etat_major.acceptance_tests import ACCEPTANCE_TESTS_LABEL, AcceptanceTests,
 from etat_major.context_pack_text import RAW_LIMIT, Mode, Quote, quote
 from etat_major.evidence import ProgressReport, TaskProgress
 from etat_major.planning import Milestone
-from etat_major.records import Feature
+from etat_major.records import Feature, ResearchArtifact
 from etat_major.refs import Ref
 from etat_major.taskfile import Task
 from etat_major.workspace import Workspace, feature_ref, linked_decisions
@@ -61,6 +61,8 @@ class PackIndex:
             [str(Ref("decision", d.id)) for d in self.ws.decisions]
             + [str(Ref("research", r.id)) for r in self.ws.research]
             + [str(feature_ref(f)) for f in self.ws.features]
+            + [f"task:{task.project}/{task.id}" for task in self.ws.tasks]
+            + [f"milestone:{project}/{m.id}" for project, m in self.ws.milestones]
         )
 
     def quote(self, text: str, mode: Mode) -> Quote:
@@ -71,7 +73,30 @@ class PackIndex:
         return self._quotes[text, mode]
 
     def milestone(self, project: str, id_: str) -> Milestone | None:
-        return next((m for p, m in self.ws.milestones if (p, m.id) == (project, id_)), None)
+        """Return the only milestone with this ID. Of several, none is picked."""
+        found = [m for p, m in self.ws.milestones if (p, m.id) == (project, id_)]
+        return found[0] if len(found) == 1 else None
+
+    def research(self, id_: str) -> ResearchArtifact | None:
+        """Return the only research record with this ID. Of several, none is picked."""
+        return self.ws.get_research(id_) if self.copies[f"research:{id_}"] == 1 else None
+
+    def task_state(self, task: Task) -> str | None:
+        """Return the derived state, or None when it rests on an ID that records share."""
+        key = f"{task.project}/{task.id}"
+        rests_on = [key]
+        if task.status not in ("done", "blocked"):  # those two never depend on other tasks
+            rests_on += [f"{task.project}/{id_}" for id_ in task.depends_on]
+        shared = any(self.copies[f"task:{other}"] > 1 for other in rests_on)
+        return None if shared else self.progress[key].state
+
+    def feature_state(self, feature: Feature) -> str | None:
+        """Return the derived state, or None when it rests on an ID that records share."""
+        rests_on = [str(feature_ref(feature)), *map(str, feature.tasks)]
+        rests_on += [f"decision:{d.id}" for d in linked_decisions(self.ws, feature)]
+        if any(self.copies[ref] > 1 for ref in rests_on):
+            return None
+        return self.states.get(f"{feature.project}/{feature.id}", "unverified")
 
 
 class TaskRecords:
