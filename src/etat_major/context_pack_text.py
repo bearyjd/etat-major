@@ -5,6 +5,7 @@ A quoted line always starts with ``>``, so record text can never read as a line 
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from html import escape
 from typing import Literal
@@ -78,7 +79,9 @@ def _is_ordinary(match: re.Match[str]) -> bool:
     return bool(_LONG_NAME.fullmatch(found))
 
 
-def _private_matches(value: str) -> list[re.Match[str]]:
+def _private_matches(
+    value: str, ordinary: Callable[[re.Match[str]], bool] = _is_ordinary
+) -> list[re.Match[str]]:
     """Return what the research briefs refuse, including matches that start inside another.
 
     Only the shapes are searched again from inside a match. Doing that for the runs would take
@@ -89,7 +92,7 @@ def _private_matches(value: str) -> list[re.Match[str]]:
     while match := _SHAPES.search(value, at):
         found.append(match)
         at = match.start() + 1
-    return sorted((match for match in found if not _is_ordinary(match)), key=re.Match.start)
+    return sorted((match for match in found if not ordinary(match)), key=re.Match.start)
 
 
 def _labelled_start(value: str) -> int | None:
