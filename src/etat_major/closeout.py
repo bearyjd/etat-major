@@ -180,21 +180,17 @@ class _Comparison:
         now = {row.id: row for row in self.ws.features if row.project == self.project}
         planned = set(self.history.plan.features if self.history.plan else ())
         current = {id_ for id_, row in now.items() if self.ref in row.milestones}
-        approved = self.history.features
-        left = {id_ for id_, row in approved.items() if self.ref in row.record.milestones}
-        ids = self._limit(sorted(planned | current | left), MAX_RECORDS, "features")
+        ids = sorted(planned | current | self.history.members)
         return [
             self._feature(id_, now.get(id_), planned=id_ in planned, current=id_ in current)
-            for id_ in ids
+            for id_ in self._limit(ids, MAX_RECORDS, "features")
         ]
 
     def _feature(
         self, id_: str, now: Feature | None, *, planned: bool, current: bool
     ) -> RecordCloseout:
-        plan, approved = self.history.plan, self.history.features.get(id_)
+        approved = self.history.features.get(id_)
         old, approval = (approved.record, approved.approval) if approved else (None, None)
-        if now is None and plan:  # the record is gone, so only the plan's commit has its wording
-            old, approval = plan.features.get(id_), plan.approval
         known = approval is not None
         key = f"{self.project}/{id_}"
         progress = self.features.get(key)

@@ -16,15 +16,19 @@ deferring it stay a person's step in Git.
 ## The approved version
 
 Only a Decision records an approval, and a Decision names features. The command reads the Git
-history of the workspace, from `HEAD`:
+history of the workspace, from `HEAD` and with every merged branch. It uses every Decision and
+feature file in that history, not the files and links of today, so an approval still counts after
+its feature or Decision was deleted, unlinked or moved out of the milestone:
 
 - **Feature.** Its approved version is the one in the commit that recorded `status: approved` on a
   Decision that was linked to the feature in that same commit, from either side. If there are
   several, the newest counts. A new `decided_on` is a new approval. A rename is not. An approval
   still counts after the Decision becomes `postponed`, `rejected` or `superseded`.
 - **Milestone and tasks.** No record approves them. Their approved version is taken from the
-  *earliest* of those commits in which an approved feature belonged to the milestone, so approving
-  another feature later does not hide an edit. The output names the commit, Decision and feature.
+  *earliest* commit that recorded such an approval while the feature belonged to the milestone. So
+  approving another feature later, or the same one again, does not hide an edit: wording that was
+  approved again still reads `changed` against the first version. The output names the commit,
+  Decision and feature.
 
 "Now" is the working tree, so uncommitted edits count. Without an approved version the command
 gives the reason and compares nothing. That happens when:
@@ -34,6 +38,13 @@ gives the reason and compares nothing. That happens when:
 - no commit records an approved Decision linked to a feature of the milestone, for example because
   the link was added after the approval or the approval is not committed;
 - an earlier version of a Decision, feature or milestone that the answer rests on cannot be read.
+  For the milestone that is a version from before its first readable approval, for a feature one
+  from after its newest. A version that cannot be read counts against a feature only if a readable
+  version links that Decision and that feature. No other approval is used instead.
+
+History is followed by folder and ID. If the workspace or project folder was moved, or a milestone
+got a new ID, versions from before that are not found, and the commit that moved them reads as the
+approval.
 
 ## Reading the result
 
@@ -54,7 +65,8 @@ Wording and delivery are separate. Evidence names an item by its ID, so a change
 
 `scope` says whether a feature or task was in the milestone in its approved version: `planned`,
 `added` since, `dropped` from it, or `unknown` without one. A milestone has no `delivery` of its
-own, and there is no total or percentage.
+own, and there is no total or percentage. A feature that was approved in the milestone at any time
+is listed, also when its file is gone. One that no Decision approved has no approved wording.
 
 The text of a feature file below the frontmatter is not read, so it is not compared.
 

@@ -24,7 +24,7 @@ from closeout_support import (
     snapshot,
 )
 from etat_major import closeout as closeout_module
-from etat_major import closeout_history
+from etat_major import closeout_commits
 from etat_major.cli import main
 from junit_support import case, suite, write
 
@@ -153,7 +153,7 @@ def test_uncommitted_edits_count_as_the_wording_now(approved, capsys):
 
 
 def test_tasks_and_features_that_entered_or_left_the_plan_are_named(approved, capsys):
-    workspace, _ = approved
+    workspace, oid = approved
     text = (workspace / TASK).read_text().replace("id: 0042", "id: 0043")
     (workspace / "tasks/netlens/0043-extra.md").write_text(text)
     edit(workspace, "tasks/netlens/0041-record-latency.md", "milestone: m3\n", "")
@@ -165,8 +165,9 @@ def test_tasks_and_features_that_entered_or_left_the_plan_are_named(approved, ca
     assert record(data, F31)["scope"] == "dropped"
     (workspace / FEATURE).unlink()
     edit(workspace, DECISION, "features: [feature:netlens/0031]\n", "")
-    # Without the feature nothing ties the approval to the milestone, so nothing is compared.
-    assert record(closeout(capsys, workspace), M3)["approval"] is None
+    data = closeout(capsys, workspace)  # its approval is still in Git history
+    assert record(data, M3)["approval"]["commit"] == oid
+    assert (record(data, F31)["scope"], record(data, F31)["revision"]) == ("dropped", None)
 
 
 def test_a_deleted_task_is_shown_as_dropped(approved, capsys):
@@ -349,9 +350,11 @@ def test_private_and_hostile_text_is_cleaned(approved, capsys):
     assert "alice" not in str(closeout(capsys, workspace))
 
 
-@pytest.mark.parametrize(("limit", "reason"), [("MAX_READS", "history"), ("MAX_VERSIONS", "no f")])
+@pytest.mark.parametrize(
+    ("limit", "reason"), [("MAX_READS", "limit"), ("MAX_VERSIONS", "not be read")]
+)
 def test_history_over_a_limit_is_not_compared(approved, capsys, monkeypatch, limit, reason):
-    monkeypatch.setattr(closeout_history, limit, 1)
+    monkeypatch.setattr(closeout_commits, limit, 1)
     _assert_not_compared(closeout(capsys, approved[0]), reason)
 
 
@@ -373,8 +376,8 @@ def test_long_lists_are_cut_and_counted(approved, capsys, monkeypatch):
 
 def test_a_hidden_difference_is_said_to_be_hidden(approved, capsys):
     workspace, _ = approved
-    edit(workspace, MILESTONE, OUTCOME, '"See /srv/one"')
+    edit(workspace, FEATURE, "Graph updates at least once per second.", '"See /srv/one"')
     edit(workspace, DECISION, "decided_on: 2026-11-21", "decided_on: 2026-12-02")
     commit(workspace, "docs: approve again")
-    edit(workspace, MILESTONE, "/srv/one", "/srv/two")
+    edit(workspace, FEATURE, "/srv/one", "/srv/two")
     assert "the difference is not shown" in closeout_text(capsys, workspace).out
