@@ -207,9 +207,7 @@ def write_snapshot(inputs: SnapshotInputs, out: Path | None) -> bool:
         limit = f"{LIMIT // 1024} KiB"
         raise _error("milestone", f"the file would exceed {limit}; choose fewer milestones")
     if out is None:
-        sys.stdout.flush()
-        sys.stdout.buffer.write(html.encode())  # the page declares UTF-8, whatever the locale
-        sys.stdout.buffer.flush()
+        sys.stdout.write(html)
         return snapshot.incomplete
     try:
         write_new_text(out, html)

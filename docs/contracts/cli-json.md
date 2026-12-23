@@ -197,7 +197,7 @@ repository is the nearest one at or above `--workspace`, which can differ from `
 File contents are compared without running Git's filters, so a file that a Git filter
 rewrites can read `yes`. A change of file mode alone is not detected.
 
-**Output.** The page goes to stdout as UTF-8. `--out FILE` creates that one new file
+**Output.** The page goes to stdout as ASCII, with character references for other characters. `--out FILE` creates that one new file
 instead. It refuses an existing file and any symlink in the path. Each milestone shows at
 most 20 features and 20 tasks and counts the rest. A file over 256 KiB is refused. Text is
 escaped and redacted as in the other exports.

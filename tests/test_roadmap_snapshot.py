@@ -239,6 +239,12 @@ def test_hostile_text_stays_text(demo, capsys):
     assert "\u202e" not in html and "\\u202e" in html
 
 
+def test_any_language_survives_any_output_encoding(demo, capsys):
+    milestone(demo, "m1", title="Écran à réparer 漢字")
+    html = export(capsys, demo, "m1")
+    assert html.isascii() and "Écran à réparer 漢字" in visible(html)
+
+
 def test_private_locations_are_redacted(demo, capsys):
     milestone(demo, "m1", title="See /home/someone/plan", outcome="https://internal.invalid/x")
     html = export(capsys, demo, "m1")

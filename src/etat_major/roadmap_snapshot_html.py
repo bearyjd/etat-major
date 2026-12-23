@@ -117,10 +117,12 @@ def render(snapshot: Snapshot) -> str:
         rows = [_milestone(row) for row in snapshot.milestones if row.horizon == horizon]
         if rows:
             groups.append(f"<section><h2>{horizon.capitalize()}</h2>{''.join(rows)}</section>")
-    return (
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    html = (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         f'<meta http-equiv="Content-Security-Policy" content="{escape(_POLICY)}">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{title}</title><style>{_STYLE}</style></head><body><main><h1>{title}</h1>"
         f"{_facts(snapshot)}{_notes(snapshot)}{''.join(groups)}</main></body></html>\n"
     )
+    # ASCII with character references, so no terminal or editor encoding can garble a copy.
+    return html.encode("ascii", "xmlcharrefreplace").decode("ascii")
