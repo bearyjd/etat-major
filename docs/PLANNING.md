@@ -155,12 +155,15 @@ with `reviewed_by` and `reviewed_on`, `decided_by` and `decided_on`, or `accepte
 `accepted_on`. It is the commit from which every later version of the file holds the same
 values. Recording the review again with another value, or withdrawing and recording it again,
 starts from the newer commit. Renames are followed by record ID first, then by similarity.
+A rename split over two commits, one that adds the new file and one that removes the old, reads
+`unverified`: another file with the same record ID already held the same review.
+So is any result from a history that was cut off, such as a shallow clone.
 
 What it cannot see:
 
 - An edit made in the same commit as the review, which includes a squash merge that joins them.
-- A file removed in one commit and added under another name in a later one. The later commit
-  then counts as the one that recorded the review.
+- A rename that also changes the record ID and is spread over two commits. The commit that added
+  the new file then counts as the one that recorded the review.
 - What a hidden value was. Links, paths and credentials are redacted, so a changed line can look
   the same on both sides. Line-ending changes are ignored.
 

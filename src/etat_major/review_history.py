@@ -2,13 +2,14 @@
 
 A record's review fields (who, when, status) are its own text, so the commit that recorded the
 review is the oldest one from which every later version still holds the same fields. Anything that
-stops that walk raises ``HistoryUnknown``: the caller must report it, never read it as "unchanged".
+stops that walk, or another file that already held the same review, raises ``HistoryUnknown``: the
+caller must report it, never read it as "unchanged".
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from time import monotonic
 from typing import Literal
@@ -53,6 +54,15 @@ def _oid(value: str) -> str:
     return value
 
 
+@dataclass(frozen=True)
+class Entry:
+    """One text a commit gave a file."""
+
+    commit: str
+    path: str
+    blob: str
+
+
 @dataclass
 class GitReader:
     """Run read-only Git commands within one shared budget of calls and seconds."""
@@ -61,6 +71,8 @@ class GitReader:
     calls: int
     seconds: float
     _blobs: dict[str, str] = field(default_factory=dict)
+    _folders: dict[tuple[str, tuple[str, ...]], list[Entry]] = field(default_factory=dict)
+    _whole: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         self._deadline = monotonic() + self.seconds
@@ -100,8 +112,9 @@ class GitReader:
     def text(self, commit: str, path: str) -> str | None:
         """Return the file's text in a commit, or None when the commit does not hold the file."""
         blob = self.files(commit, path).get(path)
-        if blob is None:
-            return None
+        return None if blob is None else self.blob_text(blob)
+
+    def blob_text(self, blob: str) -> str:
         if blob not in self._blobs:
             data = self.run("cat-file", "blob", blob, limit=MAX_RECORD_KIB * 1024)
             try:
@@ -128,6 +141,43 @@ class GitReader:
             raise HistoryUnknown("incomplete-history")
         return list(map(_oid, stored))
 
+    def require_whole_history(self, commit: str) -> None:
+        """Refuse a history that was cut off anywhere, because the missing part may matter."""
+        if commit in self._whole:
+            return
+        args = ("rev-list", "--max-parents=0", "--header", commit, "--")
+        # Message lines are indented, so only a cut-off commit's header starts a line like this.
+        if any(line.startswith("parent ") for line in self._lines(*args)):
+            raise HistoryUnknown("incomplete-history")
+        self._whole.add(commit)
+
+    def folder_entries(self, commit: str, folder: tuple[str, ...]) -> list[Entry]:
+        """Return every text the history gave a file in ``folder``, wherever that folder was."""
+        key = (commit, folder)
+        if key not in self._folders:
+            name = re.sub(r"([*?\[\]\\])", r"\\\1", "/".join(folder))
+            options = ("--full-history", "--no-follow", "--root", "-m", "-z", "--no-renames")
+            output = ("--raw", "--no-abbrev", "--no-ext-diff", "--no-textconv", "--format=%H")
+            spec = f":(glob)**/{name}/*.md"
+            fields = iter(self._lines("log", *options, *output, commit, "--", spec, end="\0"))
+            self._folders[key] = list(self._entries(fields))
+        return self._folders[key]
+
+    @staticmethod
+    def _entries(fields: Iterator[str]) -> Iterator[Entry]:
+        commit = ""
+        for item in map(str.strip, fields):
+            if not item.startswith(":"):
+                commit = _oid(item)
+                continue
+            path = next(fields, "")
+            _, mode, _, blob, _ = item.split(" ")
+            if mode in _REGULAR:
+                yield Entry(commit, path, _oid(blob))
+
+    def descendants(self, commit: str, head: str) -> set[str]:
+        return set(self._lines("rev-list", "--ancestry-path", f"{commit}..{head}", "--"))
+
     def changed_names(self, parent: str, commit: str) -> tuple[set[str], dict[str, str | None]]:
         """Return the paths a commit added and the paths it removed, with any detected new name."""
         options = ("-r", "-z", "-M", "-l400", "--name-status", "--diff-filter=ADR")
@@ -146,14 +196,19 @@ class GitReader:
         return added, removed
 
 
-def _earlier_name(path: str, folder: tuple[str, ...], removed: dict[str, str | None]) -> str | None:
-    """Name the file a commit renamed to ``path``: by record ID first, then by similarity."""
+def _same_record(one: str, other: str, folder: tuple[str, ...]) -> bool:
+    """Say whether two paths have the same record ID and the same folder in some workspace."""
 
     def identity(name: str) -> tuple[tuple[str, ...], str | None]:
         *folders, last = name.split("/")
         return tuple(folders[-len(folder) :]), record_id(last)
 
-    same = [old for old in removed if identity(old) == identity(path)]
+    return identity(one) == identity(other)
+
+
+def _earlier_name(path: str, folder: tuple[str, ...], removed: dict[str, str | None]) -> str | None:
+    """Name the file a commit renamed to ``path``: by record ID first, then by similarity."""
+    same = [old for old in removed if _same_record(old, path, folder)]
     if len(same) > 1:
         raise HistoryUnknown("ambiguous")
     return same[0] if same else next((old for old, new in removed.items() if new == path), None)
@@ -190,7 +245,40 @@ class ReviewWalk:
                     found.append(Version(oid, name, self.git.text(oid, name) or ""))
         if len(found) != 1:
             raise HistoryUnknown("ambiguous")
+        self.git.require_whole_history(commit)
+        if self._reviewed_elsewhere(commit, found[0]):
+            raise HistoryUnknown("ambiguous")
         return found[0]
+
+    def _reviewed_elsewhere(self, head: str, found: Version) -> bool:
+        """Say whether another file already held this review, as when a rename took two commits.
+
+        Texts that came after ``found`` are copies of it. A file that HEAD still holds in another
+        workspace is another record.
+        """
+        others = [
+            entry
+            for entry in self.git.folder_entries(head, self.folder)
+            if entry.path != found.path and _same_record(entry.path, found.path, self.folder)
+        ]
+        if not others:
+            return False
+        later = self.git.descendants(found.commit, head)
+        for entry in others:
+            if entry.commit in later or self._other_workspace(head, entry.path, found.path):
+                continue
+            text = self.git.blob_text(entry.blob)
+            try:
+                if self.holds_review(text):
+                    return True
+            except HistoryUnknown:
+                continue  # a text without readable fields records no review
+        return False
+
+    def _other_workspace(self, head: str, path: str, own: str) -> bool:
+        if path.rpartition("/")[0] == own.rpartition("/")[0]:
+            return False
+        return path in self.git.files(head, path)
 
     def _older(self, versions: dict[str, list[str]], commit: str, path: str) -> list[str]:
         """Return the earlier versions with the same review, looking past a deleted file."""

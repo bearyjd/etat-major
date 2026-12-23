@@ -249,7 +249,7 @@ with `accepted_by`. Both schemas define it, and all its keys are always present.
 | Key | Meaning |
 | --- | --- |
 | `state` | `changed`, `unchanged` or `unverified`, compared with the commit that recorded the review |
-| `reason` | `null` unless `unverified`: `no-repository`, `not-committed`, `incomplete-history` (a shallow clone), `unreadable`, `ambiguous` (several files or commits match) or `limit` |
+| `reason` | `null` unless `unverified`: `no-repository`, `not-committed`, `incomplete-history` (a shallow clone, even one that holds the review), `unreadable`, `ambiguous` (several files or commits match, as when a rename is split over two commits) or `limit` |
 | `commit` | The full ID of that commit, or `null` when `unverified` |
 | `uncommitted` | The file's text differs from `HEAD` |
 | `diff` | At most 40 redacted lines without context. Each starts with `@@`, `-` or `+` |
