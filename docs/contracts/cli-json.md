@@ -219,7 +219,7 @@ or recorded. The Planning page shows the same text for each task. No JSON export
 | Section | What it holds |
 | --- | --- |
 | Goal | Task title and notes (the record's body), milestone title and outcome, and title, problem and outcome of the features that list the task |
-| Acceptance items | Items of the task and of those features, each `unverified`, with the state of [recorded tests](acceptance-tests.md) when `--junit` names them, and the task's checkpoint |
+| Acceptance items | Items of the task and of those features, each `unverified`, with the state of [recorded tests](acceptance-tests.md) when `--junit` names them, and the task's checkpoint, or a statement that it is not recorded or does not resolve |
 | Linked decisions | Decisions linked to those features, whatever their status: question, choice, alternatives with the reason against each, rationale, and the research each one cites |
 | Cited research | Findings that the features or decisions cite, with review status, provenance, `unsourced`, evidence class, source URL and date |
 | Constraints | Decided Decisions, blocked mark, dependencies, target date, code targets and architecture links. No record type holds general constraints, and the pack says so |

@@ -96,13 +96,25 @@ def acceptance(records: TaskRecords) -> Iterator[Entry]:
 
 def _checkpoint(records: TaskRecords) -> Iterator[Entry]:
     task = records.task
+    if task.checkpoint is None:
+        yield Entry(f"Not recorded in `{shown_ref(records.ref)}`: checkpoint.")
+        return
     milestone = records.index.milestone(task.project, task.milestone or "")
     steps = milestone.checkpoints if milestone is not None else ()
-    for step in steps:
-        if step.id == task.checkpoint:
-            ref = Ref("milestone", milestone.id, project=task.project)
-            what = f"checkpoint `{step.id}`, which needs recorded proof of kind `{step.proof}`"
-            yield _said(ref, what, step.title)
+    ref = Ref("milestone", task.milestone, project=task.project) if task.milestone else None
+    step = next((step for step in steps if step.id == task.checkpoint), None)
+    if step is not None:
+        what = f"checkpoint `{step.id}`, which needs recorded proof of kind `{step.proof}`"
+        yield _said(ref, what, step.title)
+        return
+    if ref is None:
+        reason = "the task names no milestone"
+    elif milestone is None:
+        reason = f"`{shown_ref(ref)}` does not load as a record"
+    else:
+        reason = f"`{shown_ref(ref)}` does not list it"
+    named = f"`{shown_ref(records.ref)}` names the checkpoint `{shown_ref(task.checkpoint)}`"
+    yield Entry(f"{named}, but {reason}.")
 
 
 def _decided(decision: Decision) -> str:

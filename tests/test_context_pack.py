@@ -131,6 +131,7 @@ def test_missing_parts_are_stated(tmp_path, capsys):
         "No feature record of this project lists `task:demo/0002`",
         "Not recorded in `task:demo/0002`: acceptance items.",
         "Not recorded in `task:demo/0002`: milestone.",
+        "Not recorded in `task:demo/0002`: checkpoint.",
         "No decision is linked to this task through a feature.",
         "No research is cited",
         "No record type holds general project constraints.",
@@ -163,6 +164,22 @@ def test_records_that_do_not_load_are_named(tmp_path, capsys):
         assert f"`{ref}` does not load as a record" in captured.out
     assert "Some records of this workspace have problems" in captured.out
     assert "workspace validate" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("fields", "reason"),
+    [
+        ({"milestone": "m1"}, "`milestone:demo/m1` does not list it"),
+        ({"milestone": "m9"}, "`milestone:demo/m9` does not load as a record"),
+        ({}, "the task names no milestone"),
+    ],
+)
+def test_a_checkpoint_that_does_not_resolve_is_stated(root, capsys, fields, reason):
+    task(root, "0002", checkpoint="c9", **fields)
+    text = pack(capsys, root)
+    assert f"`task:demo/0002` names the checkpoint `c9`, but {reason}." in text
+    assert "Graph merged" not in text
+    assert_only_own_lines(text)
 
 
 def test_repeated_decision_ids_are_stated(root, capsys):
