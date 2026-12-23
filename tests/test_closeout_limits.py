@@ -65,6 +65,27 @@ def test_an_item_of_a_feature_that_left_can_read_delivered(
     assert row["delivery"] == "unverified"
 
 
+@pytest.mark.parametrize("budget", [1, 1200])
+def test_the_size_limit_of_the_progress_report_cuts_no_proof(
+    workspace_dir, tmp_path, capsys, monkeypatch, budget
+):
+    """Tests of a feature that left must not push out the proof of a current one."""
+    approved_history(workspace_dir)
+    add_pair(workspace_dir, 32, milestone=True)
+    commit(workspace_dir, "docs: approve a second feature")
+    edit(workspace_dir, "features/netlens/0032-extra.md", IN_M3, "")
+    head = commit(workspace_dir, "docs: move it out")
+    cases = [case(f"{ref[-4:]}-{n}", f"{ref}#a1") for ref in (F31, F32) for n in range(21)]
+    report = write(tmp_path / "junit.xml", suite(*cases, revision=head))
+    monkeypatch.setattr("etat_major.acceptance_tests.MAX_BYTES", budget)
+    data = closeout(capsys, workspace_dir, *evidence(tmp_path, workspace_dir), "--junit", report)
+    for ref in (F31, F32):
+        item = line(record(data, ref), "acceptance a1")
+        assert item["delivery"] == "delivered"
+        assert len(item["evidence"]) == 20
+        assert all(name.startswith(f"test:test_scan.{ref[-4:]}-") for name in item["evidence"])
+
+
 # A limit is a stated reason, and nothing is compared.
 
 

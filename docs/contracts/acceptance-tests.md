@@ -78,7 +78,8 @@ At most 100 features, 20 items per feature, 20 tests per item and 100 unmatched 
 within 256 KiB. Failures are listed first, and the state uses every test, also those not shown.
 Over the size limit, names that match no item are cut first, then the tests listed per item. If
 that is not enough, items are left out: those that no test names first, failed ones last.
-`complete` is false and `omitted` counts what was left out.
+`complete` is false and `omitted` counts what was left out. `milestone closeout` does not apply the
+size limit, so an item it calls `delivered` always names up to 20 of its tests.
 
 ## Refused files
 

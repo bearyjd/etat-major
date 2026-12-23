@@ -124,7 +124,9 @@ requests (the `request` key, or a `human` record without sources).
 
 - `milestone closeout` with `--junit` now also counts tests that name an acceptance item of a
   feature that has left the milestone, if the comparison lists the feature. Before, such an item
-  read `unverified` even when its test had passed at the current revision.
+  read `unverified` even when its test had passed at the current revision. The 256 KiB limit of the
+  progress report no longer applies here: past it, items read `delivered` without naming a test, or
+  `unverified` although a test had passed.
 - `milestone closeout` reads the Git history in batches, so the number of Git calls no longer
   grows with unrelated features and Decisions, and large workspaces no longer stop at the call
   limit for that reason. Reading the history now also stops after 60 seconds or 128 MiB of record

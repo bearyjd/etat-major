@@ -115,7 +115,9 @@ def run_closeout(args: Namespace) -> CloseoutReport:
         # Every feature the comparison lists, so also one that has left the milestone.
         listed = history.feature_ids(row.id for row in ws.features if target in row.milestones)
         rows = [row for row in ws.features if row.project == args.project and row.id in listed]
-        progress = replace(progress, acceptance_tests=match_tests(rows, tests, head))
+        # Uncut: a delivered item must name its tests, however many other features have some.
+        found = match_tests(rows, tests, head, cut_to_size=False)
+        progress = replace(progress, acceptance_tests=found)
     result = compare(ws, args.project, milestone, progress, history, head)
     data = asdict(result) | {
         "closeout": "not-recorded",
