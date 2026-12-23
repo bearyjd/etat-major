@@ -78,9 +78,16 @@ class GitReader:
     def __post_init__(self) -> None:
         self._deadline = monotonic() + self.seconds
 
-    def run(self, *args: str, limit: int = _MAX_OUTPUT) -> bytes:
+    def time_left(self) -> float:
+        """Return the seconds left. Cached answers check it too, as their callers do work."""
         left = self._deadline - monotonic()
-        if self.calls <= 0 or left <= 0:
+        if left <= 0:
+            raise HistoryUnknown("limit")
+        return left
+
+    def run(self, *args: str, limit: int = _MAX_OUTPUT) -> bytes:
+        left = self.time_left()
+        if self.calls <= 0:
             raise HistoryUnknown("limit")
         self.calls -= 1
         try:
@@ -112,6 +119,7 @@ class GitReader:
 
     def holds(self, commit: str, path: str) -> bool:
         """Say whether a commit holds a file, listing each folder once."""
+        self.time_left()
         folder = path.rpartition("/")[0] + "/"
         if (commit, folder) not in self._listings:
             self._listings[commit, folder] = self.files(commit, folder)
@@ -123,6 +131,7 @@ class GitReader:
         return None if blob is None else self.blob_text(blob)
 
     def blob_text(self, blob: str) -> str:
+        self.time_left()
         if blob not in self._blobs:
             data = self.run("cat-file", "blob", blob, limit=MAX_RECORD_KIB * 1024)
             try:

@@ -47,6 +47,7 @@ _MAX_COMPARED = 400  # lines per side, after the shared start and end are set as
 _MAX_ENTRIES = 2000  # per directory, as in the workspace loader
 
 type Record = ResearchArtifact | Decision | Feature | Task
+type _Values = tuple[str | None, ...]  # a review's fields, in the order they were asked for
 
 
 @dataclass(frozen=True)
@@ -93,7 +94,7 @@ def changes_for(record: Record, changes: dict[str, ReviewChanges]) -> ReviewChan
     return changes.get(reviewed.key) if reviewed else None
 
 
-def _field_values(text: str, fields: tuple[str, ...]) -> tuple[str | None, ...]:
+def _field_values(text: str, fields: tuple[str, ...]) -> _Values:
     try:
         meta, _ = split_frontmatter(text, Path("record.md"))
     except ValueError:
@@ -173,6 +174,19 @@ class _Comparison:
     root_fd: int
     prefix: tuple[str, ...]  # the workspace's folder inside the repository
     names: dict[tuple[str, ...], list[str]] = field(default_factory=dict)
+    values: dict[tuple[str, tuple[str, ...]], _Values | None] = field(default_factory=dict)
+
+    def _fields(self, text: str, fields: tuple[str, ...]) -> _Values:
+        """Parse each text once, because history can hold one large text many times."""
+        key = (text, fields)
+        if key not in self.values:
+            try:
+                self.values[key] = _field_values(text, fields)
+            except HistoryUnknown:
+                self.values[key] = None
+        if (found := self.values[key]) is None:
+            raise HistoryUnknown("unreadable")
+        return found
 
     def _current(self, reviewed: _Reviewed) -> tuple[str, str]:
         """Return the record's file name and text, read from the workspace."""
@@ -214,10 +228,10 @@ class _Comparison:
     def compare(self, reviewed: _Reviewed, room: _DiffRoom) -> ReviewChanges:
         name, current = self._current(reviewed)
         path, committed = self._committed(reviewed, name)
-        recorded = _field_values(current, reviewed.fields)
+        recorded = self._fields(current, reviewed.fields)
 
         def holds_review(text: str) -> bool:
-            return _field_values(text, reviewed.fields) == recorded
+            return self._fields(text, reviewed.fields) == recorded
 
         if not holds_review(committed):
             raise HistoryUnknown("not-committed")

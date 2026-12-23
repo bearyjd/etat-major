@@ -3,6 +3,7 @@
 import pytest
 
 from etat_major import review_changes, review_history
+from etat_major.renames import open_repository
 from review_changes_support import NOTE, REVIEWED, TASK, Repo, research
 
 
@@ -209,6 +210,38 @@ def test_git_time_is_capped(repo, monkeypatch):
     repo.commit(NOTE, research())
     monkeypatch.setattr(review_changes, "MAX_GIT_SECONDS", 0)
     assert repo.changes().reason == "limit"
+
+
+def test_a_text_repeated_in_history_is_parsed_once(repo, monkeypatch):
+    old = "research/0007-old.md"
+    for _ in range(8):
+        repo.commit(old, research(review=REVIEWED.replace("Ada", "Bob")))
+        (repo.root / old).unlink()
+        repo.commit()
+    reviewed = repo.commit(NOTE, research())
+    parsed = []
+    real = review_changes.split_frontmatter
+    monkeypatch.setattr(
+        review_changes, "split_frontmatter", lambda *a: parsed.append(a[0]) or real(*a)
+    )
+    changes = repo.changes()
+    assert (changes.state, changes.commit) == ("unchanged", reviewed)
+    assert len(parsed) == len(set(parsed)) == 2
+
+
+def test_cached_answers_stop_when_the_time_is_up(repo, monkeypatch):
+    head = repo.commit(NOTE, research())
+    with open_repository(repo.root) as fd:
+        git = review_history.GitReader(fd, calls=10, seconds=60)
+        blob = git.files(head, NOTE)[NOTE]
+        assert git.blob_text(blob) == research()
+        assert git.holds(head, NOTE)
+        late = review_history.monotonic() + 61
+        monkeypatch.setattr(review_history, "monotonic", lambda: late)
+        for ask in (lambda: git.blob_text(blob), lambda: git.holds(head, NOTE)):
+            with pytest.raises(review_history.HistoryUnknown) as stopped:
+                ask()
+            assert stopped.value.reason == "limit"
 
 
 def test_walk_through_later_edits_is_capped(repo, monkeypatch):
