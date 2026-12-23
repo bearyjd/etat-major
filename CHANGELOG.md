@@ -49,6 +49,11 @@ key. Remove the key before rolling back.
   facts that may be out of date and the documented step a person runs to refresh it. A recording
   without a known revision, or a missing repository, is listed as not compared. No Git command is
   added and the JSON exports are unchanged.
+- The loopback server has a read-only portfolio page, `GET /portfolio`. It lists every project of
+  the workspace with its vision, Now, Next and Later milestones, checkpoint states, blocked tasks
+  and record errors, within project, row and page limits. Evidence is configured for one project,
+  so checkpoints of the others that need it read `unverified`. It has no ranking, score or total,
+  and the CLI and JSON exports are unchanged.
 
 ### Changed
 

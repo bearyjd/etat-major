@@ -21,7 +21,10 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
     from fastapi.responses import HTMLResponse, JSONResponse
 
+    from etat_major.planning_html import SnapshotStatus
     from etat_major.planning_view import PlanningInputs, PlanningView
+
+    type _Responses = tuple[HTMLResponse, HTMLResponse, JSONResponse, HTMLResponse]
 
 _HEADERS = {
     "Cache-Control": "no-store",
@@ -44,6 +47,18 @@ def _json_snapshot(view: PlanningView) -> JSONResponse:
     return JSONResponse(planning_payload(view), headers=_HEADERS)
 
 
+def _portfolio_response(
+    view: PlanningView, status: SnapshotStatus | None, headers: dict[str, str]
+) -> HTMLResponse:
+    from fastapi.responses import HTMLResponse
+
+    from etat_major.portfolio_html import render
+
+    if view._portfolio is None:
+        return HTMLResponse("Portfolio snapshot unavailable.", status_code=404, headers=headers)
+    return HTMLResponse(render(view, status=status), headers=headers)
+
+
 def _render_snapshot(
     view: PlanningView,
     *,
@@ -51,7 +66,7 @@ def _render_snapshot(
     message: str,
     planning_origin: str | None,
     token: str | None,
-) -> tuple[HTMLResponse, HTMLResponse, JSONResponse]:
+) -> _Responses:
     from fastapi.responses import HTMLResponse
 
     from etat_major.planning_html import SnapshotStatus, render, render_fleet
@@ -63,6 +78,7 @@ def _render_snapshot(
         HTMLResponse(page, headers=page_headers(view._diagrams, headers)),
         HTMLResponse(render_fleet(view, status=status), headers=headers),
         _json_snapshot(view),
+        _portfolio_response(view, status, headers),
     )
 
 
@@ -103,7 +119,7 @@ class _Snapshots:
         self.token = token_urlsafe(24) if reload is not None else None
         self.responses = self._render("Snapshot loaded")
 
-    def _render(self, message: str) -> tuple[HTMLResponse, HTMLResponse, JSONResponse]:
+    def _render(self, message: str) -> _Responses:
         return _render_snapshot(
             self.view,
             timestamp=self.timestamp,
@@ -115,9 +131,7 @@ class _Snapshots:
     def permits(self, token: str) -> bool:
         return self.token is not None and token.isascii() and compare_digest(self.token, token)
 
-    def update(
-        self, reload: Callable[[], PlanningView]
-    ) -> tuple[HTMLResponse, HTMLResponse, JSONResponse]:
+    def update(self, reload: Callable[[], PlanningView]) -> _Responses:
         from etat_major.taskfile import TaskFileError
         from etat_major.understand import bind_startup_revisions
 
@@ -182,6 +196,10 @@ def create_app(
     def project():
         return snapshots.responses[2]
 
+    @app.get("/portfolio")
+    def portfolio():
+        return snapshots.responses[3]
+
     if reload is not None:
 
         @app.get("/refresh")
@@ -195,6 +213,12 @@ def create_app(
             if not snapshots.permits(token):
                 return Response(status_code=403, headers=_REFRESH_HEADERS)
             return snapshots.update(reload)[1]
+
+        @app.get("/portfolio-refresh")
+        def refresh_portfolio(token: str = ""):
+            if not snapshots.permits(token):
+                return Response(status_code=403, headers=_REFRESH_HEADERS)
+            return snapshots.update(reload)[3]
 
     return app
 
@@ -216,7 +240,7 @@ def run_serve(args: Namespace) -> int:
 
     if not 1 <= args.port <= 65535:
         raise TaskFileError(Path("serve"), "port", "expected a port from 1 to 65535")
-    inputs = _startup_paths(inputs_from_args(args))
+    inputs = replace(_startup_paths(inputs_from_args(args)), portfolio=True)
     view = load_planning_view(inputs)
     try:
         import uvicorn
