@@ -160,7 +160,8 @@ def _rows(ws: Workspace, project: str, report: ProgressReport) -> tuple[Snapshot
     }
     members = Counter(("task", f"{project}/{task.milestone}") for task in ws.tasks)
     for feature in ws.features:
-        members.update({("feature", f"{project}/{ref.id}") for ref in feature.milestones})
+        refs = {ref.id for ref in feature.milestones if ref.project == project}
+        members.update(("feature", f"{project}/{id_}") for id_ in refs)
     return tuple(_milestone(row, items, members) for row in roadmap.milestones)
 
 
