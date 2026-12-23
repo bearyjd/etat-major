@@ -40,7 +40,8 @@ def test_each_statement_names_its_record(root, capsys):
     assert rows["From `decision:0012`, reason against alternative 1:"] == "Hides the trend"
     assert rows["From `task:demo/0001`, title of a dependency, derived state `ready`:"]
     assert rows["From `feature:demo/0031`, research question 1:"] == "How long is a useful window?"
-    assert rows["From `research:0007`, unresolved point 1:"] == "Which subnets are slow?"
+    point = "unresolved point 1, research `unreviewed`, provenance `ai-generated`"
+    assert rows[f"From `research:0007`, {point}:"] == "Which subnets are slow?"
     assert_only_own_lines(text)
 
 
@@ -76,6 +77,51 @@ def test_labels_are_kept(root, capsys):
     assert f"{cites} `ai-generated`." in text
     assert "`unverified` for `task:demo/0002`: committed, tested" in text
     assert "evidence entry 1 of kind `pr`, as written in the record and not checked:" in text
+
+
+def test_an_unresolved_point_is_labelled_without_its_finding(tmp_path, capsys):
+    task(tmp_path, "0002")
+    feature(tmp_path, "0031", tasks=[REF], research=["research:0007#f9"])
+    research(tmp_path, "0007", unresolved=["Vendor X is insecure"])
+    rows = quoted(pack(capsys, tmp_path))
+    (label,) = [label for label, text in rows.items() if text == "Vendor X is insecure"]
+    assert "research `unreviewed`, provenance `ai-generated`" in label
+
+
+def crowded_workspace(root):
+    """Two decisions and two research records, each too long for its section, one ID used twice."""
+    task(root, "0002")
+    refs = ["0007", "0008"]
+    long = [{"option": "word " * 190, "why_not": "word " * 190}] * 20
+    for id_ in refs:
+        findings = [
+            {"id": f"f{n}", "text": f"{n} " + "word " * 190, "evidence": "unverified"}
+            for n in range(20)
+        ]
+        research(root, id_, findings=findings, unresolved=[f"Vendor X is insecure {id_}"])
+        decision(root, id_, alternatives=long)
+    feature(
+        root,
+        "0031",
+        tasks=[REF],
+        research=[f"research:{id_}" for id_ in refs],
+        decisions=[f"decision:{id_}" for id_ in refs],
+    )
+    record(root, "decisions/0007-z.md", id="0007", question="Again?", status="proposed")
+    values = {"status": "unreviewed", "provenance": "ai-generated", "sources": []}
+    record(root, "research/0007-z.md", id="0007", title="Again", **values)
+    return root
+
+
+def test_labels_survive_a_section_cut(tmp_path, capsys):
+    text = pack(capsys, crowded_workspace(tmp_path / "w"))
+    assert text.count("more entries of this section are not shown.") >= 2
+    rows = quoted(text)
+    for id_ in ("0007", "0008"):
+        (label,) = [k for k, value in rows.items() if value == f"Vendor X is insecure {id_}"]
+        assert "research `unreviewed`, provenance `ai-generated`" in label
+    for ref in ("decision:0007", "research:0007"):
+        assert f"`{ref}` is the ID of 2 records. Do not rely on it." in text
 
 
 def test_missing_parts_are_stated(tmp_path, capsys):

@@ -38,6 +38,7 @@ def _copies(records: TaskRecords, refs: Iterable[object]) -> Iterator[Entry]:
 def goal(records: TaskRecords) -> Iterator[Entry]:
     task = records.task
     yield _said(records.ref, "title", task.title)
+    yield from _copies(records, map(feature_ref, records.features))
     for feature in records.features:
         ref = feature_ref(feature)
         state = records.index.states.get(f"{feature.project}/{feature.id}", "unverified")
@@ -54,7 +55,6 @@ def goal(records: TaskRecords) -> Iterator[Entry]:
         yield Entry(
             f"Features of other projects that list this task and are not shown: {records.outside}."
         )
-    yield from _copies(records, map(feature_ref, records.features))
     yield from _milestone(records)
     yield _said(records.ref, "notes", task.body)
 
@@ -112,15 +112,17 @@ def _decided(decision: Decision) -> str:
     return f"decided by a person{when}"
 
 
+def _review(research: ResearchArtifact) -> str:
+    """The labels every text of a research record carries, because its section may be cut."""
+    return f"research `{research.status}`, provenance `{research.provenance}`"
+
+
 def _cited_by(ws: Workspace, owner: Ref, ref: Ref) -> Entry:
     research, state = ws.get_research(ref.id), cite(ws, ref).state
     if research is None or state == "missing":
         return _missing(ref, owner)
     unsourced = ", finding `unsourced`" if state == "unsourced" else ""
-    return Entry(
-        f"`{shown_ref(owner)}` cites `{shown_ref(ref)}`: research `{research.status}`, "
-        f"provenance `{research.provenance}`{unsourced}."
-    )
+    return Entry(f"`{shown_ref(owner)}` cites `{shown_ref(ref)}`: {_review(research)}{unsourced}.")
 
 
 def _decision(ws: Workspace, decision: Decision) -> Iterator[Entry]:
@@ -143,11 +145,11 @@ def _decision(ws: Workspace, decision: Decision) -> Iterator[Entry]:
 
 
 def decisions(records: TaskRecords) -> Iterator[Entry]:
+    yield from _copies(records, (Ref("decision", d.id) for d in records.decisions))
     for decision in records.decisions:
         yield from _decision(records.index.ws, decision)
     for ref in records.missing_decisions:
         yield Entry(f"`{shown_ref(ref)}` does not load as a record. A linked feature names it.")
-    yield from _copies(records, (Ref("decision", d.id) for d in records.decisions))
     if not records.decisions and not records.missing_decisions:
         yield Entry("No decision is linked to this task through a feature.")
 
@@ -166,7 +168,7 @@ def _finding(research: ResearchArtifact, finding: Finding) -> Iterator[Entry]:
     ref = Ref("research", research.id, fragment=finding.id)
     dates = {source.url: source.date for source in research.sources}
     unsourced = research.is_unsourced(finding)
-    labels = [f"research `{research.status}`", f"provenance `{research.provenance}`"]
+    labels = [_review(research)]
     labels += ["`unsourced`"] if unsourced else []
     labels.append(f"evidence `{finding.evidence}`" if finding.evidence else "evidence not classed")
     if finding.conflicts_with:
@@ -179,6 +181,7 @@ def _finding(research: ResearchArtifact, finding: Finding) -> Iterator[Entry]:
 
 def cited_research(records: TaskRecords) -> Iterator[Entry]:
     cited = _citations(records)
+    yield from _copies(records, (Ref("research", ref.id) for ref, _ in cited.values()))
     seen = set()
     for ref, owner in cited.values():
         research = records.index.ws.get_research(ref.id)
@@ -187,13 +190,11 @@ def cited_research(records: TaskRecords) -> Iterator[Entry]:
             yield _missing(ref, owner)
             continue
         if ref.fragment is None:
-            labels = f"research `{research.status}`, provenance `{research.provenance}`"
-            yield _said(ref, f"title, {labels}", research.title)
+            yield _said(ref, f"title, {_review(research)}", research.title)
         for finding in wanted:
             if (research.id, finding.id) not in seen:
                 seen.add((research.id, finding.id))
                 yield from _finding(research, finding)
-    yield from _copies(records, (Ref("research", ref.id) for ref, _ in cited.values()))
     if not cited:
         yield Entry("No research is cited by a linked feature or decision.")
 
@@ -321,7 +322,8 @@ def open_questions(records: TaskRecords) -> Iterator[Entry]:
         research = records.index.ws.get_research(id_)
         for number, text in enumerate(research.unresolved if research else (), 1):
             empty = False
-            yield _said(Ref("research", id_), f"unresolved point {number}", text)
+            what = f"unresolved point {number}, {_review(research)}"
+            yield _said(Ref("research", id_), what, text)
     if empty:
         yield Entry("No open question is recorded for this task, its features or its decisions.")
 

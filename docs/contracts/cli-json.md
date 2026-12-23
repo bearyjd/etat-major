@@ -224,7 +224,7 @@ or recorded. The Planning page shows the same text for each task. No JSON export
 | Cited research | Findings that the features or decisions cite, with review status, provenance, `unsourced`, evidence class, source URL and date |
 | Constraints | Decided Decisions, blocked mark, dependencies, target date, code targets and architecture links. No record type holds general constraints, and the pack says so |
 | Evidence so far | Stored and derived state, evidence references per rung, dated human acceptance, and which inputs were read |
-| Open questions | Research questions, unresolved points of the cited research, and proposed or postponed Decisions |
+| Open questions | Research questions, unresolved points of the cited research with its review status and provenance, and proposed or postponed Decisions |
 
 **Where text comes from.** Each statement names its record. Text copied from a record is only
 on lines that start with `>`, so it cannot read as a line État-major wrote. `&`, `<` and `>` in
