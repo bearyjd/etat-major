@@ -120,6 +120,17 @@ requests (the `request` key, or a `human` record without sources).
   progress. It shows at most 20 links per feature, counts the rest by state, and counts links to
   other projects without naming them. The Planning JSON export is unchanged.
 
+### Fixed
+
+- `plan propose` refuses credentials with a hyphenated or underscored label (`api-key: ...`,
+  `client-secret = ...`, `MY_API_KEY=...`), also inside Markdown emphasis or quotes, and dotted
+  hosts whose last part is also a code extension (`build.example.sh`). It used to hide file names
+  and hyphenated words before the redaction check, which hid these too. Headings and names the check
+  refuses are printed as `(withheld)`, and a folder named after a host is listed, not imported. Exit
+  codes are unchanged. The [contract](docs/contracts/plan-import.md#the-redaction-check) lists what
+  it cannot tell apart, such as a host named like a file.
+- `scripts/real_data_smoke.py` exits 2 when `--plan` and `--copy` overlap, before it runs anything.
+
 ## [0.8.0] - 2026-12-18
 
 No breaking changes: no command, flag, exit code or JSON key of 0.7.0 is removed or changed. The

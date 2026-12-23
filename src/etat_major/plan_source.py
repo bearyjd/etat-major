@@ -12,7 +12,7 @@ from unicodedata import category
 
 from etat_major.localfiles import directory_names, open_relative_directory, read_text_kib
 from etat_major.plan_markdown import PlanSyntaxError, Section, parse_sections
-from etat_major.research_brief import _contains_sensitive
+from etat_major.plan_private import is_private, private_name, shown_path
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_text, safe
 
@@ -22,23 +22,6 @@ MAX_ENTRIES = 2000
 MAX_DEPTH = 8
 MAX_TEXT = 1000
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
-_CODE_FILE = (
-    "bash|c|cc|cfg|cjs|cpp|cs|csproj|css|csv|go|gradle|h|hpp|html|ini|java|js|json|jsonl|jsx|kt|"
-    "kts|lock|lua|md|mdx|mjs|mmd|php|png|proto|py|pyi|rb|rs|rst|scss|sh|sln|sql|svelte|svg|"
-    "swift|tf|toml|ts|tsx|txt|vue|xml|yaml|yml"
-)
-_NOT_KEY = r"(?!sk-|gh[pousr]|glpat|xox)"
-# Plans name repository files on most lines, and the redaction check reads `tasks.py` as a
-# host and a long relative path as a key. These two shapes are set aside before it runs.
-# A folder with a dot inside its name may be a host, so it is not set aside.
-_FILE_NAME = re.compile(
-    rf"(?<![\w/\\@:.~-]){_NOT_KEY}(?:\.?[\w-]+/)*\.?[\w.-]+\.(?:{_CODE_FILE})(?![\w-]|[./]\w)"
-)
-_RELATIVE_NAME = re.compile(
-    rf"(?<![\w/\\@:.~+=-]){_NOT_KEY}(?:"
-    r"\.?(?:[a-z][a-z0-9-]{0,30}/)+(?:[a-z][a-z0-9-]{0,30})?(?![\w/.])"
-    r"|[a-z]{1,20}(?:-[a-z]{1,20})+(?![\w-]))"
-)
 
 
 def refusal(text: str, *, file_names: bool = True) -> str | None:
@@ -52,15 +35,17 @@ def refusal(text: str, *, file_names: bool = True) -> str | None:
         return f"it is over {MAX_TEXT} characters"
     if safe(text) != text:
         return "it has control or formatting characters"
-    masked = _RELATIVE_NAME.sub("name", _FILE_NAME.sub("file", text)) if file_names else text
-    if public_text(text, scp_remotes=True) != text or _contains_sensitive(masked, prose=True):
+    if is_private(text, file_names=file_names):
         return "the redaction check found an address, absolute path or credential"
     return None
 
 
 def storable_path(rel: str) -> bool:
     """Whether a source path can be written into a record as it is."""
-    return all(_NAME.fullmatch(part) for part in rel.split("/")) and public_text(rel) == rel
+    parts = rel.split("/")
+    if not all(_NAME.fullmatch(part) for part in parts) or public_text(rel) != rel:
+        return False
+    return not any(private_name(part) for part in parts)
 
 
 class PlanFolder:
@@ -73,8 +58,7 @@ class PlanFolder:
         self.seen = 0
 
     def error(self, rel: str, message: str) -> TaskFileError:
-        shown = safe(public_text(rel), limit=200)
-        return TaskFileError(self.path, "plan", f"{shown}: {message}")
+        return TaskFileError(self.path, "plan", f"{shown_path(rel, limit=200)}: {message}")
 
     def entries(self, rel: str) -> dict[str, str]:
         """Map each entry name to dir, file, symlink or other. Missing folders are refused."""

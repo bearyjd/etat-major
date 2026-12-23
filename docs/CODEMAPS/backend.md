@@ -24,7 +24,7 @@ milestone closeout     cli._closeout         closeout_cli.run_closeout: closeout
                                              evidence.derive_progress, closeout.compare; --wording: closeout_wording.wording_patch
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
 task context           task_cli.run_task     context_pack.pack_text (context_pack_records, _sections, _text)
-plan propose           plan_cli.run_plan     plan_import.plan_patch: plan_source (bounded reads, redaction check), plan_markdown (sections),
+plan propose           plan_cli.run_plan     plan_import.plan_patch: plan_source (bounded reads), plan_private (redaction check), plan_markdown (sections),
                                              plan_spec_kit | plan_openspec (mapping), plan_fields (shared rules, list of leftovers);
                                              ids from roadmap_preview, patch from proposal_input
 export planning|discover|understand --json

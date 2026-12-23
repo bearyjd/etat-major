@@ -161,6 +161,7 @@ def test_checked_in_partial_baseline():
         "meute",
         "answer",
         "proposal",
+        "plan",
         "expectations",
     ],
 )

@@ -3,6 +3,7 @@
 import re
 
 from etat_major.plan_fields import (
+    UNSTORABLE_NAME,
     Notes,
     ProposedFeature,
     draft_tasks,
@@ -71,7 +72,7 @@ def _take_specs(plan: PlanFolder, feature: ProposedFeature, specs: list[str], no
     number = 1
     for rel in specs:
         if not storable_path(rel):
-            notes.add(rel, "the name has characters a source path cannot keep")
+            notes.add(rel, UNSTORABLE_NAME)
             continue
         sections = plan.sections(rel)
         rows = _requirements(sections, number)

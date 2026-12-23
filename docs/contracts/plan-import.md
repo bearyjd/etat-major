@@ -64,15 +64,43 @@ inside a file, the line number. It covers:
 - items refused one by one: over a limit, a repeated ID, control or formatting characters, or a
   hit in the redaction check (an address, an absolute path, a URL or a credential). The text itself
   is not repeated;
+- a paragraph under `## Why` or `## What Changes` that ends in a credential label, such as
+  `api-key:`, and the paragraph after it;
 - folders without a `spec.md` or `proposal.md`, and folders left out by `--only`, each as one line;
 - every file of a folder whose `spec.md` or `proposal.md` has nothing to import, while another
   folder is imported;
 - `.specify/`, `openspec/specs/` (what exists, not planned work) and `openspec/changes/archive/`
   (finished work), each as one line.
 
-The redaction check lets relative file names such as `src/history/schema.kt` through, because
-plans use them on most lines. It still refuses API routes such as `/system/history` and dotted
-names such as `minio.default`, which look like paths and hosts. Add those items by hand.
+## The redaction check
+
+The check reads the text as written, then again without the marks Markdown puts inside words. It
+lets a match through only when all of it is an ordinary relative file name or path, such as
+`src/history/schema.kt`, because plans use them on most lines, or an ordinary hyphenated word. It
+refuses:
+
+- a credential word with a value after `:`, `=` or `is`, such as `api-key: ...`,
+  `CLIENT_SECRET=...` or `**access key**: ...`. This includes ordinary sentences such as
+  `password-reset: add a form`;
+- a dotted host. `cc`, `java`, `md`, `py`, `rs`, `sh` and `tf` are code extensions and also
+  top-level domains, so a file name with one of them may hold no other dot: `setup.sh` is kept and
+  `build.example.sh` is refused, and so is a file such as `README.fr.md`. Names with other code
+  extensions may hold up to two more dots, as in `vite.config.prod.ts`;
+- API routes such as `/system/history` and dotted names such as `minio.default`, which look like
+  paths and hosts.
+
+Add refused items by hand. A heading, file name or folder name that the check refuses is printed as
+`(withheld)`, with its line where there is one. A change or feature folder, or an OpenSpec spec
+folder, named after a host or credential is not imported, because its source path would name it.
+
+The check is best effort. These are kept, so read the patch before applying it:
+
+- a host that looks exactly like a file name, such as `build01.sh`, also with a port, or
+  `example.com.yml`;
+- a value after a file name and a colon, as in `password.txt: ...`, which reads like a note on the
+  file. With `=` it is refused;
+- a secret with no credential word, separator or known key format, such as `api-key ...`, or one
+  made of lowercase words joined by hyphens.
 
 ## Titles and research briefs
 
