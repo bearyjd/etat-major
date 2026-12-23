@@ -16,7 +16,7 @@ from etat_major.planning import Milestone
 from etat_major.records import Decision
 from etat_major.taskfile import Task, load_frontmatter_model
 
-MAX_VERSIONS = 200  # commits that touch one Decision
+MAX_VERSIONS = 200  # commits that change one Decision
 _DECISIONS = "decisions"
 _SIMPLIFIED = ("--parents", "--topo-order", "--full-history", "--simplify-merges")
 SHALLOW = "the Git history is shallow, so the commit that recorded an approval is not known"
@@ -210,6 +210,7 @@ class Commits:
         A new `decided_on` is a new approval. A rename or another edit is not. Right after a
         version that cannot be read, it is not known whether an approval is new.
         """
+        commits = [row for row in commits if not self._took_over(id_, *row)]
         if self._needs_git(id_, commits):
             commits = self._simplified(id_)
         if len(commits) > MAX_VERSIONS:
@@ -227,23 +228,26 @@ class Commits:
                 events.append(Event(oid, id_, decision, certain))
         return events
 
-    def _needs_git(self, id_: str, commits: Rows) -> bool:
+    def _took_over(self, id_: str, commit: str, parents: tuple[str, ...]) -> bool:
+        """Say whether a merge has the version of a remaining parent, so it records nothing new.
+
+        Every merge of a branch without the Decision is one, so their number has no meaning.
+        """
+        if commit not in self._merges:
+            return False
+        listing = self._listings[commit, _DECISIONS]
+        now = listing.files(self._rows[commit].tree, id_)
+        return any(listing.files(self._rows[parent].tree, id_) == now for parent in parents)
+
+    def _needs_git(self, id_: str, changes: Rows) -> bool:
         """Say whether only Git's history of this one Decision tells which parents count.
 
         That is so after a merge that gave it a version of its own, or went back to one. With a
-        version that cannot be read, any merge may matter. A merge that took over the version of
-        a remaining parent records nothing new.
+        version that cannot be read, any merge may matter, also one that took it over.
         """
-        if len(commits) > MAX_VERSIONS:
+        if len(changes) > MAX_VERSIONS or any(oid in self._merges for oid, _ in changes):
             return True
-        listing = self._listings[commits[0][0], _DECISIONS]
-        for oid, parents in commits:
-            if oid in self._merges:
-                now = listing.files(self._rows[oid].tree, id_)
-                known = [listing.files(self._rows[parent].tree, id_) for parent in parents]
-                if now not in known:
-                    return True
-        return bool(self._merges) and any(self._version(oid, id_)[1] for oid, _ in commits)
+        return bool(self._merges) and any(self._version(oid, id_)[1] for oid, _ in changes)
 
     def _simplified(self, id_: str) -> Rows:
         folder = re.sub(r"([*?\[\]\\])", r"\\\1", (self.prefix / _DECISIONS).as_posix())

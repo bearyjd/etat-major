@@ -1,6 +1,7 @@
-"""After a merge, only Git's simplified history of one Decision tells which commits count.
+"""After a merge, the commits that changed the folder are not all changes of one Decision.
 
-Each test but the last fails if the history of the whole folder is used for the Decision instead.
+The first two tests fail without Git's simplified history of the one Decision. The next two fail
+if a merge that took over a version counts as a change.
 """
 
 import pytest

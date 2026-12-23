@@ -129,9 +129,10 @@ errors (the comparison is still printed) or that a `--wording` file is stale. Ex
 error, such as an unknown milestone.
 
 A comparison covers up to 100 features, 100 tasks and 20 acceptance items per record. It lists up
-to 20 references per line and reads up to 200 commits per Decision. Reading the Git history stops
-after 60 seconds, 4,000 Git calls or 128 MiB of record versions and folder listings. Then `reason`
-says that the history needs more than the limit, and nothing is compared. Records are read together, so features and
+to 20 references per line and reads up to 200 changes per Decision. [Limits](../LIMITS.md)
+says when a merge counts as a change. Reading the Git history stops after 60 seconds, 4,000 Git
+calls or 128 MiB of record versions and folder listings. Then `reason` says that the history needs
+more than the limit, and nothing is compared. Records are read together, so features and
 Decisions that have nothing to do with the milestone cost no calls of their own, but their versions
 count for the time and size limits. [Limits](../LIMITS.md) names the exceptions. A record version
 that Git cannot read, for example because its stored object is damaged, counts as unreadable for that
