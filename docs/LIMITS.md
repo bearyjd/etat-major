@@ -14,6 +14,7 @@ Status: two sizes measured from real recordings, plus synthetic inputs at the ca
 | Source excerpt file | 256 KiB | `understand.py` `excerpt` |
 | Understand page | 256 KiB (`LIMIT` in `understand_html.py`) | a longer page is replaced by a truncation notice |
 | Portfolio page | 256 KiB; 50 projects; 20 milestones, blocked tasks and record errors each per project | larger projects are shortened first, with a notice (`portfolio.py`, `portfolio_html.py`) |
+| Changes since review | 1,000 Git calls and 8 seconds per load; 200 versions per file name; 256 KiB per record; 400 differing lines per side; 40 diff lines of 256 characters per record; 64 KiB of diff text per view | a record past a Git limit reads `unverified`; hidden diff lines are counted (`review_changes.py`, `review_history.py`) |
 | Roadmap snapshot | 256 KiB; 100 milestones; 20 features and 20 tasks per milestone | a larger file is refused; hidden rows are counted (`roadmap_snapshot.py`) |
 | Task context pack | 16,384 characters; 1,000 characters per field; 60 entries per section | what was cut is marked and counted (`context_pack.py`, `context_pack_text.py`) |
 | Context packs on the Planning page | 50 packs; 262,144 characters together; no further pack after 524,288 checked characters of record text | open tasks first; the others name the command (`context_pack_html.py`) |

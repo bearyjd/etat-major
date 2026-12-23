@@ -25,6 +25,20 @@
     "requests_by_feature": {"type": "array", "items": {"$ref": "#/$defs/requestGroup"}}
   },
   "$defs": {
+    "reviewChanges": {
+      "description": "Changes since the commit that recorded the review. Present only on a record that a person reviewed, decided or accepted. The state unverified means that Git could not answer, never that nothing changed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "reason", "commit", "uncommitted", "diff", "omitted_lines"],
+      "properties": {
+        "state": {"enum": ["changed", "unchanged", "unverified"]},
+        "reason": {"enum": ["no-repository", "not-committed", "incomplete-history", "unreadable", "ambiguous", "limit", null]},
+        "commit": {"type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+        "uncommitted": {"type": "boolean"},
+        "diff": {"description": "Changed lines. Redaction is best effort (links, paths and some well-known token formats); other secrets pass through.", "type": "array", "maxItems": 40, "items": {"type": "string", "maxLength": 258}},
+        "omitted_lines": {"type": "integer", "minimum": 0}
+      }
+    },
     "nullableString": {"type": ["string", "null"]},
     "nullableDate": {"type": ["string", "null"], "format": "date"},
     "stringList": {"type": "array", "items": {"type": "string"}},
@@ -115,6 +129,7 @@
         "project": {"$ref": "#/$defs/nullableString"},
         "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
         "omitted_findings": {"type": "integer", "minimum": 0},
+        "review_changes": {"$ref": "#/$defs/reviewChanges"},
         "features": {"$ref": "#/$defs/stringList"}
       }
     },
@@ -162,6 +177,7 @@
         "omitted_alternatives": {"type": "integer", "minimum": 0},
         "cites": {"type": "array", "items": {"$ref": "#/$defs/cite"}},
         "omitted_cites": {"type": "integer", "minimum": 0},
+        "review_changes": {"$ref": "#/$defs/reviewChanges"},
         "features": {"$ref": "#/$defs/stringList"}
       }
     }

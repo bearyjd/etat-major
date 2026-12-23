@@ -56,6 +56,7 @@ from etat_major.planning_roadmap import Roadmap, build_roadmap
 from etat_major.portfolio import IssueLog, Portfolio, build_portfolio
 from etat_major.records import Feature
 from etat_major.refs import PROJECT_ID
+from etat_major.review_changes import ReviewChanges, changes_for, load_review_changes
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import safe
 from etat_major.trace import trace_feature
@@ -107,6 +108,7 @@ class FeatureRow:
     outcome: str | None
     tasks: tuple[str, ...]
     architecture: tuple[ArchRow, ...]
+    review_changes: ReviewChanges | None = None  # only for an accepted feature
 
 
 @dataclass(frozen=True)
@@ -129,6 +131,7 @@ class TaskRow:
     title: str
     state: str
     evidence: ProgressEvidence
+    review_changes: ReviewChanges | None = None  # only for an accepted task
 
 
 @dataclass(frozen=True)
@@ -219,6 +222,7 @@ def _feature_row(
     state: str,
     indexes: ArchitectureIndexes,
     model: ComponentModel | None,
+    reviews: Mapping[str, ReviewChanges],
 ) -> FeatureRow:
     trace = trace_feature(
         ws,
@@ -239,6 +243,7 @@ def _feature_row(
             )
         ),
         architecture_rows(trace.architecture, feature.project),
+        changes_for(feature, reviews),
     )
 
 
@@ -342,9 +347,17 @@ def _load_indexes(
     return ArchitectureIndexes(graph, trail), (graph_digest, trail_digest)
 
 
-def _task_rows(report: ProgressReport, titles: dict[str, str]) -> tuple[TaskRow, ...]:
+def _task_rows(
+    report: ProgressReport, titles: dict[str, str], reviews: Mapping[str, ReviewChanges | None]
+) -> tuple[TaskRow, ...]:
     return tuple(
-        TaskRow(row.key, titles[row.key], row.state, _public_evidence(row.evidence))
+        TaskRow(
+            row.key,
+            titles[row.key],
+            row.state,
+            _public_evidence(row.evidence),
+            reviews.get(row.key),
+        )
         for row in report.tasks
         if row.key in titles
     )
@@ -386,8 +399,10 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
     meute, manual = _load_supplemental(inputs, task_keys, sources, issues)
     artifacts = (GeneratedArtifact(manual.task, manual.ref),) if manual is not None else ()
     report = derive_progress(ws, git, prs, artifacts, None, indexes, meute=meute)
+    reviews = load_review_changes(inputs.workspace, ws, project)
+    accepted = {f"{t.project}/{t.id}": changes_for(t, reviews) for t in ws.tasks}
     features = tuple(
-        _feature_row(ws, feature, row.state, indexes, model)
+        _feature_row(ws, feature, row.state, indexes, model, reviews)
         for feature, row in zip(ws.features, report.features, strict=True)
     )
     execution = _load_execution_links(inputs, task_keys, sources, issues)
@@ -408,12 +423,17 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         project,
         features,
         _component_rows(model),
-        _task_rows(report, titles),
+        _task_rows(report, titles, accepted),
         tuple(sources),
         tuple(map(public_issue, (*workspace_issues, *issues))),
         _understand=build(inputs, model, indexes, sources, digests, git.head),
         _discover=build_discover_page(
-            ws, project, sum(shared.values()), workspace=inputs.workspace, inventory=inventory
+            ws,
+            project,
+            sum(shared.values()),
+            workspace=inputs.workspace,
+            inventory=inventory,
+            reviews=reviews,
         ),
         meute=_public_meute(report.meute),
         manual_review=manual,
@@ -486,4 +506,7 @@ def planning_payload(view: PlanningView) -> dict:
     for field_name in _OPTIONAL_KEYS:
         if payload[field_name] is None:
             payload.pop(field_name)
+    for row in (*payload["features"], *payload["tasks"]):
+        if row["review_changes"] is None:
+            row.pop("review_changes")
     return {"schema": PLANNING_SCHEMA, **payload}

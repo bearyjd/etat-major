@@ -82,6 +82,13 @@ requests (the `request` key, or a `human` record without sources).
   stated. It is only text for a person to copy: nothing is sent, started or queued. An unknown
   task exits 2. The JSON exports are unchanged.
   Contract: [`task context`](docs/contracts/cli-json.md#task-context-markdown).
+- The loopback Discover and Planning pages show what changed in a reviewed research record, a
+  decided Decision, or an accepted feature or task since the commit that recorded the review: a
+  short diff, "Unchanged", or `unverified` with a reason when Git cannot tell. Redaction in the
+  diff is best effort (links, paths and some well-known token formats); other secrets are shown. The
+  Discover and Planning JSON exports gain an optional `review_changes` key on those records only.
+  Existing keys, types and exit codes are unchanged. Both commands now read the local Git
+  history of the workspace, read-only and within a fixed limit, and store nothing.
 
 ### Changed
 

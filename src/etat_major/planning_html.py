@@ -21,6 +21,7 @@ from etat_major.planning_markup import code as _code
 from etat_major.planning_markup import link as _link
 from etat_major.planning_markup import state as _state
 from etat_major.planning_view import MEUTE_SOURCE_LABEL
+from etat_major.review_changes_html import changes_section
 from etat_major.understand_html import component_href
 
 if TYPE_CHECKING:
@@ -140,6 +141,7 @@ def _feature(
         f"<h3>{escape(row.title)}</h3>",
         f"<p>{stage}</p>",
     ]
+    entries.append(changes_section(row.review_changes, "acceptance"))
     if row.outcome:
         entries.append(f"<p>{escape(row.outcome)}</p>")
     entries.append(
@@ -237,7 +239,8 @@ def _task(
     return (
         f'<article id="{_anchor("task", row.id)}" tabindex="-1">'
         f'<p class="meta">{_code(row.id)}</p><h3>{escape(row.title)}</h3>'
-        f"<p>{_state(row.state)}</p>{dependencies}<dl>{''.join(evidence)}</dl>{handoff}</article>"
+        f"<p>{_state(row.state)}</p>{changes_section(row.review_changes, 'acceptance')}"
+        f"{dependencies}<dl>{''.join(evidence)}</dl>{handoff}</article>"
     )
 
 
