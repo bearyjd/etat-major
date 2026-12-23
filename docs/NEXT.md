@@ -32,7 +32,7 @@ Use Paseo as the session host. The [Paseo État-major plugin](https://github.com
 - Checkpoint proofs (released in v0.7.0; plugin v0.11.3 reads them): a task's optional `checkpoint` link makes the Planning export and page show that checkpoint as `proven` with proof refs, or `unverified`. The NetLens m4 tasks 0104 and 0105 still need the link recorded. See the [contract](contracts/planning-roadmap.md).
 - The north-star work (brainstorming and building roadmaps and milestones) is scheduled in the [delivery roadmap](DELIVERY-ROADMAP.md#now-next-and-later). Next actions: work the five m4 tasks accepted as drafts in [netlens-android#268](https://github.com/bearyjd/netlens-android/pull/268), and run one real loop. The full NetLens real-data smoke passed 23 of 23 operations on 2026-12-14 (see [the smoke guide](REAL-DATA-SMOKE.md#netlens-snapshot)).
 - [Roadmap practices](ROADMAP-PRACTICES.md): a proposal, not a decision, that records the north star (brainstorming and building roadmaps and milestones) and the verified practices from popular planning skills.
-- [Feature roadmap](FEATURE-ROADMAP.md): a proposal, not a decision, from an AI-generated and unreviewed competitive survey.
+- [Feature roadmap](FEATURE-ROADMAP.md): from an AI-generated and unreviewed competitive survey. On 2026-12-23 the maintainer asked for its steps 2 to 4 to be built; its "Later" list is still a proposal.
 - [Loop playbook](LOOP-PLAYBOOK.md): the research-to-roadmap loop as run once by hand, written for any repository, with the traps to avoid and what a person must still do.
 
 ## Understand and indexing

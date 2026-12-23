@@ -1,6 +1,6 @@
-# Proposal: full feature roadmap from a competitive survey
+# Feature roadmap from a competitive survey
 
-**Status: proposal for maintainer review. Nothing here is decided, scheduled or built.** The [delivery roadmap](DELIVERY-ROADMAP.md) still governs current work. Survey date: 2026-12-22.
+**Status: on 2026-12-23 the maintainer asked for steps 2 to 4 of the [proposed order](#proposed-order) to be built now, without waiting for the pilot in step 1.** None of them is built yet. "Later" stays a proposal. The [delivery roadmap](DELIVERY-ROADMAP.md) still governs the human acceptance work. Survey date: 2026-12-22.
 
 **The research is AI-generated and unreviewed.** Codex ran four live web searches on the survey date: commercial products, open-source tools, user voice (Reddit, Hacker News, GitHub issues) and a skeptic told to argue against adding features. Claude then opened some of the cited pages again. The [source table](#sources) says which. No person has checked any of it, and no product was tried.
 
@@ -23,7 +23,7 @@ This order joins the features below with the plugin's own [proposed roadmap](htt
 | 3. Review and share | N1, then N2 and N3. | Core first. The plugin can show N1 and N2 once the core exports them. |
 | 4. Close the proof gap | X1 and X2, then X3 and X4. | Core first |
 
-If the pilot shows a different problem, that problem outranks steps 2 to 4. N1 leads step 3 because it is the only addition the skeptic run supported, and the plugin's own item for it waits on the core.
+Step 1 is a person's work and stays open beside the building. If the pilot shows a different problem, that problem outranks whatever is left of steps 2 to 4. N1 leads step 3 because it is the only addition the skeptic run supported, and the plugin's own item for it waits on the core.
 
 ## Step 3: make review and sharing work
 
@@ -42,7 +42,7 @@ If the pilot shows a different problem, that problem outranks steps 2 to 4. N1 l
 | X3 | **Import an existing plan.** Turn Spec Kit or OpenSpec Markdown from a local folder into a reviewable patch of `proposed` records. | Adopting État-major means retyping a plan. | A Spec Kit user asked to import an existing requirements document [S17]. | One real public project of each format imports with its source paths kept. Nothing is written without a patch review. |
 | X4 | **Request intake.** Import requests from a pasted list or a local export as unreviewed findings, and let a person group duplicates and link them to a feature. | Repeated requests lose their origin and their link to a decision. | Productboard, Linear and Fider have intake. Demand evidence for a Git-based version: not found. | A feature lists its requests with sources. Counts are context and never a priority. |
 
-X1 needs one contract decision first: how a test names an acceptance item. It should be settled together with the stored-link options in [ACCEPTANCE-COVERAGE.md](ACCEPTANCE-COVERAGE.md).
+X1 needs one contract choice: how a test names an acceptance item. The [default below](#choices-made-for-the-build) stores no link, so it leaves open the stored-link options in [ACCEPTANCE-COVERAGE.md](ACCEPTANCE-COVERAGE.md).
 
 ## Later: only after a real need appears
 
@@ -70,12 +70,13 @@ X1 needs one contract decision first: how a test names an acceptance item. It sh
 
 The skeptic run named three existing parts as weakest: the kanban as a daily destination, the client as a general agent-session interface, and feature-to-symbol links kept by hand. The pilot should record whether reviewers use them.
 
-## Decisions for the maintainer
+## Choices made for the build
 
-1. Adopt the proposed order, including the pilot before any new feature?
-2. X1: should a test name an acceptance item through a JUnit property, or through a stored link on the checkpoint?
-3. N3: HTML, Markdown or both?
-4. X3: Spec Kit or OpenSpec first?
+The maintainer has not ruled on these. They are the defaults used so that work could start, and each can change before a release.
+
+1. X1: a test names an acceptance item through a JUnit property, so no record gains a field.
+2. N3: one self-contained HTML file. Markdown can follow if someone needs it.
+3. X3: both formats, Spec Kit first.
 
 ## Sources
 
