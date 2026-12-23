@@ -34,6 +34,7 @@ LINES = [
         "{}:v1x",
         "set {} : v1x now",
         "the {} is v1x",
+        "the {} IS v1x",
         '"{}": "v1x"',
         "'{}' = 'v1x'",
         "\u201c{}\u201d: v1x",
@@ -256,3 +257,25 @@ def test_hostile_text_is_checked_quickly(unit):
     refusal(text)
     shown_text(unit * 1000, limit=120)
     assert time.process_time() - start < 5
+
+
+@pytest.mark.parametrize("unit", ["token_", "token-", "token.", "token.py: ", "api ", "a.py "])
+@pytest.mark.parametrize("ending", [" ! x:", " api-key:"])
+def test_a_paragraph_as_long_as_a_file_is_checked_quickly(plan_run, openspec, unit, ending):
+    # The label check runs before the length limit. Quadratic time would take a minute here.
+    long = (unit * 50_000)[:250_000] + ending
+    (openspec / CHANGE / "proposal.md").write_text(f"## Why\n\nPeople ask.\n\n{long}\n\nEnd.\n")
+    start = time.process_time()
+    patch, _ = plan_run(openspec)
+    assert time.process_time() - start < 5
+    assert "People ask." in patch and "token" not in patch
+
+
+def test_a_very_long_label_still_covers_the_next_paragraph(plan_run, openspec):
+    label = "token_" + "a" * 5000
+    (openspec / CHANGE / "proposal.md").write_text(
+        f"## Why\n\nPeople ask.\n\n{label}:\n\n{MADE_UP}\n"
+    )
+    patch, err = plan_run(openspec)
+    _absent(patch, err)
+    assert "People ask." in patch

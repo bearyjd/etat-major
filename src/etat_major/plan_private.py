@@ -45,11 +45,11 @@ _OPAQUE = re.compile(
     r"(?<![A-Za-z0-9])(?=[A-Za-z0-9]{20})[0-9]*(?:[A-Za-z]+[0-9]+){3}|(?i:\b(?:akia|asia)\w{16}\b)"
 )
 _KEY_LENGTH = 11  # `sk-` and eight more characters; `sk-SK` is a locale
-# A credential word, the rest of its name, closing marks, then a separator and a value. A word
-# that goes on in letters, such as `tokenizer`, is not a credential word.
-_LABELLED = re.compile(
-    _LABEL.pattern + r"s?[0-9]*(?![^\W\d_])[\w.-]*+()[^\w\s:=]{0,8}+\s*([:=]|\bis\b)(?=\s*\S)"
-)
+# A word that goes on in letters, such as `tokenizer`, is not a credential word.
+_LABEL_WORD = re.compile(_LABEL.pattern + r"s?[0-9]*(?![^\W\d_])")
+_NAME_REST = re.compile(r"[\w.-]*")
+# What follows the whole name: closing marks, then a separator and a value.
+_VALUE_NEXT = re.compile(r"(?i)[^\w\s:=]{0,8}+\s*([:=]|\bis\b)(?=\s*\S)")
 _ONLY_LABEL = re.compile(
     r"(?i)(?:(?:x|client|auth|api|access|private|key|token|secret|credential|bearer|pwd"
     r"|pass(?:word|wd|phrase|code))s?[-_.]*)+"
@@ -70,12 +70,20 @@ def _file_spans(text: str) -> list[tuple[int, int]]:
 
 
 def _labelled(text: str) -> bool:
-    """Whether a value follows a credential word. A file name before a colon is ordinary."""
-    files = _file_spans(text)
-    return any(
-        match[2] == "=" or not any(a <= match.start() and match.end(1) == b for a, b in files)
-        for match in _LABELLED.finditer(text)
-    )
+    """Whether a value follows a credential word. A file name before a colon is ordinary.
+
+    Each name is read once, so the time stays linear on a paragraph of any length.
+    """
+    file_starts = {end: start for start, end in _file_spans(text)}
+    name_end = 0
+    for label in _LABEL_WORD.finditer(text):
+        if label.end() <= name_end:
+            continue  # an earlier word of the same name has the same end
+        name_end = _NAME_REST.match(text, label.end()).end()
+        value = _VALUE_NEXT.match(text, name_end)
+        if value and (value[1] == "=" or file_starts.get(name_end, len(text)) > label.start()):
+            return True
+    return False
 
 
 def _matched(text: str, name: bool) -> bool:
