@@ -28,6 +28,66 @@ in `research/` plus one, as four digits (`0001` when there is none). An existing
 refused. The workspace need not contain a `research/` directory, and none is created. Without
 `--preview`, `--id` is still required.
 
+## `research import FILE --workspace D --requests [--id NNNN]`
+
+Reads feature requests and prints the patch that creates `research/NNNN-feature-requests.md`.
+It always prints and never writes, so `--preview` changes nothing. `--id` and the next free ID
+work as above. No network call is made: you paste the list or export the file yourself.
+
+The format follows the file suffix:
+
+| Suffix | Shape |
+|---|---|
+| `.csv` | A header row, then one request per row |
+| `.json` | An array of objects, for example `gh issue list --json title,url,createdAt` run by you |
+| any other | A pasted list, one request per line: `text \| source \| date`, the last two optional; a bullet or number is dropped |
+
+CSV columns and JSON keys are matched without case. The text is the first non-empty of `title`,
+`request`, `summary`, `text`; the URL of `url`, `link`; a plain source name of `source` (a
+`source` that is an HTTP(S) URL counts as the URL); the date of `date`, `created_at`,
+`createdat`, `created`. Every other column or key is ignored, so author fields are not imported.
+A date is `YYYY-MM-DD`, or a timestamp starting with one.
+
+The record is `status: unreviewed`, `provenance: human`. Each request is a finding with
+`evidence: unverified` and a `request` key holding `origin` (a source that is not a URL),
+`requested_on` and, only after grouping, `same_as`. A request with a URL and a date is sourced.
+Any other is unsourced: its URL, source name or date is still kept. Nothing is grouped or linked.
+You may review sources with `research review propose` as for any record. That command records one
+date per URL, so it can refuse to date a finding whose URL another request dated differently.
+
+Limits: 1 MiB, 1 to 50 requests (what one record shows on Discover; split a larger export), 500
+characters of text and 120 of source name. Invalid input is refused as a whole, naming the line
+or item: unknown shapes, repeated keys, a date that is not one, a URL with credentials, control
+characters and angle brackets.
+
+**Redaction is best effort.** Email addresses (also written with `%40`), `@handles`, phone numbers
+and IPv4 addresses are replaced, then locations (every URL inside the text) and known token shapes.
+A URL's query and fragment are dropped when they hold such data, and the URL is dropped when its
+host or path holds an email address or phone number. Names, postal addresses, spelled-out
+addresses and handles in a URL path are **not** recognised. Read the patch before you apply it.
+
+## `research requests propose FILE --workspace D`
+
+Prints one patch for the duplicates you name and the requests you link. Nothing is matched by
+text.
+
+```json
+{
+  "schema": "etat-major/request-proposal@1",
+  "duplicates": [{"same_as": "research:0008#f1", "requests": ["research:0008#f2"]}],
+  "link": {"feature": "feature:netlens/0031", "requests": ["research:0008#f1"]}
+}
+```
+
+At least one of `duplicates` and `link` is needed, each list holding 1 to 20 entries.
+`duplicates` sets `request.same_as` on each listed request. Groups are one level deep, may span
+records, and a grouped request is changed again only by editing the file. `link` appends the
+references to the feature's `research` list. A feature lists those requests and the duplicates you
+grouped under them. An accepted feature, a superseded record, a finding that is not an imported
+request and a proposal that changes nothing are refused. The patch is made from the files as they
+are when you run the command (there is no `base` revision), and `git apply` refuses it if the
+changed lines differ later. Editing `findings` rewrites that list, so comments inside it are lost.
+
 ## `research review revision NNNN --workspace D`
 
 Prints the 16-character revision of one research record: a digest of its authored fields. A

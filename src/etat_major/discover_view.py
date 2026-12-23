@@ -11,6 +11,12 @@ from pathlib import Path
 from etat_major.discover_briefs import BriefRow, build_briefs
 from etat_major.planning_issues import planning_text
 from etat_major.records import Decision, Feature, ResearchArtifact
+from etat_major.request_view import (
+    RequestGroup,
+    RequestInfo,
+    request_groups,
+    request_info,
+)
 from etat_major.research_brief import ambiguous_feature_ids, project_brief_text
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_source_url
@@ -39,6 +45,7 @@ class FindingRow:
     unsourced: bool
     kind: str | None = None
     capability: str | None = None  # page only: never part of the exported document
+    request: RequestInfo | None = None  # exported only for an imported request
 
 
 @dataclass(frozen=True)
@@ -109,6 +116,7 @@ class DiscoverView:
     project_brief: str | None = None
     ux_groups: tuple[UxGroup, ...] = ()
     omitted_ux: int = 0
+    requests_by_feature: tuple[RequestGroup, ...] = ()
 
     @property
     def has_data(self) -> bool:
@@ -136,14 +144,17 @@ def _finding(research: ResearchArtifact, finding) -> FindingRow:
     kinds = {s.url: s.kind for s in research.sources}
     unsourced = research.is_unsourced(finding)
     source = None if finding.source is None else public_source_url(finding.source)
+    # A request keeps its own date: two requests may share one URL.
+    own_date = finding.request.requested_on if finding.request else None
     return FindingRow(
         finding.id,
         _text(finding.text, multiline=True),
         source,
-        None if unsourced else dates.get(finding.source),
+        None if unsourced else own_date or dates.get(finding.source),
         unsourced,
         None if unsourced else kinds.get(finding.source),
         _text(finding.capability) if finding.capability else None,
+        request_info(finding),
     )
 
 
@@ -255,6 +266,7 @@ def build_discover(
         _failed_records(ws) + filtered_issues,
         ux_groups=ux,
         omitted_ux=omitted_ux,
+        requests_by_feature=request_groups(ws),
     )
 
 
@@ -321,4 +333,8 @@ def discover_payload(view: DiscoverView) -> dict:
     for research in data["research"]:
         for finding in research["findings"]:
             del finding["capability"]
+            if finding["request"] is None:
+                del finding["request"]
+    if not data["requests_by_feature"]:
+        del data["requests_by_feature"]
     return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(data)}
