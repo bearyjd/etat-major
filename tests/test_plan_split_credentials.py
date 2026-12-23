@@ -191,6 +191,27 @@ def test_a_value_in_a_joined_sub_item_is_refused(plan_run, spec_kit, openspec, e
     assert f'"Why": text: {SPLIT}' in err and f"R1: {SPLIT}" in err
 
 
+@pytest.mark.parametrize("heading", ["Why", "What Changes"])
+@pytest.mark.parametrize(
+    "between",
+    ["\n- [ ] foo\n\n", "  - [ ] foo\n- ", "- [x] done\n- ", "- [ ] foo\n- [ ] bar\n-\n- "]
+    + ["- [ ] foo\n- a\n  - "],
+)
+def test_a_checkbox_item_that_the_field_skips_does_not_end_a_label(
+    plan_run, openspec, heading, between
+):
+    # The item is not part of the field, so the label and the value would be neighbours there.
+    label = "Set api-key:" if between.startswith("\n") else "- Set api-key:"
+    path = f"{CHANGE}/proposal.md"
+    (openspec / path).write_text(
+        f"## {heading}\n\nPeople ask.\n\n{label}\n{between}{MADE_UP}\n\n### More\n\nb\n"
+    )
+    patch, err = plan_run(openspec)
+    _absent(patch, err)
+    assert "People ask." in patch
+    assert err.count(f'"{heading}": text: {SPLIT}') >= 2  # the label, the value, an empty item
+
+
 @pytest.mark.parametrize("empty", ["-", "- [ ]", "- [x]", "- [ ] ", "-\n  - [ ]", "##"])
 def test_an_empty_item_does_not_end_a_label(plan_run, spec_kit, empty):
     (spec_kit / SPEC / "tasks.md").write_text(

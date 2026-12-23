@@ -104,14 +104,16 @@ def take_acceptance(feature: ProposedFeature, notes: Notes, rel: str, rows: list
 def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
     """Join a section's own paragraphs and bullets while they fit in one field."""
     joined = ""
-    full = False
+    full = announced = False
     for block in section.blocks:
         if block.kind not in ("text", "item") or block.checkbox:
             continue
         text = full_text(block)
         mark = " " if joined.endswith(_SENTENCE_END) else "; "
         candidate = joined + mark + text if joined else text
-        reason = text_refusal(text, follows_label(block))
+        # A checkbox item is not in the field, so it does not part a label from its value here.
+        reason = text_refusal(text, announced or follows_label(block))
+        announced = announces_value(text) if text else announced
         if reason is None and (full or len(candidate) > MAX_TEXT):
             full, reason = True, f"it does not fit in {MAX_TEXT} characters with the text before it"
         reason = reason or refusal(candidate)
