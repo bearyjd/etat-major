@@ -284,6 +284,21 @@ Portfolio** reloads the snapshot of all the pages. A new error in another projec
 or in any vision, appears on the card and does not refuse the update. The data is
 in no export. See the [design](PORTFOLIO.md).
 
+## Share chosen milestones
+
+`etat-major export snapshot` writes the milestones you pick to one HTML file that
+anyone can open without État-major:
+
+```bash
+etat-major export snapshot --workspace path/to/workspace --project netlens \
+  --milestone m4 --milestone m5 --out roadmap.html
+```
+
+Add `--repo`, `--prs` and `--releases` to show the same states as this page. The file
+is a copy and never updates; its source revision tells an old copy from a new one. Read
+it before you send it. The [contract](contracts/cli-json.md#export-snapshot-html) lists
+what is shown and what is always left out.
+
 ## Add a legacy Codeman Planning tab
 
 Historical setup for the Codeman pilot. The current session host uses the [Paseo plugin](#open-planning-in-paseo).

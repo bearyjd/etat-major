@@ -1,4 +1,4 @@
-"""Export a read-only view as JSON without the optional web stack."""
+"""Export a read-only view as JSON, or chosen milestones as HTML, without the web stack."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from etat_major.planning_view import (
     load_planning_view,
     planning_payload,
 )
+from etat_major.roadmap_snapshot import SnapshotInputs, write_snapshot
 from etat_major.taskfile import TaskFileError
 from etat_major.understand_export import understand_document
 
@@ -29,6 +30,9 @@ def export_parser(parser: ArgumentParser) -> None:
         inputs_parser(target)
         _json_flag(target)
     _understand_parser(actions.add_parser("understand", help="print the Understand payload"))
+    _snapshot_parser(
+        actions.add_parser("snapshot", help="print chosen milestones as one HTML file to share")
+    )
 
 
 def _json_flag(parser: ArgumentParser) -> None:
@@ -55,6 +59,38 @@ def _understand_parser(parser: ArgumentParser) -> None:
     parser.add_argument("--include-files", action="store_true", help="list recorded file paths")
 
 
+def _snapshot_parser(parser: ArgumentParser) -> None:
+    parser.add_argument("--workspace", type=Path, required=True, help="intent workspace directory")
+    parser.add_argument("--project", required=True, help="project identifier in the workspace")
+    parser.add_argument(
+        "--milestone",
+        action="append",
+        required=True,
+        metavar="ID",
+        help="milestone to include; repeat it for more. Nothing else is included",
+    )
+    for flag, description in (
+        ("repo", "local repository for Git evidence"),
+        ("prs", "recorded pull request JSON"),
+        ("releases", "recorded release JSON"),
+        ("out", "new file to write instead of stdout; an existing one is refused"),
+    ):
+        parser.add_argument(f"--{flag}", type=Path, help=description)
+
+
+def _run_snapshot(args: Namespace) -> int:
+    inputs = SnapshotInputs(
+        args.workspace, args.project, tuple(args.milestone), args.repo, args.prs, args.releases
+    )
+    if write_snapshot(inputs, args.out):
+        print(
+            "warning: some records have problems, so the snapshot may be incomplete; "
+            "run etat-major workspace validate",
+            file=sys.stderr,
+        )
+    return 0
+
+
 def _run_understand(args: Namespace) -> int:
     inputs = PlanningInputs(
         args.workspace,
@@ -78,6 +114,8 @@ def _run_understand(args: Namespace) -> int:
 def run_export(args: Namespace) -> int:
     if args.action == "understand":
         return _run_understand(args)
+    if args.action == "snapshot":
+        return _run_snapshot(args)
     try:
         view = load_planning_view(inputs_from_args(args))
     except TaskFileError as exc:

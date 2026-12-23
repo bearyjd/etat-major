@@ -5,6 +5,7 @@ import subprocess
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from types import MappingProxyType
 
@@ -210,3 +211,44 @@ def load_git(
         raise TaskFileError(metadata, "metadata", detail) from None
     except (OSError, RecursionError, subprocess.TimeoutExpired):
         raise TaskFileError(metadata, "metadata", "cannot open local Git directory") from None
+
+
+@dataclass(frozen=True)
+class CommittedFiles:
+    """What HEAD holds under some folders, read without touching the working tree."""
+
+    oid: str
+    date: str  # the commit's UTC calendar date
+    blobs: Mapping[str, str | None]  # path -> blob ID, or None when it is not a regular file
+    staged: bool  # the index differs from HEAD under those folders
+
+
+def _committed_files(fd: int, folders: tuple[str, ...]) -> CommittedFiles | None:
+    oid = _resolve_commit(fd, "HEAD")
+    if oid is None:
+        return None
+    raw = _read(fd, ("log", "-1", "--no-show-signature", "--no-patch", "--format=%ct", oid, "--"))
+    day = datetime.fromtimestamp(int(raw), UTC).date().isoformat()
+    blobs: dict[str, str | None] = {}
+    paths = tuple(f"{folder}/" for folder in folders)
+    for entry in _read(fd, ("ls-tree", "-r", "-z", oid, "--", *paths)).split("\0"):
+        if entry:
+            meta, sep, path = entry.partition("\t")
+            mode, _, rest = meta.partition(" ")
+            blob = rest.removeprefix("blob ")
+            if not sep or not _OID.fullmatch(blob.removeprefix("commit ")):
+                raise ValueError("invalid Git tree output")
+            blobs[path] = blob if mode in ("100644", "100755") else None
+    compare = ("--literal-pathspecs", "diff-index", "--cached", "--quiet", "--no-ext-diff")
+    options = ("--no-textconv", "--ignore-submodules=all", oid, "--")
+    _, status = _git_result(fd, (*compare, *options, *paths), 1024, exit_codes=(0, 1))
+    return CommittedFiles(oid, day, MappingProxyType(blobs), status == 1)
+
+
+def load_committed_files(repo: Path, folders: tuple[str, ...]) -> CommittedFiles | None:
+    """Return what HEAD holds under the folders, or None when that cannot be read."""
+    try:
+        with _open_repository(repo) as fd:
+            return _committed_files(fd, folders)
+    except (OSError, ValueError, OverflowError, RecursionError, subprocess.TimeoutExpired):
+        return None
