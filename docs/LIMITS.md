@@ -17,6 +17,7 @@ Status: two sizes measured from real recordings, plus synthetic inputs at the ca
 | Roadmap snapshot | 256 KiB; 100 milestones; 20 features and 20 tasks per milestone | a larger file is refused; hidden rows are counted (`roadmap_snapshot.py`) |
 | Task context pack | 16,384 characters; 1,000 characters per field; 60 entries per section | what was cut is marked and counted (`context_pack.py`, `context_pack_text.py`) |
 | Context packs on the Planning page | 50 packs; 262,144 characters together; no further pack after 524,288 checked characters of record text | open tasks first; the others name the command (`context_pack_html.py`) |
+| Feature request import | 1 MiB; 50 requests; 500 characters of text, 120 of source name; 50 requests listed per feature | a larger input is refused; extra listed requests are counted (`request_import.py`, `request_view.py`) |
 | Vision diagram file | 48 KiB (`MAX_KIB` in `planning_diagrams.py`) | a larger file is named, not drawn |
 | Vision diagrams shown | 10 (`MAX_DIAGRAMS` in `planning_diagrams.py`) | the rest are counted |
 | Rows per list page | 25 (`PAGE` in `understand.py`) | symbol and file lists are paged |

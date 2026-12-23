@@ -23,6 +23,7 @@ OPERATIONS = {
     "research brief": "$feature workspace",
     "research import": "$answer",
     "research roadmap-preview": "$proposal project workspace",
+    "research requests propose": "$request-proposal workspace",
     "research review propose": "$review-proposal workspace",
     "research review revision": "$research-id workspace",
     "decision propose": "$decision-proposal workspace",
@@ -48,6 +49,7 @@ OPERATIONS = {
 }
 PASSTHROUGH = (
     "research roadmap-preview",
+    "research requests propose",
     "research review propose",
     "research review revision",
     "decision propose",
@@ -154,6 +156,7 @@ def guard_copy_inputs(args):
         "proposal",
         "milestone_proposal",
         "record_proposal",
+        "request_proposal",
         "expectations",
     )
     try:
