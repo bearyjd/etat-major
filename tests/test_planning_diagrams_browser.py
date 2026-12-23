@@ -6,8 +6,8 @@ from browser_support import Tab, launched, serving
 from etat_major import planning_diagrams
 from etat_major.planning_view import PlanningInputs, load_planning_view
 from etat_major.web import create_app
+from test_planning_diagrams import GROWING, sized, write_diagram, write_vision
 from test_planning_diagrams import diagram_workspace as diagram_workspace
-from test_planning_diagrams import write_diagram, write_vision
 
 SETTLED = """(() => {
   const all = [...document.querySelectorAll('figure[data-diagram]')];
@@ -173,6 +173,18 @@ def test_a_diagram_that_cannot_be_drawn_is_named_and_keeps_its_source(browser, d
         assert "diagrams/broken.mmd" in message and "could not be drawn" in message
         assert "line 2" in message
         assert tab.run("document.querySelector('figure details').open") is True
+
+
+def test_a_diagram_at_the_text_limit_draws(browser, diagram_workspace):
+    text = sized(planning_diagrams.MAX_CHARACTERS, GROWING["tabs"])
+    write_diagram(diagram_workspace, "at.mmd", text)
+    write_vision(diagram_workspace, "at.mmd")
+    with serving(app_for(diagram_workspace)) as origin:
+        tab = Tab(browser, 1280)
+        tab.open(origin + "/")
+        assert tab.wait(SETTLED) == ["drawn"]
+        shown = "document.querySelector('figure pre').textContent.length"
+        assert tab.run(shown) == planning_diagrams.MAX_CHARACTERS
 
 
 def test_a_diagram_cannot_restyle_or_cover_the_page(browser, diagram_workspace):

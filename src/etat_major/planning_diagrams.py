@@ -18,11 +18,14 @@ from etat_major.text_safety import public_text, safe_field
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-# Mermaid refuses text over 50,000 characters, so a larger file could never be drawn.
-MAX_KIB = 48
+MAX_KIB = 48  # of the file on disk
+# Mermaid's limit for the text it gets, in UTF-16 units: `maxTextSize` in assets/diagrams.js.
+MAX_CHARACTERS = 50_000
 MAX_DIAGRAMS = 10
 MERMAID_PATH = "assets/mermaid-13.0.0.min.js"
 _LOADER_PATH = "assets/diagrams.js"
+# The release in the name changes the address with every upgrade, so a browser may keep the file.
+_CACHE = {MERMAID_PATH: {"Cache-Control": "private, max-age=31536000, immutable"}}
 _ASSETS = {MERMAID_PATH: "vendor/mermaid/mermaid.min.js", _LOADER_PATH: "assets/diagrams.js"}
 _CLOSING_TAG = re.compile(r"</(?=[a-z]+>)", re.IGNORECASE)
 # Mermaid writes slanted shapes as id[/text/] and id[\text\]. Only a whole shape with no
@@ -102,7 +105,13 @@ def _read(root_fd: int, name: str) -> Diagram:
         return Diagram(name, problem="cannot be opened without following a symlink")
     if not text.strip():
         return Diagram(name, problem="the file is empty")
-    return Diagram(name, *_public_source(text))
+    source, redacted = _public_source(text)
+    # Tabs, escapes and redaction can make the text longer than the file.
+    size = len(source.encode("utf-16-le", "surrogatepass")) // 2
+    if size > MAX_CHARACTERS:
+        detail = f"it has {size:,} characters once tabs, escapes and redactions are written out"
+        return Diagram(name, problem=f"{detail}, and Mermaid draws at most {MAX_CHARACTERS:,}")
+    return Diagram(name, source, redacted)
 
 
 def load_diagrams(workspace: Path, project: str) -> Diagrams | None:
@@ -177,15 +186,20 @@ def page_headers(diagrams: Diagrams | None, headers: dict[str, str]) -> dict[str
 
 
 def register(app: FastAPI, headers: dict[str, str]) -> None:
-    """Serve the two packaged scripts, and nothing else, by exact path."""
+    """Serve the two packaged scripts, and nothing else, by exact path.
+
+    Both are read here, once, so files replaced under a running server cannot reach a browser
+    under this release's name.
+    """
     from fastapi import Response
 
-    def serve(resource: str):
-        def asset() -> Response:
-            data = files("etat_major").joinpath(resource).read_bytes()
-            return Response(data, media_type="text/javascript", headers=headers)
-
-        return asset
+    def serve(path: str, resource: str):
+        response = Response(
+            files("etat_major").joinpath(resource).read_bytes(),
+            media_type="text/javascript",
+            headers={**headers, **_CACHE.get(path, {})},
+        )
+        return lambda: response
 
     for path, resource in _ASSETS.items():
-        app.get(f"/{path}")(serve(resource))
+        app.get(f"/{path}")(serve(path, resource))
