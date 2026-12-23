@@ -378,6 +378,9 @@ def test_roadmap_over_its_size_cap_is_refused(demo, capsys, monkeypatch):
 
 
 def test_unpicked_records_do_not_use_up_the_size_cap(demo, capsys):
+    acceptance = [{"id": f"a{number}", "text": "x" * 250} for number in range(20)]
     for number in range(1000, 1130):
-        feature(demo, str(number), acceptance=["x" * 250] * 20)
-    assert "Title m1" in export(capsys, demo, "m1")
+        feature(demo, str(number), acceptance=acceptance)
+    text = visible(export(capsys, demo, "m1"))
+    # An invalid record would be dropped with this note, and would prove nothing here.
+    assert "Title m1" in text and "may be incomplete" not in text
