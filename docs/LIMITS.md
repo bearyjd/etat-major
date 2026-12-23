@@ -17,6 +17,7 @@ Status: two sizes measured from real recordings, plus synthetic inputs at the ca
 | Roadmap snapshot | 256 KiB; 100 milestones; 20 features and 20 tasks per milestone | a larger file is refused; hidden rows are counted (`roadmap_snapshot.py`) |
 | Plan import, read | 256 KiB per file; 4 MiB of Markdown; 2,000 files and folders; 8 folders deep; Markdown nested under 40 levels | `plan_source.py`, `plan_markdown.py`; a larger plan is refused |
 | Plan import, written | 20 features; 200 draft tasks; 20 items per record; 1,000 characters per field | more folders or tasks are refused, a longer task group is split, other items over a limit are listed (`plan_import.py`, `plan_fields.py`) |
+| Feature request import | 1 MiB; 50 requests; 500 characters of text, 120 of source name; 50 requests listed per feature | a larger input is refused; extra listed requests are counted (`request_import.py`, `request_view.py`) |
 | Vision diagram file | 48 KiB (`MAX_KIB` in `planning_diagrams.py`) | a larger file is named, not drawn |
 | Vision diagrams shown | 10 (`MAX_DIAGRAMS` in `planning_diagrams.py`) | the rest are counted |
 | Rows per list page | 25 (`PAGE` in `understand.py`) | symbol and file lists are paged |

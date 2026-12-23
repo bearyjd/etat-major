@@ -120,6 +120,17 @@ class Source(_Record):
     evidence: Evidence | None = None
 
 
+FindingRefText = Annotated[StrictStr, Field(pattern=r"^research:[0-9]+#[A-Za-z0-9_-]+$")]
+
+
+class Request(_Record):
+    """What marks a finding as a feature request. Its source URL is the finding's."""
+
+    origin: Text | None = None  # a source that is not a URL, such as "support call"
+    requested_on: CalendarDate | None = None
+    same_as: FindingRefText | None = None  # set only by a person's grouping patch
+
+
 class Finding(_Record):
     id: FindingId
     text: Text
@@ -129,6 +140,7 @@ class Finding(_Record):
     confidence: Literal["low", "medium", "high"] | None = None
     conflicts_with: tuple[FindingId, ...] = ()
     capability: Capability | None = None
+    request: Request | None = None
 
     @field_validator("evidence")
     @classmethod
@@ -145,7 +157,7 @@ class ResearchArtifact(_Identified):
     status: Literal["unreviewed", "reviewed", "superseded"]
     provenance: Literal["verified", "inferred", "ai-generated", "human"]
     sources: tuple[Source, ...]
-    findings: tuple[Finding, ...] = ()
+    findings: tuple[Finding, ...] = Field(default=(), validate_default=True)
     question: Text | None = None
     project: Project | None = None
     collected_by: Text | None = None
@@ -173,12 +185,23 @@ class ResearchArtifact(_Identified):
     def _require_dated_sources(
         cls, sources: tuple[Source, ...], info: ValidationInfo
     ) -> tuple[Source, ...]:
-        if not sources and (info.data.get("status"), info.data.get("provenance")) != (
-            "unreviewed",
-            "ai-generated",
+        # A person's record passes here only if it holds nothing but requests (below).
+        unreviewed = info.data.get("status") == "unreviewed"
+        if not sources and not (
+            unreviewed and info.data.get("provenance") in ("ai-generated", "human")
         ):
             raise ValueError("at least 1 dated source is required")
         return sources
+
+    @field_validator("findings")
+    @classmethod
+    def _unsourced_requests_only(
+        cls, findings: tuple[Finding, ...], info: ValidationInfo
+    ) -> tuple[Finding, ...]:
+        if info.data.get("sources") == () and info.data.get("provenance") == "human":
+            if not findings or any(finding.request is None for finding in findings):
+                raise ValueError("at least 1 dated source is required")
+        return findings
 
     def is_unsourced(self, finding: Finding) -> bool:
         """Computed, never stored: no source URL, or one that is not a dated source here."""

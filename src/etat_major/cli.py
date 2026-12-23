@@ -32,6 +32,7 @@ from etat_major.milestone_proposal import StaleMilestone, milestone_patch
 from etat_major.plan_cli import plan_parser, run_plan
 from etat_major.record_proposal import record_patch
 from etat_major.repo_index import load_repo_index
+from etat_major.request_cli import add_request_arguments, run_requests
 from etat_major.research_brief import BRIEF_TYPES, write_brief
 from etat_major.research_import import import_answer, preview_import
 from etat_major.research_review import StaleResearch, research_revision_of, review_patch
@@ -155,6 +156,7 @@ def _research_parser(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="print the patch the import would create and write nothing",
     )
+    add_request_arguments(paste, actions)
     _review_parser(actions.add_parser("review", help="prepare a source review as a patch"))
     preview = actions.add_parser(
         "roadmap-preview", help="validate a proposed roadmap and print a patch"
@@ -362,6 +364,8 @@ def _research(args: argparse.Namespace) -> int:
             write_brief(args.ref, args.workspace, args.out, args.type)
         elif args.action == "review":
             return _review(args)
+        elif args.action == "requests" or getattr(args, "requests", False):
+            run_requests(args)
         elif args.action == "roadmap-preview":
             sys.stdout.write(roadmap_preview(args.file, args.workspace, args.project))
         elif args.preview:

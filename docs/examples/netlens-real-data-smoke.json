@@ -10,6 +10,7 @@
   "research brief": {"status": 0, "data.written": true},
   "research import": {"status": 0, "data.status": "unreviewed", "data.provenance": "ai-generated"},
   "research roadmap-preview": {"status": 0, "data.lines.3": "+++ b/milestones/netlens/m98-roadmap.md"},
+  "research requests propose": {"status": 0, "data.lines.0": "diff --git a/research/0008-feature-requests.md b/research/0008-feature-requests.md"},
   "research review propose": {"status": 0, "data.lines.0": "diff --git a/research/0007-android-network-tools.md b/research/0007-android-network-tools.md"},
   "research review revision": {"status": 0, "data.lines.#": 1},
   "decision propose": {"status": 0, "data.lines.1": "new file mode 100644"},
