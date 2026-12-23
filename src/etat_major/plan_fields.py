@@ -1,0 +1,207 @@
+"""Shared field mapping for plan imports: what a source block becomes, and what is left.
+
+A tick in the source is an agent's or author's claim, never evidence, so it changes no
+status. Whatever no field takes becomes a note the command prints.
+"""
+
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+
+from etat_major.plan_markdown import Block, Section, flat, full_text, one_line, use
+from etat_major.plan_source import MAX_TEXT, refusal, storable_path
+from etat_major.roadmap_preview import _MAX_RECORDS
+from etat_major.text_safety import public_text, safe
+
+MAX_ITEMS = _MAX_RECORDS
+_SENTENCE_END = (".", ":", ";", "!", "?")
+
+
+@dataclass(frozen=True)
+class DraftTask:
+    title: str
+    items: tuple[str, ...]
+    source: str
+    lines: tuple[int, int]
+    ticked: int
+
+
+@dataclass
+class ProposedFeature:
+    """One Spec Kit feature folder or OpenSpec change, before it has an id."""
+
+    name: str
+    title: str
+    sources: list[str] = field(default_factory=list)
+    problem: str | None = None
+    outcome: str | None = None
+    acceptance: list[tuple[str, str]] = field(default_factory=list)
+    tasks: list[DraftTask] = field(default_factory=list)
+
+
+class Notes:
+    """What the import does not carry over, in source order."""
+
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def add(self, rel: str, reason: str, *, line: int | None = None, title: str = "") -> None:
+        # The heading comes from the source, so a path or credential in it is not repeated.
+        where = safe(public_text(rel), limit=300) + (f":{line}" if line else "")
+        shown = f'"{safe(public_text(title), limit=120)}": ' if title else ""
+        self.lines.append(f"{where}: {shown}{reason}")
+
+    def leftovers(self, rel: str, sections: list[Section]) -> None:
+        """List every heading no record holds, and every section with content left."""
+        if len(sections) == 1 and not sections[0].blocks:
+            self.add(rel, "the file is empty")
+        for section in sections:
+            left = sum(not block.used for block in flat(section.blocks))
+            title = section.title or ("empty heading" if section.level else "text before a heading")
+            if left:
+                count = f"{left} block{'s' if left > 1 else ''} with no matching field"
+                self.add(rel, count, line=section.line, title=title)
+            elif section.level and not section.kept:
+                self.add(rel, "heading not kept", line=section.line, title=title)
+
+
+def skip_files(files: list[str], notes: Notes) -> None:
+    """List the files left unread when a folder's main file has nothing to import."""
+    for rel in files:
+        notes.add(rel, "not read, because its folder was skipped")
+
+
+def find(sections: list[Section], title: str) -> Section | None:
+    return next((s for s in sections if s.title.casefold() == title.casefold()), None)
+
+
+def take_acceptance(
+    feature: ProposedFeature, notes: Notes, rel: str, rows: list[tuple[str, str, int]]
+) -> None:
+    """Keep the first 20 storable rows of id, text and line, and list the others."""
+    for item_id, text, line in rows:
+        reason = refusal(text)
+        if any(item_id == kept for kept, _ in feature.acceptance):
+            reason = "the id is repeated"
+        elif reason is None and len(feature.acceptance) >= MAX_ITEMS:
+            reason = f"over the {MAX_ITEMS}-item limit"
+        if reason:
+            notes.add(rel, f"{item_id}: {reason}", line=line)
+        else:
+            feature.acceptance.append((item_id, text))
+
+
+def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
+    """Join a section's own paragraphs and bullets while they fit in one field."""
+    joined = ""
+    full = False
+    for block in section.blocks:
+        if block.kind not in ("text", "item") or block.checkbox:
+            continue
+        text = full_text(block)
+        mark = " " if joined.endswith(_SENTENCE_END) else "; "
+        candidate = joined + mark + text if joined else text
+        reason = refusal(text)
+        if reason is None and (full or len(candidate) > MAX_TEXT):
+            full, reason = True, f"it does not fit in {MAX_TEXT} characters with the text before it"
+        reason = reason or refusal(candidate)
+        use(block)
+        if reason:
+            notes.add(rel, f"text: {reason}", line=block.line, title=section.title)
+        else:
+            joined = candidate
+    section.kept = bool(joined)
+    return joined or None
+
+
+def _group(section: Section) -> Section:
+    """The outermost heading below the document title, so a phase is one group."""
+    return next((s for s in reversed(section.lineage()) if s.level >= 2), section)
+
+
+def _grouped(sections: list[Section]) -> Iterator[tuple[Section, list[Block]]]:
+    groups: dict[int, tuple[Section, list[Block]]] = {}
+    for section in sections:
+        boxes = [block for block in flat(section.blocks) if block.checkbox]
+        if boxes:
+            group = _group(section)
+            groups.setdefault(id(group), (group, []))[1].extend(boxes)
+    yield from groups.values()
+
+
+def _group_items(boxes: list[Block], notes: Notes, rel: str) -> list[tuple[str, Block]]:
+    items: dict[str, Block] = {}
+    for box in boxes:
+        text = full_text(box, own=box.checkbox[1])
+        reason = "the group repeats it" if text in items else refusal(text)
+        use(box)
+        if reason:
+            notes.add(rel, f"task item: {reason}", line=box.line)
+        else:
+            items[text] = box
+            if box.checkbox[0] not in ("", "x", "X"):
+                notes.add(rel, "checkbox mark not kept", line=box.line, title=box.checkbox[0])
+    return list(items.items())
+
+
+def draft_tasks(name: str, sections: list[Section], notes: Notes, rel: str) -> list[DraftTask]:
+    """Turn each headed group of checkboxes into draft tasks of at most 20 items."""
+    tasks = []
+    for group, boxes in _grouped(sections):
+        title = f"{name}: {group.title or 'Tasks'}"
+        reason = refusal(title.removeprefix(name)) or refusal(title[-MAX_TEXT:])
+        if reason or len(title) > MAX_TEXT - 20:
+            notes.add(rel, f"group title: {reason or 'it is too long'}", line=group.line)
+            title = f"{name}: Tasks"
+        items = _group_items(boxes, notes, rel)
+        group.kept = bool(items)
+        parts = [items[at : at + MAX_ITEMS] for at in range(0, len(items), MAX_ITEMS)]
+        for number, part in enumerate(parts, 1):
+            suffix = f" ({number} of {len(parts)})" if len(parts) > 1 else ""
+            tasks.append(
+                DraftTask(
+                    title + suffix,
+                    tuple(text for text, _ in part),
+                    rel,
+                    (part[0][1].line, part[-1][1].line),
+                    sum(box.checkbox[0] in ("x", "X") for _, box in part),
+                )
+            )
+    return tasks
+
+
+def usable_folder(rel: str, notes: Notes) -> bool:
+    if storable_path(rel):
+        return True
+    notes.add(rel, "the name has characters a source path cannot keep")
+    return False
+
+
+def _folder_title(name: str, notes: Notes, rel: str) -> str:
+    """Return the folder name, or a readable form of it that a research brief accepts."""
+    if refusal(name, file_names=False) is None:
+        return name
+    words = re.sub(r"[-_.]+", " ", name).strip()
+    title = "Imported feature" if refusal(words, file_names=False) else words
+    notes.add(rel, f'folder name: a research brief would refuse it, so the title is "{title}"')
+    return title
+
+
+def feature_title(name: str, sections: list[Section], prefix: str, notes: Notes, rel: str) -> str:
+    """Take the document heading without its template prefix, else the folder name.
+
+    A project's research brief holds every title and is refused whole over one of them, so
+    a title gets the brief's own check, which also refuses file names.
+    """
+    heading = next((s for s in sections if s.level == 1), None)
+    if heading is None:
+        return _folder_title(name, notes, rel)
+    heading.kept = True
+    title = one_line(re.sub(prefix, "", heading.title, flags=re.IGNORECASE))
+    if not title:
+        return _folder_title(name, notes, rel)
+    reason = refusal(title, file_names=False)
+    if reason:
+        notes.add(rel, f"title: {reason}", line=heading.line)
+        return _folder_title(name, notes, rel)
+    return title

@@ -20,7 +20,7 @@ command results and errors. Help uses the regular CLI help format.
 | `components seed --root DIR --project P --out FILE` | [`etat-major/components-seed@1`](schemas/components-seed.schema.json) | The project, the created file's basename, and the proposed component IDs in file order. Use `--proposal-for FILE` in place of `--out FILE` to propose additions to an existing model. |
 | `workspace validate --workspace D` | [`etat-major/workspace-validate@1`](schemas/workspace-validate.schema.json) | Empty object. Validation results appear in `issues`. |
 
-The propose and preview commands (`research import --preview`, `research import --requests`, `research requests propose`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`) print a patch and are not in this table. See [research and decision proposals](research-decision-proposals.md).
+The propose and preview commands (`research import --preview`, `research import --requests`, `research requests propose`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`, `plan propose`) print a patch and are not in this table. See [research and decision proposals](research-decision-proposals.md) and [plan import](plan-import.md).
 
 Each schema uses JSON Schema Draft 2020-12 and can be validated locally.
 

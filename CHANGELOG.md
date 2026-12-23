@@ -75,6 +75,11 @@ requests (the `request` key, or a `human` record without sources).
   changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
   `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
   schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
+- `plan propose DIR` reads a local Spec Kit or OpenSpec project folder and prints a patch of new
+  records. It writes nothing. Features are always `proposed` and tasks always `draft`, even when the
+  source ticks them. Each record names its source path. Everything not carried over is listed on
+  stderr. Draft tasks need `--owner` and `--initiative`. A title that would stop the project's
+  research brief is replaced and listed. See the [contract](docs/contracts/plan-import.md).
 - The loopback Discover and Planning pages show what changed in a reviewed research record, a
   decided Decision, or an accepted feature or task since the commit that recorded the review: a
   short diff, "Unchanged", or `unverified` with a reason when Git cannot tell. Redaction in the

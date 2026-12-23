@@ -29,6 +29,7 @@ from etat_major.floorplan import load_graph
 from etat_major.floorplan_runner import floorplan_parser, run_floorplan_cli
 from etat_major.gradle_cli import run_gradle
 from etat_major.milestone_proposal import StaleMilestone, milestone_patch
+from etat_major.plan_cli import plan_parser, run_plan
 from etat_major.record_proposal import record_patch
 from etat_major.repo_index import load_repo_index
 from etat_major.request_cli import add_request_arguments, run_requests
@@ -106,6 +107,7 @@ def _parser() -> argparse.ArgumentParser:
     _research_parser(sub.add_parser("research", help="prepare and import manual research"))
     _milestone_parser(sub.add_parser("milestone", help="propose a change to an existing milestone"))
     _record_parser(sub.add_parser("record", help="propose a change to an existing task or feature"))
+    plan_parser(sub.add_parser("plan", help="propose records from a Spec Kit or OpenSpec folder"))
     _gradle_parser(sub.add_parser("gradle", help="inspect recorded Gradle dependencies"))
     components_parser(sub.add_parser("components", help="inspect and seed component models"))
     floorplan_parser(sub.add_parser("floorplan", help="run a pinned deterministic Floorplan step"))
@@ -436,6 +438,7 @@ def main(argv: list[str] | None = None) -> int:
         "research": _research,
         "milestone": _milestone,
         "record": _record,
+        "plan": run_plan,
         "progress": _progress,
         "workspace": _workspace_validate,
         "gradle": run_gradle,
