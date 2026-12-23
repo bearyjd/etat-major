@@ -12,11 +12,20 @@
 4. **Most planning tools can hand a stakeholder a view of the plan.** État-major cannot.
 5. **More features are a risk.** The skeptic run argued for a freeze: upkeep nobody benefits from is why traceability and decision records get dropped [S14, S15]. So each item below must save a reader work and must not add a mandatory field.
 
-## Before any of this
+## Proposed order
 
-The items already approved on 2026-12-22 come first, then their releases, then one real research loop and the two-reviewer pilot in the delivery roadmap. If the pilot shows a different problem, it outranks this list.
+This order joins the features below with the plugin's own [proposed roadmap](https://github.com/bearyjd/paseo-etat-major/pull/150), which is also not adopted yet. The features approved on 2026-12-22 are merged but not released.
 
-## Now: make review and sharing work
+| Order | Work | Where |
+| --- | --- | --- |
+| 1. Prove what exists | Fix review findings, release plugin v0.12.0 and then exporter v0.9.0, run one real research loop and the two-reviewer pilot. | Both, mostly a person's work |
+| 2. Finish the change loop | Draft pull requests for acceptance and dependency edits. Follow every proposal. Show when merged work has not reached the workspace. Start a proposal from a finding. | Plugin (its items 6 to 9) |
+| 3. Review and share | N1, then N2 and N3. | Core first. The plugin can show N1 and N2 once the core exports them. |
+| 4. Close the proof gap | X1 and X2, then X3 and X4. | Core first |
+
+If the pilot shows a different problem, that problem outranks steps 2 to 4. N1 leads step 3 because it is the only addition the skeptic run supported, and the plugin's own item for it waits on the core.
+
+## Step 3: make review and sharing work
 
 | # | Feature | Problem | Who has it, and demand | Done when |
 | --- | --- | --- | --- | --- |
@@ -24,7 +33,7 @@ The items already approved on 2026-12-22 come first, then their releases, then o
 | N2 | **Task context pack.** Copy one Markdown block for a task: goal, acceptance items, decisions with rejected options, constraints, evidence so far and open questions. | Settled choices get lost between agent sessions. Today's handoff carries a session link, not the reasoning. | Requests for file-backed handoffs [S8, S9]. | A person starts a session from the pack without reopening the records. Unreviewed content keeps its label. |
 | N3 | **Shareable roadmap snapshot.** Export chosen milestones to one self-contained HTML or Markdown file with the source revision and date. Private research is left out unless picked. | People keep a second roadmap just to show others. | ProductPlan exports PDF, PNG and XLS. airfocus shares filtered links. Jira users asked about PDF export and outside sharing [S10 to S13]. | A test proves that nothing unpicked is in the file. The page shows its revision, so an old copy is recognizable. |
 
-## Next: close the proof gap
+## Step 4: close the proof gap
 
 | # | Feature | Problem | Who has it, and demand | Done when |
 | --- | --- | --- | --- | --- |
@@ -63,7 +72,7 @@ The skeptic run named three existing parts as weakest: the kanban as a daily des
 
 ## Decisions for the maintainer
 
-1. Adopt N1 to N3 as the next milestone, trim it, or wait for the pilot?
+1. Adopt the proposed order, including the pilot before any new feature?
 2. X1: should a test name an acceptance item through a JUnit property, or through a stored link on the checkpoint?
 3. N3: HTML, Markdown or both?
 4. X3: Spec Kit or OpenSpec first?
