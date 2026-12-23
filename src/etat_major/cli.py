@@ -116,7 +116,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     validate.add_argument("--workspace", type=Path, required=True)
     serve_parser(sub.add_parser("serve", help="serve one read-only Planning view on loopback"))
-    export_parser(sub.add_parser("export", help="print a read-only view as JSON"))
+    export_parser(sub.add_parser("export", help="print a read-only view as JSON or HTML"))
     for command in (trace, index, dlist, progress, validate):
         command.add_argument("--format", choices=("json", "text"), default="text")
     return parser

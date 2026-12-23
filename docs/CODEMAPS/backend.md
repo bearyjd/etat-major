@@ -20,6 +20,8 @@ milestone propose      cli._milestone         milestone_proposal.milestone_patch
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
 export planning|discover|understand --json
                        export_cli.run_export  versioned local exports without the web extra
+export snapshot        export_cli._run_snapshot  roadmap_snapshot (chosen milestones only) -> roadmap_snapshot_html.render;
+                                             record_state (HEAD and uncommitted records)
 gradle deps|drift      gradle_cli.run_gradle gradle.load_dependencies; drift: floorplan.load_graph(architecture=True),
                                              trail.load_wiring, gradle_drift.compare_dependencies
 components validate|map|coverage|seed
