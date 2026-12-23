@@ -20,7 +20,7 @@ command results and errors. Help uses the regular CLI help format.
 | `components seed --root DIR --project P --out FILE` | [`etat-major/components-seed@1`](schemas/components-seed.schema.json) | The project, the created file's basename, and the proposed component IDs in file order. Use `--proposal-for FILE` in place of `--out FILE` to propose additions to an existing model. |
 | `workspace validate --workspace D` | [`etat-major/workspace-validate@1`](schemas/workspace-validate.schema.json) | Empty object. Validation results appear in `issues`. |
 
-The propose and preview commands (`research import --preview`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`) print a patch and are not in this table. See [research and decision proposals](research-decision-proposals.md).
+The propose and preview commands (`research import --preview`, `research import --requests`, `research requests propose`, `research roadmap-preview`, `research review propose`, `decision propose`, `milestone propose`, `record propose`) print a patch and are not in this table. See [research and decision proposals](research-decision-proposals.md).
 
 Each schema uses JSON Schema Draft 2020-12 and can be validated locally.
 
@@ -232,7 +232,18 @@ built by `discover_view.discover_payload` from the view dataclasses, so keys
 mirror them: `research`, `decisions`, `omitted_research`, `omitted_decisions`,
 `issue_count` and `query` (always empty in an export). Dates (`source_date`,
 `decided_on`) are ISO 8601 strings or `null`. Each finding's `kind` is its source's kind (`reddit`, `github-issue`, `docs`, `article`, `store-review`, `ux` or `other`), or `null` when the finding has no dated source or its source has no kind. A finding's optional `capability` is shown on the Discover page only and is not in this export. Decision `alternatives` are
-`[option, why_not]` pairs. Text is already sanitized for display (see the
+`[option, why_not]` pairs.
+
+Imported [feature requests](research-decision-proposals.md) add two optional keys, absent when a
+workspace has none. A finding that is a request has `request` with `origin`, `requested_on` and
+`same_as` (each may be `null`); its `source_date`, when sourced, is its own request date. The
+document has `requests_by_feature`: one entry per feature that lists a request, ordered by project
+and feature ID, with `feature`, `title`, `context_count`, `requests` (at most 50, in record order)
+and `omitted_requests`. `context_count` is context only: it is never a priority or a score, and
+nothing is ordered by it. Each request has `ref`, `text`, `source`, `origin`, `requested_on`,
+`unsourced`, `same_as`, `status` and `provenance`.
+
+Text is already sanitized for display (see the
 line-break rule under [Stability and input
 handling](#stability-and-input-handling)); Discover also redacts what would read
 as a location once line breaks and controls are escaped. Output is

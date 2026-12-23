@@ -21,7 +21,8 @@
     "omitted_research": {"type": "integer", "minimum": 0},
     "omitted_decisions": {"type": "integer", "minimum": 0},
     "issue_count": {"type": "integer", "minimum": 0},
-    "query": {"type": "string"}
+    "query": {"type": "string"},
+    "requests_by_feature": {"type": "array", "items": {"$ref": "#/$defs/requestGroup"}}
   },
   "$defs": {
     "reviewChanges": {
@@ -51,7 +52,60 @@
         "source": {"$ref": "#/$defs/nullableString"},
         "source_date": {"$ref": "#/$defs/nullableDate"},
         "unsourced": {"type": "boolean"},
-        "kind": {"enum": ["reddit", "github-issue", "docs", "article", "store-review", "ux", "other", null]}
+        "kind": {"enum": ["reddit", "github-issue", "docs", "article", "store-review", "ux", "other", null]},
+        "request": {"$ref": "#/$defs/requestInfo"}
+      }
+    },
+    "requestInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "requested_on", "same_as"],
+      "properties": {
+        "origin": {"$ref": "#/$defs/nullableString"},
+        "requested_on": {"$ref": "#/$defs/nullableDate"},
+        "same_as": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "text",
+        "source",
+        "origin",
+        "requested_on",
+        "unsourced",
+        "same_as",
+        "status",
+        "provenance"
+      ],
+      "properties": {
+        "ref": {"type": "string"},
+        "text": {"type": "string"},
+        "source": {"$ref": "#/$defs/nullableString"},
+        "origin": {"$ref": "#/$defs/nullableString"},
+        "requested_on": {"$ref": "#/$defs/nullableDate"},
+        "unsourced": {"type": "boolean"},
+        "same_as": {"$ref": "#/$defs/nullableString"},
+        "status": {"enum": ["unreviewed", "reviewed", "superseded"]},
+        "provenance": {"enum": ["verified", "inferred", "ai-generated", "human"]}
+      }
+    },
+    "requestGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feature", "title", "context_count", "requests", "omitted_requests"],
+      "properties": {
+        "feature": {"type": "string"},
+        "title": {"type": "string"},
+        "context_count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Context only. Never a priority or a score."
+        },
+        "requests": {"type": "array", "items": {"$ref": "#/$defs/request"}},
+        "omitted_requests": {"type": "integer", "minimum": 0}
       }
     },
     "research": {
