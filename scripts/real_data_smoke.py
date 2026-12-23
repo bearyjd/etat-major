@@ -28,6 +28,7 @@ OPERATIONS = {
     "decision propose": "$decision-proposal workspace",
     "milestone propose": "$milestone-proposal project workspace",
     "record propose": "$record-proposal project workspace",
+    "task context": "$task workspace repo prs releases",
     "gradle deps": "root",
     "gradle drift": "root graph trail",
     "components validate": "workspace",
@@ -52,6 +53,7 @@ PASSTHROUGH = (
     "decision propose",
     "milestone propose",
     "record propose",
+    "task context",
     "export snapshot",
 )
 SELECTOR = re.compile(

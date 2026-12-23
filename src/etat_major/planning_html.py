@@ -8,6 +8,7 @@ from html import escape
 from typing import TYPE_CHECKING
 
 from etat_major.acceptance_tests import acceptance_tests_section
+from etat_major.context_pack_html import PACK_STYLE, pack_details
 from etat_major.freshness import freshness_notice
 from etat_major.manual_review import MANUAL_REVIEW_LABEL
 from etat_major.planning_architecture import ARCHITECTURE_NOTE, architecture_section
@@ -292,7 +293,7 @@ def _task_section(
                 view.manual_review,
                 execution[row.id],
                 planning_origin,
-                dependencies.task(row.id),
+                dependencies.task(row.id) + pack_details(view._context_packs, row.id),
             )
             for row in view.tasks
         ],
@@ -346,7 +347,8 @@ def render(
     tests = acceptance_tests_section(view.acceptance_tests, _acceptance_texts(view))
     jump += '<a href="#acceptance-tests">Acceptance tests</a>' if tests else ""
     jump += '<a href="#diagrams">Diagrams</a>' if diagrams else ""
-    style = _STYLE + (DIAGRAM_STYLE if diagrams else "") + (_UPDATE_STYLE if status else "")
+    style = _STYLE + PACK_STYLE + (DIAGRAM_STYLE if diagrams else "")
+    style += _UPDATE_STYLE if status else ""
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'

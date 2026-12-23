@@ -17,6 +17,8 @@ from etat_major.acceptance_tests import (
 )
 from etat_major.components import MAX_PROJECT_ID_LENGTH, ComponentModel, load_components
 from etat_major.components_seed import PROPOSAL_KIND
+from etat_major.context_pack_html import ContextPacks, build_packs
+from etat_major.context_pack_records import PackSource
 from etat_major.discover_view import DiscoverView, build_discover_page
 from etat_major.evidence import (
     ArchitectureIndexes,
@@ -149,6 +151,7 @@ class PlanningView:
     _outside_links: Mapping[str, int] | None = field(default=None, repr=False, compare=False)
     _checkpoint_links: CheckpointLinks | None = field(default=None, repr=False, compare=False)
     _portfolio: Portfolio | None = field(default=None, repr=False, compare=False)
+    _context_packs: ContextPacks | None = field(default=None, repr=False, compare=False)
     _junit_digest: str | None = field(default=None, repr=False, compare=False)
     _refresh_diagnostics: RefreshDiagnostics | None = field(default=None, repr=False, compare=False)
 
@@ -393,6 +396,9 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
     recorded_tests = None
     if junit is not None:  # the inventory still holds features that repeat an id
         recorded_tests = match_tests(inventory.features, junit, git.head, project=project)
+    evidence_inputs = tuple((row.label, row.status) for row in sources)
+    problems = bool(ws.issues or ws.omitted_issues or shared)
+    pack_source = PackSource(inventory, report, recorded_tests, git.head, evidence_inputs, problems)
     portfolio = None
     if log is not None:
         portfolio = build_portfolio(inputs.workspace, inventory, project, (report, roadmap), log)
@@ -419,6 +425,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         _outside_links=outside_link_counts(ws.features),
         _checkpoint_links=checkpoint_links(ws, project),
         _portfolio=portfolio,
+        _context_packs=build_packs(pack_source, project),
         _refresh_diagnostics=refresh.snapshot(),
     )
 

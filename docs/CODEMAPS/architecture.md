@@ -36,4 +36,4 @@ Gradle settings/build scripts ---------> gradle.py (+gradle_parse/_settings/_plu
 - No network or HTTP client calls; no model/API calls; web server listens on 127.0.0.1 only.
 - No agent start, queue or schedule: Paseo owns interactive sessions and Meute owns unattended work. No credential handling.
 - No Gradle execution (scripts are parsed, never run); no `trail init`.
-- Derived state (running/review/verified, drift tiers) computed, never written. Writes only: `research brief|import` (`write_new_text`), `components seed --out`, runner outputs inside the supplied copy.
+- Derived state (running/review/verified, drift tiers) computed, never written. Writes only: `research brief|import` and `task context --out` (`write_new_text`), `components seed --out`, runner outputs inside the supplied copy.

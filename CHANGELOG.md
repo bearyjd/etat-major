@@ -68,6 +68,13 @@ key. Remove the key before rolling back.
   changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
   `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
   schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
+- `task context task:<project>/<id>` prints one Markdown context pack for a task: goal,
+  acceptance items, linked decisions with the options not chosen, cited research, constraints,
+  evidence so far and open questions. The Planning page shows the same text per task to copy.
+  Each statement names its record, record text is always quoted, and missing or cut parts are
+  stated. It is only text for a person to copy: nothing is sent, started or queued. An unknown
+  task exits 2. The JSON exports are unchanged.
+  Contract: [`task context`](docs/contracts/cli-json.md#task-context-markdown).
 
 ### Changed
 
