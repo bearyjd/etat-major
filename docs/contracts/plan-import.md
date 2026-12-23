@@ -65,14 +65,15 @@ inside a file, the line number. It covers:
 - items refused one by one: over a limit, a repeated ID, control or formatting characters, or a
   hit in the redaction check (an address, an absolute path, a URL or a credential). The text itself
   is not repeated;
-- text that ends in a credential label with its separator, such as `api-key:`, and the heading,
-  paragraph or list item right after it, also in the next section. This covers requirements, task
-  items, titles, `**Input**`, `## Why` and `## What Changes`. An ordinary line such as
-  `Rotate these tokens:` therefore also costs the item after it. An empty item, with or without a
-  checkbox, does not separate the two. `## Why` and `## What Changes` leave out checkbox items and
-  everything under them, so there these do not separate the two either, also when the label itself
-  is in one. An item is refused whole when a plain sub-item joined into it
-  comes right after a label;
+- text that the check recognizes as ending in a credential label with its separator, such as
+  `api-key:`, and the heading, paragraph or list item after it. This is best effort: a label and
+  its value in two places can still be imported, and
+  [the known examples](#the-redaction-check) are not a complete list. An ordinary line such as
+  `Rotate these tokens:` also costs the item after it. The check looks past empty items. Under
+  `## Why` and `## What Changes` it also looks past checkbox items, which those fields leave out,
+  and it can refuse a later paragraph that starts with `:`, `=` or `is` when the label before it
+  was left out. An item is refused whole when the check finds a label before a plain sub-item
+  joined into it;
 - a task group's heading that cannot stand in the task's title;
 - folders without a `spec.md` or `proposal.md`, and folders left out by `--only`, each as one line;
 - every file of a folder whose `spec.md` or `proposal.md` has nothing to import, while another
@@ -85,7 +86,7 @@ inside a file, the line number. It covers:
 The check reads the text as written, then again without the marks Markdown puts inside words. It
 lets a match through only when all of it is an ordinary relative file name or path, such as
 `src/history/schema.kt`, because plans use them on most lines, or an ordinary hyphenated word. It
-refuses:
+looks for these and refuses what it recognizes:
 
 - a credential word with a value after `:`, `=` or `is`, such as `api-key: ...`,
   `CLIENT_SECRET=...` or `**access key**: ...`. The words are `password`, `passwd`, `passphrase`,
@@ -104,7 +105,8 @@ Add refused items by hand. A heading, file name or folder name that the check re
 folder, named after a host or credential is not imported, because its source path would name it.
 
 The check is best effort and does not find every credential. Read the patch before applying it.
-These are the shapes known to be kept:
+These are known examples of what is still kept. The list is not complete, and other shapes are kept
+too:
 
 - a value with no label: a password or key of under 32 characters in no format the check knows, or
   words of lowercase letters joined by hyphens, at any length;
@@ -119,7 +121,9 @@ These are the shapes known to be kept:
 - a value after a file name and a colon, as in `password.txt: ...`, which reads like a note on the
   file. With `=` it is refused;
 - a label and a value in two places, when the label has no separator (the heading `API key`, then an
-  item with the value), when the label is in a code or HTML block, when other text stands between
+  item with the value), when a quote, bracket or other mark follows the separator (an item
+  `Set "api-key:"`, `(api-key:)`, `[api-key:](x.md)` or `api-key: <!-- x -->`, then an item with the
+  value), when the label is in a code or HTML block, when other text stands between
   them, or when they are in different files. A heading is other text, and so is a checkbox item,
   except under `## Why` and `## What Changes` as described above;
 - a value whose only label is the folder name or a requirement ID: an item or feature title with

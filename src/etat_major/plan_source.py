@@ -49,16 +49,20 @@ def storable_path(rel: str) -> bool:
 
 
 def _mark_after_labels(sections: list[Section]) -> list[Section]:
-    """Mark each heading and block whose text comes right after a credential label."""
+    """Mark each heading and block whose text comes right after a credential label.
+
+    A heading may stand inside a list item, and the rest of that item still belongs to the
+    section before it. The parts are therefore read by their place in the source.
+    """
+    parts = [part for section in sections for part in (section, *flat(section.blocks))]
     announced = False
-    for section in sections:
-        parts = [(section, section.title), *((block, block.text) for block in flat(section.blocks))]
-        for part, text in parts:
-            box = part.checkbox if isinstance(part, Block) else None
-            # An empty item, also one with a checkbox, or a code block does not end the label.
-            if (box[1] if box else text).strip():
-                part.after_label = announced
-                announced = announces_value(text)
+    for part in sorted(parts, key=lambda part: part.place):
+        text = part.text if isinstance(part, Block) else part.title
+        box = part.checkbox if isinstance(part, Block) else None
+        # An empty item, also one with a checkbox, or a code block does not end the label.
+        if (box[1] if box else text).strip():
+            part.after_label = announced
+            announced = announces_value(text)
     return sections
 
 

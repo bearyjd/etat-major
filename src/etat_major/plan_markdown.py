@@ -29,6 +29,7 @@ class Block:
     children: list["Block"] = field(default_factory=list)
     used: bool = False
     after_label: bool = False  # the text before it announces a credential
+    place: int = 0  # where its text stands in the source, counted in tokens
 
     @property
     def checkbox(self) -> tuple[str, str] | None:
@@ -46,6 +47,7 @@ class Section:
     blocks: list[Block] = field(default_factory=list)
     kept: bool = False  # whether a record holds the title
     after_label: bool = False  # the title may be a credential, so it is not printed
+    place: int = 0  # where its title stands in the source, counted in tokens
 
     def lineage(self) -> list["Section"]:
         """This section and the ones that contain it, innermost first."""
@@ -123,7 +125,7 @@ def parse_sections(text: str) -> list[Section]:
     sections = [Section(0, "", 1)]
     items: list[Block] = []
     heading = False
-    for token in _tokens(text):
+    for place, token in enumerate(_tokens(text)):
         line = token.map[0] + 1 if token.map else 0
         blocks = items[-1].children if items else sections[-1].blocks
         if token.type == "heading_open":
@@ -137,11 +139,11 @@ def parse_sections(text: str) -> list[Section]:
         elif token.type == "list_item_close":
             items.pop()
         elif token.type == "inline" and heading:
-            sections[-1].title = one_line(token.content)
+            sections[-1].title, sections[-1].place = one_line(token.content), place
         elif token.type == "inline" and items and not (items[-1].text or items[-1].children):
-            items[-1].text = token.content
+            items[-1].text, items[-1].place = token.content, place
         elif token.type == "inline":
-            blocks.append(Block("text", line, token.content))
+            blocks.append(Block("text", line, token.content, place=place))
         elif token.type in ("fence", "code_block", "html_block"):
             if token.type == "fence":
                 _check_fence(token, lines)

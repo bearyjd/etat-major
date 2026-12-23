@@ -142,11 +142,11 @@ requests (the `request` key, or a `human` record without sources).
 - `plan propose` no longer joins a folder name such as `db_password` and a task group's heading into
   a title that reads as a credential. The heading is listed without its text, and the title is, for
   example, `Tasks for add-api-key, group 1`. A folder name of 32 characters or more with digits is
-  written with spaces in task titles. A label at the end of an item, heading or paragraph
-  (`api-key:`) is refused together with the text right after it, and `secretKey`, `clientKey`,
-  `signingKey` and `encryptionKey` count as labels. Exit codes are unchanged. The
-  [contract](docs/contracts/plan-import.md#the-redaction-check) lists the credential shapes that are
-  still kept.
+  written with spaces in task titles. A label that the check recognizes at the end of an item, heading
+  or paragraph (`api-key:`) is refused together with the text after it, and `secretKey`,
+  `clientKey`, `signingKey` and `encryptionKey` count as labels. Exit codes are unchanged. The
+  [contract](docs/contracts/plan-import.md#the-redaction-check) lists known examples of credential
+  shapes that are still kept. The list is not complete, so read the patch first.
 - `scripts/real_data_smoke.py` exits 2 when `--plan` and `--copy` overlap, before it runs anything.
 - `research review propose` accepts the source date that is already recorded for a URL. It compared
   the date with the quoted text that the importers store, so it refused every such confirmation.

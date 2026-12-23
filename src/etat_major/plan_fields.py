@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from etat_major.plan_markdown import Block, Section, flat, follows_label, full_text, one_line, use
-from etat_major.plan_private import WITHHELD, announces_value, shown_path, shown_text
+from etat_major.plan_private import WITHHELD, announces_value, is_private, shown_path, shown_text
 from etat_major.plan_source import MAX_TEXT, refusal, storable_path
 from etat_major.roadmap_preview import _MAX_RECORDS
 
@@ -18,6 +18,8 @@ UNSTORABLE_NAME = (
     "the name has characters a source path cannot keep, or looks like a host or credential"
 )
 Row = tuple[str, str, int, bool]  # id, text, line and whether it follows a credential label
+_SPLIT = "it is or follows a credential label"
+_SEPARATOR = re.compile(r"[:=]|\bis\b", re.IGNORECASE)
 _SENTENCE_END = (".", ":", ";", "!", "?")
 
 
@@ -83,7 +85,7 @@ def find(sections: list[Section], title: str) -> Section | None:
 def text_refusal(text: str, after_label: bool, *, file_names: bool = True) -> str | None:
     """Say why text cannot be stored, also when it is one half of a split credential."""
     if after_label or announces_value(text):
-        return "it is or follows a credential label"
+        return _SPLIT
     return refusal(text, file_names=file_names)
 
 
@@ -110,7 +112,7 @@ def _carry_labels(blocks: list[Block], announced: bool = False, left_out: bool =
     for block in blocks:
         skipped = left_out or block.checkbox is not None
         if skipped:
-            announced = announced or announces_value(block.text)
+            announced = announced or block.after_label or announces_value(block.text)
         elif block.text.strip():
             block.after_label = block.after_label or announced
             announced = announces_value(block.text)
@@ -118,23 +120,54 @@ def _carry_labels(blocks: list[Block], announced: bool = False, left_out: bool =
     return announced
 
 
+def _joined(before: str, text: str) -> str:
+    mark = " " if before.endswith(_SENTENCE_END) else "; "
+    return before + mark + text if before else text
+
+
+def _refused_label(before: str, text: str) -> str:
+    """Return the text to check later blocks against, after ``text`` was left out of a field.
+
+    `db password` may be left out because it follows a label, and still be the label of a
+    later `= value`. ``before`` is the earlier text like that, or else the field so far.
+    """
+    if announces_value(text) or refusal(text):
+        # The credential in it is over, but its last words may be a label of their own.
+        before, text = "", _SEPARATOR.split(text)[-1][-MAX_TEXT:].strip()
+    label = is_private(_joined(text, "= x"))
+    if not label and not is_private(_joined(_joined("token", text), "x")):
+        return ""  # neither a label nor a separator alone, so the longer text is not read
+    whole = _joined(before, text)
+    if is_private(whole):
+        return ""
+    if label:
+        return text  # without the text before it, so this stays short
+    return whole if is_private(_joined(whole, "x")) else ""
+
+
 def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
     """Join a section's own paragraphs and bullets while they fit in one field."""
-    joined = ""
+    joined = waiting = ""
     full = announced = False
     _carry_labels(section.blocks)
     for block in section.blocks:
         if block.kind not in ("text", "item") or block.checkbox:
             continue
         text = full_text(block)
-        mark = " " if joined.endswith(_SENTENCE_END) else "; "
-        candidate = joined + mark + text if joined else text
+        candidate = _joined(joined, text)
         # Joining an item with its sub-items can form a label that no single block holds.
         reason = text_refusal(text, announced or follows_label(block))
         announced = announces_value(text) if text else announced
         if reason is None and (full or len(candidate) > MAX_TEXT):
             full, reason = True, f"it does not fit in {MAX_TEXT} characters with the text before it"
         reason = reason or refusal(candidate)
+        if reason is None and waiting:
+            after = _joined(waiting, text)
+            # A block of only `=` or `is` leaves the value to the block after it.
+            split = is_private(after) or is_private(_joined(after, "x"))
+            reason = _SPLIT if split else None
+        if reason and text and not full:
+            waiting = _refused_label(waiting or joined, text) or waiting
         use(block)
         if reason:
             notes.add(rel, f"text: {reason}", line=block.line, title=section.title)
