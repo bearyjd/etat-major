@@ -59,6 +59,8 @@ inside a file, the line number. It covers:
   `REMOVED Requirements` headings are not listed when their content is imported, because the
   record's fields stand for them;
 - checkbox marks other than a space or `x`, such as `[-]`. The item itself is imported;
+- `FR-`, `NFR-` and `SC-` items with no text, or whose ID is not followed by a colon or a space,
+  such as `FR-001.1` or `**FR-001 [P1]**`. The ID is never shortened;
 - items refused one by one: over a limit, a repeated ID, control or formatting characters, or a
   hit in the redaction check (an address, an absolute path, a URL or a credential). The text itself
   is not repeated;

@@ -145,3 +145,75 @@ def test_long_or_unsafe_titles_fall_back_to_the_folder(plan_run, spec_kit):
     patch, err = plan_run(spec_kit, *PEOPLE)
     assert "title: 001-scan-history\n" in patch and "title: '001-scan-history: Tasks'" in patch
     assert "title: the redaction check" in err and "group title: " in err
+
+
+def _acceptance(plan_run, workspace_dir, spec_kit, body):
+    (spec_kit / SPEC / "spec.md").write_text(f"# T\n\n{body}\n")
+    records, err = applied(plan_run, workspace_dir, spec_kit)
+    items = [item for text in records.values() for item in fields(text)["acceptance"]]
+    return {item["id"]: item["text"] for item in items}, err
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        "**FR-001**: Keep scans",
+        "**FR-001:** Keep scans",
+        "**FR-001** Keep scans",
+        "**FR-001**:Keep scans",
+        "*FR-001*: Keep scans",
+        "FR-001: Keep scans",
+        "FR-001 Keep scans",
+    ],
+)
+def test_requirement_id_styles_are_read(plan_run, workspace_dir, spec_kit, item):
+    accepted, err = _acceptance(plan_run, workspace_dir, spec_kit, f"## Requirements\n\n- {item}")
+    assert accepted == {"FR-001": "Keep scans"}
+    assert "FR-001" not in err and "cannot be read" not in err
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        "**FR-001.1**: part",
+        "**FR-001.1:** part",
+        "FR-001.1: part",
+        "**FR-001**.1: part",
+        "**FR-001_a**: part",
+        "**FR-001/2**: part",
+        "**FR-001 [P1]**: part",
+        "**FR-001, FR-002**: part",
+        "**FR-001: part**",
+        "**FR-1-2-3-4**: part",
+        "**FR-00000000000000001**: part",
+        "FR-001:** part",
+        "**FR-001**",
+        "**FR-001**:",
+        "**FR-001:**",
+        "FR-001",
+        "FR-001:",
+        "SC-010",
+        "**SC-010**: **",
+    ],
+)
+def test_an_unreadable_requirement_id_is_listed_and_not_changed(
+    plan_run, workspace_dir, spec_kit, item
+):
+    """A shortened id or text made of leftover markup would misstate the source."""
+    accepted, err = _acceptance(
+        plan_run, workspace_dir, spec_kit, f"## Requirements\n\n- **FR-900**: Keep\n- {item}"
+    )
+    assert accepted == {"FR-900": "Keep"}
+    assert f"{SPEC}/spec.md:6: the requirement has no text or its id cannot be read" in err
+
+
+def test_a_dotted_story_number_is_not_shortened(plan_run, workspace_dir, spec_kit):
+    given = "1. **Given** a scan, **Then** it is kept"
+    accepted, err = _acceptance(
+        plan_run,
+        workspace_dir,
+        spec_kit,
+        f"### User Story 1. Keep\n\n{given}\n\n### User Story 1.2 - Part\n\n{given}",
+    )
+    assert list(accepted) == ["US1-1"]
+    assert '"User Story 1.2 - Part": 1 block with no matching field' in err

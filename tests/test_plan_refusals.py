@@ -144,8 +144,9 @@ def test_hostile_text_cannot_add_fields_or_files(plan_run, workspace_dir, spec_k
         "# a\n" * 60_000,
         "**a**: b\n" * 25_000,
         "**a** " * 40_000,
+        "- **FR-001**: " + "\u00a0" * 120_000,
     ],
-    ids=range(12),
+    ids=range(13),
 )
 @pytest.mark.parametrize("name", ["spec.md", "tasks.md"])
 def test_hostile_markdown_is_parsed_quickly(plan_run, spec_kit, workspace_dir, name, text):

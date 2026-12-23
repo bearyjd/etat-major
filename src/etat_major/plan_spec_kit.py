@@ -15,9 +15,14 @@ from etat_major.plan_markdown import Block, Section, full_text, one_line, use
 from etat_major.plan_source import PlanFolder, refusal
 
 ROOT = "specs"
-_RULE = re.compile(r"\*{0,2}((?:N?FR|SC)(?:-[A-Za-z0-9]{1,16}){1,3})\*{0,2}:?\*{0,2}\s*(.+)")
+# The id must end at a colon or a space, outside its own emphasis. Otherwise FR-001.1 would be
+# imported as FR-001 and a bare SC-010 as SC-01.
+_RULE = re.compile(
+    r"(\*{0,2})((?:N?FR|SC)(?:-[A-Za-z0-9]{1,16}){1,3})(?::\1:?|\1:|\1(?=\s))(?!\*)\s*+(?=.*\w)(.+)"
+)
+_RULE_START = re.compile(r"\*{0,2}(?:N?FR|SC)-")
 _RULE_PARENTS = ("requirements", "success criteria")
-_STORY = re.compile(r"User Story ([0-9]{1,4})\b", re.IGNORECASE)
+_STORY = re.compile(r"User Story ([0-9]{1,4})\b(?!\.[0-9])", re.IGNORECASE)
 _GIVEN = re.compile(r"\*{0,2}Given\b", re.IGNORECASE)
 _LABEL = re.compile(r"\*\*([^*\n]{1,60}?):?\*\*:?[ \t]*")
 Row = tuple[str, str, int]
@@ -66,7 +71,7 @@ def _starts_line(text: str, at: int) -> bool:
     return at == 0 or text[text.rfind("\n", 0, at) + 1 : at].strip() == ""
 
 
-def _rules(sections: list[Section]) -> list[Row]:
+def _rules(sections: list[Section], notes: Notes, rel: str) -> list[Row]:
     """Requirements first, then success criteria, each in source order."""
     rows: dict[bool, list[Row]] = {False: [], True: []}
     for section in sections:
@@ -74,10 +79,15 @@ def _rules(sections: list[Section]) -> list[Row]:
             continue
         for block in section.blocks:
             text = full_text(block)
-            match = _RULE.match(text) if block.kind == "item" else None
+            if block.kind != "item" or not _RULE_START.match(text):
+                continue
+            use(block)
+            match = _RULE.match(text)
             if match:
-                rows[match[1].startswith("SC")].append((match[1], match[2], block.line))
-                use(block)
+                rows[match[2].startswith("SC")].append((match[2], match[3], block.line))
+            else:
+                reason = "the requirement has no text or its id cannot be read"
+                notes.add(rel, reason, line=block.line)
     return rows[False] + rows[True]
 
 
@@ -119,7 +129,7 @@ def read_feature(plan: PlanFolder, name: str, notes: Notes) -> ProposedFeature |
     title = feature_title(name, sections, r"^Feature Specification:?\s*", notes, spec)
     feature = ProposedFeature(name, title, [spec])
     _header(feature, sections, notes, spec)
-    take_acceptance(feature, notes, spec, _rules(sections) + _scenarios(sections))
+    take_acceptance(feature, notes, spec, _rules(sections, notes, spec) + _scenarios(sections))
     if not feature.acceptance:
         notes.add(spec, "no requirement, success criterion or acceptance scenario to import")
         skip_files([rel for rel in files if rel != spec], notes)
