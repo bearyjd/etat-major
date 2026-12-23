@@ -215,7 +215,7 @@ still exits 0, and both the page and stderr say that it may be incomplete. Run
 Discover view (research and decisions) to stdout. It needs no web extra and
 `--json` is required. Errors name `export discover`.
 
-Only `--workspace` and `--project` affect the output. The parser accepts the
+Only `--workspace`, its Git history (see [`review_changes`](#review_changes)) and `--project` affect the output. The parser accepts the
 other `export planning` input flags (`--graph`, `--trail`, `--repo`, `--prs`,
 `--releases`, `--meute` and so on), but they are loaded and ignored for
 Discover, and problems with them are not reported because the payload has no
@@ -249,6 +249,31 @@ handling](#stability-and-input-handling)); Discover also redacts what would read
 as a location once line breaks and controls are escaped. Output is
 sorted, indented two spaces and ends with one newline. As with planning, a
 new key needs a schema update or an `@2` marker; clients must gate on `schema`.
+
+## `review_changes`
+
+An optional key on `research` and `decisions` rows of `export discover` and on `features` and
+`tasks` rows of `export planning`. It is present only when a person recorded a review: research
+with `status: reviewed`, an `approved`, `rejected` or `postponed` Decision, or a feature or task
+with `accepted_by`. Both schemas define it, and all its keys are always present.
+
+| Key | Meaning |
+| --- | --- |
+| `state` | `changed`, `unchanged` or `unverified`, compared with the commit that recorded the review |
+| `reason` | `null` unless `unverified`: `no-repository`, `not-committed`, `incomplete-history` (a shallow clone, even one that holds the review), `unreadable`, `ambiguous` (several files or commits match, as when a rename is split over two commits) or `limit` |
+| `commit` | The full ID of that commit, or `null` when `unverified` |
+| `uncommitted` | The file's text differs from `HEAD` |
+| `diff` | At most 40 lines without context, with best-effort redaction (see below). Each starts with `@@`, `-` or `+` |
+| `omitted_lines` | Diff lines left out. With an empty `diff`, the change was too large to show |
+
+Show `unverified` as unknown, never as unchanged. `diff` is untrusted record text: escape it.
+Its redaction covers links, paths and some well-known token formats. It is not secret scanning:
+other secrets, such as passwords, API keys, bearer tokens and private keys, and email addresses
+and host names pass through, so check an export before you share it.
+The commands read the nearest Git repository at or above `--workspace`, so output also depends
+on its history, and on a time limit when that history is slow to read. A problem there never
+changes the exit code. [Planning](../PLANNING.md#changes-since-review) explains how the commit is
+found and what the comparison cannot see.
 
 ## `export understand --json`
 
