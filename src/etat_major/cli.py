@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from etat_major import __version__
+from etat_major.acceptance_tests import supplied_revision
 from etat_major.cli_json import (
     COMMAND_NAMES,
     decisions_data,
@@ -108,12 +109,7 @@ def _parser() -> argparse.ArgumentParser:
     components_parser(sub.add_parser("components", help="inspect and seed component models"))
     floorplan_parser(sub.add_parser("floorplan", help="run a pinned deterministic Floorplan step"))
     progress = sub.add_parser("progress", help="derive progress from local Git and recorded PRs")
-    for flag in ("workspace", "repo", "prs", "releases"):
-        progress.add_argument(f"--{flag}", type=Path, required=True)
-    progress.add_argument("--graph", type=Path, help="optional recorded Floorplan graph")
-    progress.add_argument("--trail", type=Path, help="optional recorded Trail wiring")
-    progress.add_argument("--meute", type=Path, help="optional recorded Meute snapshot")
-    progress.add_argument("--as-of", help="date for overdue milestone checks (YYYY-MM-DD)")
+    _progress_parser(progress)
     workspace = sub.add_parser("workspace", help="inspect an intent workspace")
     validate = workspace.add_subparsers(dest="action", required=True).add_parser(
         "validate", help="report workspace validation issues", **help_options
@@ -124,6 +120,17 @@ def _parser() -> argparse.ArgumentParser:
     for command in (trace, index, dlist, progress, validate):
         command.add_argument("--format", choices=("json", "text"), default="text")
     return parser
+
+
+def _progress_parser(progress: argparse.ArgumentParser) -> None:
+    for flag in ("workspace", "repo", "prs", "releases"):
+        progress.add_argument(f"--{flag}", type=Path, required=True)
+    progress.add_argument("--graph", type=Path, help="optional recorded Floorplan graph")
+    progress.add_argument("--trail", type=Path, help="optional recorded Trail wiring")
+    progress.add_argument("--meute", type=Path, help="optional recorded Meute snapshot")
+    progress.add_argument("--junit", type=Path, help="optional JUnit XML naming acceptance items")
+    progress.add_argument("--junit-revision", help="full commit SHA the --junit file was run at")
+    progress.add_argument("--as-of", help="date for overdue milestone checks (YYYY-MM-DD)")
 
 
 def _research_parser(parser: argparse.ArgumentParser) -> None:
@@ -381,6 +388,7 @@ def _as_of(value: str | None) -> date | None:
 
 def _progress(args: argparse.Namespace) -> int:
     as_of = _as_of(args.as_of)
+    revision = supplied_revision("progress", args.junit, args.junit_revision)
     report = load_progress(
         args.workspace,
         args.repo,
@@ -390,6 +398,8 @@ def _progress(args: argparse.Namespace) -> int:
         today=as_of,
         use_clock=args.format != "json",
         meute=args.meute,
+        junit=args.junit,
+        junit_revision=revision,
     )
     status = PROBLEMS if report.issues else OK
     if args.format == "json":

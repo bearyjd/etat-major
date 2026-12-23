@@ -7,6 +7,7 @@ from dataclasses import dataclass, fields
 from html import escape
 from typing import TYPE_CHECKING
 
+from etat_major.acceptance_tests import acceptance_tests_section
 from etat_major.freshness import freshness_notice
 from etat_major.manual_review import MANUAL_REVIEW_LABEL
 from etat_major.planning_architecture import ARCHITECTURE_NOTE, architecture_section
@@ -306,6 +307,11 @@ def _view_links(view: PlanningView) -> str:
     return links
 
 
+def _acceptance_texts(view: PlanningView) -> dict[tuple[str, str], str]:
+    rows = view.roadmap.feature_details if view.roadmap is not None else ()
+    return {(row.id, item.id): item.text for row in rows for item in row.acceptance}
+
+
 def render(
     view: PlanningView,
     *,
@@ -337,6 +343,8 @@ def render(
     progress = _task_section(view, planning_origin, dependencies)
     jump = '<a href="#dependencies">Dependencies</a>' if dependencies.has_content else ""
     diagrams = diagrams_section(view._diagrams)
+    tests = acceptance_tests_section(view.acceptance_tests, _acceptance_texts(view))
+    jump += '<a href="#acceptance-tests">Acceptance tests</a>' if tests else ""
     jump += '<a href="#diagrams">Diagrams</a>' if diagrams else ""
     style = _STYLE + (DIAGRAM_STYLE if diagrams else "") + (_UPDATE_STYLE if status else "")
     return (
@@ -351,7 +359,7 @@ def render(
         f"{freshness_notice(view._understand)}</header>"
         f'<main><div class="columns">{features}{components}{progress}</div>'
         f"{diagrams}{dependencies.section()}{milestones_section(view.roadmap)}"
-        f"{checkpoint_links_section(view._checkpoint_links)}{_sources(view)}</main></body></html>"
+        f"{checkpoint_links_section(view._checkpoint_links)}{tests}{_sources(view)}</main></body></html>"
     )
 
 
