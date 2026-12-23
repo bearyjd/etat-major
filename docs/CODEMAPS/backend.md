@@ -48,4 +48,4 @@ GET /understand    understand_html.register -> _selection -> render(nav)   (quer
 GET /portfolio     responses[3]            <- portfolio.build_portfolio -> portfolio_html.render (every project)
 GET /refresh, /fleet-refresh, /portfolio-refresh  (token-gated, 403 otherwise)  -> _Snapshots.update(reload) re-runs load_planning_view
 ```
-`load_planning_view` loads workspace, components, indexes, prs, releases, git, meute, manual review, execution links, then `derive_progress`, `understand.build` (which keeps the `HEAD` read by `load_git`). `freshness.freshness_notice` renders the revision notice on Planning and Understand.
+`load_planning_view` loads workspace, components, indexes, prs, releases, git, meute, manual review, execution links, then `derive_progress`, `understand.build` (which keeps the `HEAD` read by `load_git`). `review_changes.load_review_changes` compares reviewed records with the commit `review_history` finds in the workspace's own repository; `review_changes_html` renders it on Discover and Planning. `freshness.freshness_notice` renders the revision notice on Planning and Understand.

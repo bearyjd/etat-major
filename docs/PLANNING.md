@@ -138,6 +138,50 @@ nothing, is not a status or a score, and is not in the JSON export. It appears
 only when there is something to list, and says when task or milestone records
 have problems that may hide a link.
 
+## Changes since review
+
+A record can change after a person approved it. Discover shows this for research with
+`status: reviewed` and for approved, rejected and postponed Decisions. Planning shows it for
+features and tasks with `accepted_by`. Other records show nothing about it.
+
+| Shown | Meaning |
+| --- | --- |
+| Unchanged since commit … | The file reads the same as in the commit that recorded the review. |
+| Changed since commit … | It differs. Open **Show what changed** for the changed lines. The page says when some edits are not committed. |
+| unverified | Git cannot tell, and the page says why: no repository, a review that is not committed, a shallow history, an unreadable file or version, several matches, or a limit. |
+
+The commit is found from the record's own review fields: the status (research and Decisions)
+with `reviewed_by` and `reviewed_on`, `decided_by` and `decided_on`, or `accepted_by` and
+`accepted_on`. It is the commit from which every later version of the file holds the same
+values. Recording the review again with another value, or withdrawing and recording it again,
+starts from the newer commit.
+
+Renames are followed by record ID first, then by similarity. This includes a move to another
+project or workspace folder. The result is `unverified` when Git shows more than one possible
+earlier file, or when a file that is no longer in use, with the same record ID in any project or
+workspace folder, already held the same review. That is how a rename split over two commits
+reads, one that adds the new file and one that removes the old. So does a commit that renames a
+file with a new record ID and an edit too large for Git to match the two. An unrelated record that was
+removed or moved can cause it too, if it held the same review values.
+Any result from a history that was cut off, such as a shallow clone, is also `unverified`.
+
+What it cannot see:
+
+- An edit made in the same commit as the review, which includes a squash merge that joins them.
+- A rename that also changes the record ID and is spread over two commits. The commit that added
+  the new file then counts as the one that recorded the review.
+- What a hidden value was. Links, paths and some well-known token formats are redacted, so a
+  changed line can look the same on both sides. Line-ending changes are ignored.
+
+The redaction is best effort, not secret scanning. Other secrets and private details in a changed
+line, such as passwords, API keys, bearer tokens, private keys, email addresses and host names,
+are shown as written on the page and in the export. Check a diff before you share it.
+
+The repository is the nearest one at or above `--workspace`, not `--repo`. Git runs read-only
+with the hardened settings, nothing is stored, and no review is changed or withdrawn. See
+[LIMITS](LIMITS.md) for the caps and the [export contract](contracts/cli-json.md#review_changes)
+for the JSON.
+
 ## Diagrams
 
 List Mermaid files in the project's vision file (`visions/PROJECT.md`):
@@ -258,7 +302,7 @@ to 20, in a read-only text box. It is the text `research brief` writes (findings
 questions and the UX checklist), with the same redaction check; a refused field is named, and neither the brief nor the
 title is shown. A duplicated feature ID gets no brief. A feature whose text or
 brief is over 8,192 characters is left to the CLI. When the page would be too
-large, briefs are dropped first, then the review checklists, then the UX groups. The Discover page runs no script, so select and copy the text yourself, and
+large, the diffs under [changes since review](#changes-since-review) are dropped first, then the briefs, then the review checklists, then the UX groups, and last the rest of the changes since review. The Discover page runs no script, so select and copy the text yourself, and
 read it before it leaves your machine. Importing the answer stays a CLI step.
 Unreviewed research gets a short review checklist; marking it `reviewed` is
 still your own edit of the record file. Briefs are in no export.

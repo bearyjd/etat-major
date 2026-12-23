@@ -75,6 +75,13 @@ requests (the `request` key, or a `human` record without sources).
   changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
   `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
   schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
+- The loopback Discover and Planning pages show what changed in a reviewed research record, a
+  decided Decision, or an accepted feature or task since the commit that recorded the review: a
+  short diff, "Unchanged", or `unverified` with a reason when Git cannot tell. Redaction in the
+  diff is best effort (links, paths and some well-known token formats); other secrets are shown. The
+  Discover and Planning JSON exports gain an optional `review_changes` key on those records only.
+  Existing keys, types and exit codes are unchanged. Both commands now read the local Git
+  history of the workspace, read-only and within a fixed limit, and store nothing.
 
 ### Changed
 

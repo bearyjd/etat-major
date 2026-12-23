@@ -6,7 +6,7 @@ import selectors
 import stat
 import subprocess
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from time import monotonic
 from types import MappingProxyType
@@ -112,12 +112,23 @@ def _open_repository(repo: Path) -> Iterator[int]:
             yield fd
 
 
+@contextmanager
+def open_repository(repo: Path) -> Iterator[int]:
+    """Open checked Git metadata for ``read_git``; every failure to open it is a ValueError."""
+    with ExitStack() as stack:
+        try:
+            fd = stack.enter_context(_open_repository(repo))
+        except (OSError, RecursionError, subprocess.TimeoutExpired):
+            raise ValueError("cannot read repository metadata") from None
+        yield fd
+
+
 def _read_stdout(
-    process: subprocess.Popen, limit: int, exit_codes: tuple[int, ...]
+    process: subprocess.Popen, limit: int, exit_codes: tuple[int, ...], timeout: float
 ) -> tuple[bytes, int]:
     if process.stdout is None:
         raise ValueError("Git output unavailable")
-    deadline = monotonic() + _TIMEOUT
+    deadline = monotonic() + timeout
     result = bytearray()
     with selectors.DefaultSelector() as selector:
         selector.register(process.stdout, selectors.EVENT_READ)
@@ -145,6 +156,7 @@ def _git_result(
     *,
     use_repo: bool = True,
     exit_codes: tuple[int, ...] = (0,),
+    timeout: float | None = None,
 ) -> tuple[bytes, int]:
     env = git_environment()
     if use_repo:
@@ -160,7 +172,9 @@ def _git_result(
         stderr=subprocess.DEVNULL,
     ) as process:
         try:
-            return _read_stdout(process, limit, exit_codes)
+            return _read_stdout(
+                process, limit, exit_codes, _TIMEOUT if timeout is None else timeout
+            )
         finally:
             if process.poll() is None:
                 process.kill()
@@ -168,6 +182,14 @@ def _git_result(
 
 def _git(fd: int, args: tuple[str, ...], limit: int, *, use_repo: bool = True) -> bytes:
     return _git_result(fd, args, limit, use_repo=use_repo)[0]
+
+
+def read_git(fd: int, args: tuple[str, ...], limit: int, *, timeout: float) -> bytes:
+    """Run one read-only Git command within a time limit; every failure is a ValueError."""
+    try:
+        return _git_result(fd, args, limit, timeout=min(timeout, _TIMEOUT))[0]
+    except (OSError, subprocess.TimeoutExpired):
+        raise ValueError("Git could not read the requested data") from None
 
 
 def _guard_config(fd: int) -> None:
