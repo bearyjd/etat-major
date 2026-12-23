@@ -68,7 +68,9 @@ inside a file, the line number. It covers:
 - text that ends in a credential label with its separator, such as `api-key:`, and the heading,
   paragraph or list item right after it, also in the next section. This covers requirements, task
   items, titles, `**Input**`, `## Why` and `## What Changes`. An ordinary line such as
-  `Rotate these tokens:` therefore also costs the item after it;
+  `Rotate these tokens:` therefore also costs the item after it. An empty item, with or without a
+  checkbox, does not separate the two. An item is refused whole when a plain sub-item joined into it
+  comes right after a label;
 - a task group's heading that cannot stand in the task's title;
 - folders without a `spec.md` or `proposal.md`, and folders left out by `--only`, each as one line;
 - every file of a folder whose `spec.md` or `proposal.md` has nothing to import, while another

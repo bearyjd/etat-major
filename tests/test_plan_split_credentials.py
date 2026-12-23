@@ -165,6 +165,64 @@ def test_a_value_after_a_label_is_refused_in_titles_and_other_sections(
     _absent(*plan_run(openspec))
 
 
+@pytest.mark.parametrize("ending", ENDINGS)
+def test_a_value_in_a_joined_sub_item_is_refused(plan_run, spec_kit, openspec, ending):
+    # The label is a checkbox sub-item, which stands alone. The value is joined to the parent.
+    nested = f"\n  - [ ] Set {ending}\n  - {MADE_UP}\n"
+    (spec_kit / SPEC / "tasks.md").write_text(f"## P\n\n- [ ] Configure{nested}- [ ] T2 b\n")
+    (spec_kit / SPEC / "spec.md").write_text(
+        f"# T\n\n## Requirements\n\n- **FR-001**: a{nested}- **FR-002**: b\n\n"
+        f"### User Story 1\n\n- **Given** a{nested}- **Given** b\n"
+    )
+    patch, err = plan_run(spec_kit, *PEOPLE)
+    _absent(patch, err)
+    assert all(kept in patch for kept in ("T2 b", "FR-002", "US1-2"))
+    assert f"tasks.md:3: task item: {SPLIT}" in err and f"tasks.md:4: task item: {SPLIT}" in err
+    assert f"FR-001: {SPLIT}" in err and f"US1-1: {SPLIT}" in err
+    (openspec / CHANGE / "proposal.md").write_text(
+        f"## Why\n\nPeople ask.\n\n- a{nested}\n## What Changes\n\n- b\n"
+    )
+    (openspec / CHANGE / "specs" / "scan-export" / "spec.md").write_text(
+        f"## ADDED Requirements\n\n### Requirement: One\n\n- a{nested}\n### Requirement: Two\n\nb\n"
+    )
+    patch, err = plan_run(openspec)
+    _absent(patch, err)
+    assert "People ask." in patch and "Two: b" in patch
+    assert f'"Why": text: {SPLIT}' in err and f"R1: {SPLIT}" in err
+
+
+@pytest.mark.parametrize("empty", ["-", "- [ ]", "- [x]", "- [ ] ", "-\n  - [ ]", "##"])
+def test_an_empty_item_does_not_end_a_label(plan_run, spec_kit, empty):
+    (spec_kit / SPEC / "tasks.md").write_text(
+        f"## P\n\n- [ ] T1 a\n- [ ] Set api-key:\n{empty}\n- [ ] {MADE_UP}\n- [ ] T4 b\n"
+    )
+    patch, err = plan_run(spec_kit, *PEOPLE)
+    _absent(patch, err)
+    assert "T1 a" in patch and "T4 b" in patch
+
+
+def test_an_empty_sub_item_after_a_label_does_not_cost_its_parent(plan_run, spec_kit):
+    (spec_kit / SPEC / "tasks.md").write_text(
+        "## P\n\n- [ ] T1 a\n  - [ ] Set api-key:\n  -\n\n- [ ] T2 b\n- [ ] T3 c\n"
+    )
+    patch, _ = plan_run(spec_kit, *PEOPLE)
+    assert "T1 a" in patch and "T2 b" not in patch and "T3 c" in patch
+
+
+@pytest.mark.parametrize("gap", ["\n", "\n\n"])
+def test_a_labelled_header_line_after_a_label_is_refused(plan_run, spec_kit, gap):
+    end = "\n\n## Requirements\n\n- **FR-001**: a\n"
+    path = spec_kit / SPEC / "spec.md"
+    path.write_text(f"# T\n\n**API key**:{gap}**{MADE_UP}**: x{end}")
+    patch, err = plan_run(spec_kit)
+    _absent(patch, err)
+    assert '"(withheld)": no matching field' in err
+    path.write_text(f"# T\n\n**API key**:{gap}**Input**: {MADE_UP}{end}")
+    patch, err = plan_run(spec_kit)
+    _absent(patch, err)
+    assert f'"(withheld)": {SPLIT}' in err
+
+
 @pytest.mark.parametrize("name", ["secretKey", "clientKey", "signingKey", "encryptionKey"])
 @pytest.mark.parametrize("shape", ["{}: v1x", "{}=v1x", '"{}": "v1x"', "**{}**: v1x", "my.{}: v1x"])
 def test_camel_case_and_spaced_key_labels_are_refused(name, shape):

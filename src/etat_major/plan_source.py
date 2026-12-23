@@ -11,7 +11,7 @@ from pathlib import Path
 from unicodedata import category
 
 from etat_major.localfiles import directory_names, open_relative_directory, read_text_kib
-from etat_major.plan_markdown import PlanSyntaxError, Section, flat, parse_sections
+from etat_major.plan_markdown import Block, PlanSyntaxError, Section, flat, parse_sections
 from etat_major.plan_private import announces_value, is_private, private_name, shown_path
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_text, safe
@@ -54,8 +54,10 @@ def _mark_after_labels(sections: list[Section]) -> list[Section]:
     for section in sections:
         parts = [(section, section.title), *((block, block.text) for block in flat(section.blocks))]
         for part, text in parts:
-            part.after_label = announced
-            if text.strip():  # an empty item or a code block does not end the label
+            box = part.checkbox if isinstance(part, Block) else None
+            # An empty item, also one with a checkbox, or a code block does not end the label.
+            if (box[1] if box else text).strip():
+                part.after_label = announced
                 announced = announces_value(text)
     return sections
 

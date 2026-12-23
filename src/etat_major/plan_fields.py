@@ -8,7 +8,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from etat_major.plan_markdown import Block, Section, flat, full_text, one_line, use
+from etat_major.plan_markdown import Block, Section, flat, follows_label, full_text, one_line, use
 from etat_major.plan_private import WITHHELD, announces_value, shown_path, shown_text
 from etat_major.plan_source import MAX_TEXT, refusal, storable_path
 from etat_major.roadmap_preview import _MAX_RECORDS
@@ -111,7 +111,7 @@ def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
         text = full_text(block)
         mark = " " if joined.endswith(_SENTENCE_END) else "; "
         candidate = joined + mark + text if joined else text
-        reason = text_refusal(text, block.after_label)
+        reason = text_refusal(text, follows_label(block))
         if reason is None and (full or len(candidate) > MAX_TEXT):
             full, reason = True, f"it does not fit in {MAX_TEXT} characters with the text before it"
         reason = reason or refusal(candidate)
@@ -143,7 +143,8 @@ def _group_items(boxes: list[Block], notes: Notes, rel: str) -> list[tuple[str, 
     items: dict[str, Block] = {}
     for box in boxes:
         text = full_text(box, own=box.checkbox[1])
-        reason = "the group repeats it" if text in items else text_refusal(text, box.after_label)
+        reason = text_refusal(text, follows_label(box))
+        reason = "the group repeats it" if text in items else reason
         use(box)
         if reason:
             notes.add(rel, f"task item: {reason}", line=box.line)

@@ -67,6 +67,12 @@ def full_text(block: Block, own: str | None = None) -> str:
     return " - ".join(part for part in parts if part)
 
 
+def follows_label(block: Block) -> bool:
+    """Whether any text that ``full_text`` joins comes right after a credential label."""
+    joined = (child for child in block.children if child.checkbox is None)
+    return block.after_label or any(follows_label(child) for child in joined)
+
+
 def use(block: Block) -> None:
     """Mark a block and the sub-items that ``full_text`` joins into it as handled."""
     block.used = True

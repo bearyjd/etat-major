@@ -15,7 +15,7 @@ from etat_major.plan_fields import (
     take_acceptance,
     usable_folder,
 )
-from etat_major.plan_markdown import Section, full_text, use
+from etat_major.plan_markdown import Section, follows_label, full_text, use
 from etat_major.plan_source import PlanFolder, storable_path
 
 ROOT = "openspec"
@@ -63,7 +63,8 @@ def _requirements(sections: list[Section], start: int) -> list[Row]:
             use(block)
         label = name[1] if kind == "ADDED" else f"{kind}: {name[1]}"
         text = f"{label}: {body}" if body else label
-        rows.append((f"R{start + len(rows)}", text, section.line, section.after_label))
+        after_label = section.after_label or any(follows_label(block) for block in blocks)
+        rows.append((f"R{start + len(rows)}", text, section.line, after_label))
         section.kept = True
         # The record names the delta, so only extra words in that heading would be lost.
         section.parent.kept = delta[0] == section.parent.title

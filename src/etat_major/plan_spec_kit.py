@@ -13,7 +13,8 @@ from etat_major.plan_fields import (
     text_refusal,
     usable_folder,
 )
-from etat_major.plan_markdown import Block, Section, full_text, one_line, use
+from etat_major.plan_markdown import Block, Section, follows_label, full_text, one_line, use
+from etat_major.plan_private import WITHHELD, announces_value
 from etat_major.plan_source import PlanFolder
 
 ROOT = "specs"
@@ -54,16 +55,20 @@ def _header(feature: ProposedFeature, sections: list[Section], notes: Notes, rel
             continue
         use(block)
         ends = [m.start() for m in labels[1:]] + [len(block.text)]
+        announced = block.after_label
         for label, end in zip(labels, ends, strict=True):
+            after_label = announced
+            announced = announces_value(block.text[label.start() : end])
+            title = WITHHELD if after_label else label[1]
             line = block.line + block.text.count("\n", 0, label.start())
             value = one_line(block.text[label.end() : end])
             if label[1].casefold() != "input" or feature.problem:
-                notes.add(rel, "no matching field", line=line, title=label[1])
+                notes.add(rel, "no matching field", line=line, title=title)
                 continue
             value = re.sub(r"^\"?User description:\s*", "", value, flags=re.IGNORECASE).strip('" ')
-            reason = text_refusal(value, block.after_label)
+            reason = text_refusal(value, after_label)
             if reason:
-                notes.add(rel, reason, line=line, title=label[1])
+                notes.add(rel, reason, line=line, title=title)
             else:
                 feature.problem = value
 
@@ -85,7 +90,7 @@ def _rules(sections: list[Section], notes: Notes, rel: str) -> list[Row]:
             use(block)
             match = _RULE.match(text)
             if match:
-                row = (match[2], match[3], block.line, block.after_label)
+                row = (match[2], match[3], block.line, follows_label(block))
                 rows[match[2].startswith("SC")].append(row)
             else:
                 reason = "the requirement has no text or its id cannot be read"
@@ -112,7 +117,7 @@ def _scenarios(sections: list[Section]) -> list[Row]:
             if block.kind == "item" and _GIVEN.match(block.text):
                 counts[story[1]] = counts.get(story[1], 0) + 1
                 item_id = f"US{story[1]}-{counts[story[1]]}"
-                rows.append((item_id, full_text(block), block.line, block.after_label))
+                rows.append((item_id, full_text(block), block.line, follows_label(block)))
                 use(block)
     return rows
 
