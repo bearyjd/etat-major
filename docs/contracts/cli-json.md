@@ -12,6 +12,7 @@ command results and errors. Help uses the regular CLI help format.
 | `decisions list` | [`etat-major/decisions-list@1`](schemas/decisions-list.schema.json) | `decisions` sorted by ID, including proposed, approved, rejected, postponed, and superseded decisions |
 | `index` | [`etat-major/index@1`](schemas/index.schema.json) | [RepoIndex](repo-index.md) version 1 snapshot |
 | `progress` | [`etat-major/progress@1`](schemas/progress.schema.json) | [ProgressEvidence](progress-evidence.md) report and optional evaluation date |
+| `milestone closeout <id> --project P --workspace D` | [`etat-major/milestone-closeout@1`](schemas/milestone-closeout.schema.json) | [Closeout comparison](milestone-closeout.md): approved wording beside the wording now, delivery from recorded evidence, and starting `proposals`. With `--wording` it prints a patch, and `--format json` is refused |
 | `gradle deps --root DIR` | [`etat-major/gradle-deps@1`](schemas/gradle-deps.schema.json) | [Gradle modules and declarations](gradle-adapter.md) |
 | `gradle drift --root DIR --graph FILE` | [`etat-major/gradle-drift@1`](schemas/gradle-drift.schema.json) | [Dependency and module comparisons](gradle-adapter.md) with evidence counts |
 | `components validate --workspace DIR` | [`etat-major/components-validate@1`](schemas/components-validate.schema.json) | Empty object. Component model validation results appear in `issues`. |

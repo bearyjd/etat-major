@@ -25,7 +25,7 @@ Gradle settings/build scripts ---------> gradle.py (+gradle_parse/_settings/_plu
 ## Layers
 - Safe IO: `localfiles.py` (dir-fd opens, size-capped reads, atomic new-file writes), `text_safety.py` (`safe`, `public_text`), `refs.py`, `recorded_yaml.py`.
 - Loaders/validators (pydantic, frozen models): see data.md.
-- Derivation: `trace.py`, `code_trace.py` (code -> features and why), `consequences.py` (research or decision -> what it led to), `evidence.py` (`derive_progress`), `repo_index.py`, `renames.py`, `overlay.py`, `gradle_drift.py`, `understand.py`.
+- Derivation: `trace.py`, `code_trace.py` (code -> features and why), `consequences.py` (research or decision -> what it led to), `closeout_commits.py`, `closeout_history.py` and `closeout.py` (approved wording -> records and evidence now), `evidence.py` (`derive_progress`), `repo_index.py`, `renames.py`, `overlay.py`, `gradle_drift.py`, `understand.py`.
 - Presentation: CLI (`cli.py` + `trace_cli.py`, `plan_cli.py`, `components_cli.py`, `gradle_cli.py`), web (`web.py`, `planning_html.py`, `discover_html.py`, `understand_html.py`, with the shared update link in `snapshot_controls.py`), and versioned exports (`export_cli.py`).
 
 ## Subprocess users (only these import subprocess)

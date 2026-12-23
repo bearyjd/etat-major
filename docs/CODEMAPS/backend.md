@@ -20,6 +20,8 @@ research import --requests, research requests propose
                        request_cli.run_requests  request_import (request_rows, request_redaction) |
                                              request_proposal (patch only); Discover lists them via request_view
 milestone propose      cli._milestone         milestone_proposal.milestone_patch (revision check, patch only)
+milestone closeout     cli._closeout         closeout_cli.run_closeout: closeout_history.load_history (approved versions from Git),
+                                             evidence.derive_progress, closeout.compare; --wording: closeout_wording.wording_patch
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
 task context           task_cli.run_task     context_pack.pack_text (context_pack_records, _sections, _text)
 plan propose           plan_cli.run_plan     plan_import.plan_patch: plan_source (bounded reads, redaction check), plan_markdown (sections),

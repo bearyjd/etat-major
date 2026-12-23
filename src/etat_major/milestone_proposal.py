@@ -46,18 +46,23 @@ def exported_checkpoint(checkpoint: Checkpoint) -> tuple[str, str]:
     return planning_text(checkpoint.id, limit=32), planning_text(checkpoint.title, limit=256)
 
 
-def _read(path: Path) -> dict:
+def read_json(path: Path) -> object:
+    """Read a JSON file of at most 64 KiB that repeats no key."""
     try:
         with open_directory(path.parent) as fd:
             text = read_text_kib(path, 64, dir_fd=fd)
     except (OSError, ValueError):
         raise TaskFileError(path, "file", "cannot read a regular JSON file up to 64 KiB") from None
     try:
-        data = json.loads(text, object_pairs_hook=_unique_object)
+        return json.loads(text, object_pairs_hook=_unique_object)
     except json.JSONDecodeError as exc:
         raise TaskFileError(path, "json", f"invalid JSON at line {exc.lineno}") from None
     except (RecursionError, ValueError):
         raise TaskFileError(path, "json", "invalid JSON or duplicate key") from None
+
+
+def checked_milestone_proposal(path: Path, data: object) -> dict:
+    """Return the proposal when its keys and values are allowed."""
     if not isinstance(data, dict) or data.keys() != _TOP:
         raise TaskFileError(path, "json", "expected schema, milestone, base and set")
     if data["schema"] != SCHEMA:
@@ -128,8 +133,8 @@ def _check_checkpoints(path: Path, current: Milestone) -> None:
         )
 
 
-def milestone_patch(path: Path, workspace: Path, project: str) -> str:
-    """Return a patch that applies the proposal, or raise without writing anything."""
+def check_project(path: Path, project: str) -> None:
+    """Refuse a project name that is unsafe in a path or a patch."""
     if (
         project == "drafts"
         or len(project) > 128
@@ -137,7 +142,17 @@ def milestone_patch(path: Path, workspace: Path, project: str) -> str:
         or _contains_sensitive(project)
     ):
         raise TaskFileError(path, "project", "expected a safe project identifier")
-    data = _read(path)
+
+
+def milestone_patch(
+    path: Path, workspace: Path, project: str, *, content: object | None = None
+) -> str:
+    """Return a patch that applies the proposal, or raise without writing anything.
+
+    `content` is the parsed file, when the caller has already read it.
+    """
+    check_project(path, project)
+    data = checked_milestone_proposal(path, read_json(path) if content is None else content)
     name, text, current = _find(workspace, project, data["milestone"], path)
     if milestone_revision(current) != data["base"]:
         raise StaleMilestone(
