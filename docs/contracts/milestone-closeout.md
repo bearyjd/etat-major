@@ -1,0 +1,98 @@
+# Milestone closeout comparison
+
+When the work on a milestone ends, compare the wording a person approved with the wording now and
+with the recorded evidence. Then print a patch for any wording you want to correct.
+
+```sh
+etat-major milestone closeout m3 --project netlens --workspace workspace \
+  --repo checkout --prs prs.json --releases releases.json --junit junit.xml
+```
+
+The command writes nothing and stores nothing. `--repo`, `--prs` and `--releases` go together.
+Without them, only the acceptance and Decisions in the workspace count. `--junit` is optional and
+follows [acceptance test evidence](acceptance-tests.md). Closing a milestone, accepting work and
+deferring it stay a person's step in Git.
+
+## The approved version
+
+Only a Decision records an approval, and a Decision names features. The command reads the Git
+history of the workspace, from `HEAD`:
+
+- **Feature.** Its approved version is the one in the commit that recorded `status: approved` on a
+  Decision that was linked to the feature in that same commit, from either side. If there are
+  several, the newest counts. A new `decided_on` is a new approval. A rename is not. An approval
+  still counts after the Decision becomes `postponed`, `rejected` or `superseded`.
+- **Milestone and tasks.** No record approves them. Their approved version is taken from the
+  *earliest* of those commits in which an approved feature belonged to the milestone, so approving
+  another feature later does not hide an edit. The output names the commit, Decision and feature.
+
+"Now" is the working tree, so uncommitted edits count. Without an approved version the command
+gives the reason and compares nothing. That happens when:
+
+- the workspace is not in a Git repository, or its history cannot be read within the limits;
+- the clone is shallow, because then the first commit seems to have added everything;
+- no commit records an approved Decision linked to a feature of the milestone, for example because
+  the link was added after the approval or the approval is not committed;
+- an earlier version of a Decision, feature or milestone that the answer rests on cannot be read.
+
+## Reading the result
+
+Wording and delivery are separate. Evidence names an item by its ID, so a changed item can read
+`delivered`, and that does not say which wording was tested or accepted.
+
+| `wording` | Meaning |
+| --- | --- |
+| `unchanged`, `changed` | The full text is compared. The text shown is redacted and cut at 1,000 characters |
+| `added`, `removed` | The field or item exists only now, or only in the approved version |
+| `no-approved-version` | Not compared |
+
+| `delivery` | Meaning |
+| --- | --- |
+| `delivered` | A checkpoint is proven, a task is `done` with a person's acceptance, a feature is `verified` or `released`, or a test that names the acceptance item passed at the current `HEAD` of `--repo` |
+| `deferred` | A linked Decision is `postponed`, so the feature's derived state is `postponed`. A blocked task, a `later` horizon or a rejected Decision does not read deferred |
+| `unverified` | Everything else, including merged work that no person accepted. What is recorded is still listed as evidence |
+
+`scope` says whether a feature or task was in the milestone in its approved version: `planned`,
+`added` since, `dropped` from it, or `unknown` without one. A milestone has no `delivery` of its
+own, and there is no total or percentage.
+
+The text of a feature file below the frontmatter is not read, so it is not compared.
+
+## The patch
+
+`--format json` lists `proposals`: the current wording as
+[milestone and record proposals](planning-roadmap.md#milestone-proposals-and-stale-data), one per
+record. Save one, edit its text and pass it back:
+
+```sh
+etat-major milestone closeout m3 --project netlens --workspace workspace \
+  --wording milestone.json --wording feature.json > closeout.patch
+git apply --check closeout.patch
+```
+
+With `--wording` the command prints only the patch and reads no evidence. It accepts new text for a
+milestone's `outcome` and checkpoint titles, and for existing acceptance items of its features and
+tasks. It refuses every other field, and any change to the number, order or IDs of items or
+to a checkpoint's proof. It cannot set `done`, acceptance, a review or a Decision. As in
+`milestone propose` and `record propose`, a done task and an accepted feature are refused, and a
+record that changed since is refused as stale (exit 1). Such records, and text that those commands
+cannot edit, are left out of `proposals`: edit the file in Git instead. A title is not settable
+either. Text you write is yours: the command does not judge whether it is true.
+
+## Skipping it
+
+Closeout is optional. No record says whether it was done, no command or state depends on it, and
+differences do not change the exit code. The output says so, with `closeout: not-recorded` in JSON.
+The loopback Planning page says the same under a milestone whose checkpoints are all proven.
+
+## Exit codes and limits
+
+Exit 0 is a completed comparison, whatever it shows. Exit 1 means that the workspace has validation
+errors (the comparison is still printed) or that a `--wording` file is stale. Exit 2 is a usage
+error, such as an unknown milestone.
+
+A comparison covers up to 100 features, 100 tasks and 20 acceptance items per record. It lists up
+to 20 references per line, reads up to 200 commits per Decision and makes up to 4,000 Git calls.
+`omitted` counts the records and items left out, and records of the approved commit that could not
+be read. JSON follows [the CLI contract](cli-json.md) and
+[this schema](schemas/milestone-closeout.schema.json).

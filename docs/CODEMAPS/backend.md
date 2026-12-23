@@ -17,6 +17,8 @@ workspace validate     cli._workspace_validate  load_workspace(validate_all=True
 research brief|import|roadmap-preview
                        cli._research          research_brief (brief_types, brief_sections) | research_import | roadmap_preview
 milestone propose      cli._milestone         milestone_proposal.milestone_patch (revision check, patch only)
+milestone closeout     cli._closeout         closeout_cli.run_closeout: closeout_history.load_history (approved versions from Git),
+                                             evidence.derive_progress, closeout.compare; --wording: closeout_wording.wording_patch
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
 export planning|discover|understand --json
                        export_cli.run_export  versioned local exports without the web extra

@@ -27,6 +27,7 @@ OPERATIONS = {
     "research review revision": "$research-id workspace",
     "decision propose": "$decision-proposal workspace",
     "milestone propose": "$milestone-proposal project workspace",
+    "milestone closeout": "$milestone-id project workspace repo prs releases",
     "record propose": "$record-proposal project workspace",
     "gradle deps": "root",
     "gradle drift": "root graph trail",

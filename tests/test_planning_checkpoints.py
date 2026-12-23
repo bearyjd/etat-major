@@ -177,3 +177,12 @@ def test_the_export_and_the_workspace_are_unchanged(tmp_path):
         *("id", "title", "proof", "state", "proofs"),
     }
     assert {path: path.read_bytes() for path in tmp_path.rglob("*.md")} == before
+
+
+def test_a_finished_milestone_says_that_closeout_is_not_recorded_and_optional(tmp_path):
+    _milestone(tmp_path, "m1", _steps("acceptance"))
+    _task(tmp_path, "0001", f"milestone: m1\ncheckpoint: c-acceptance\n{ACCEPTED}", status="done")
+    _milestone(tmp_path, "m2", _steps("pr"), title="Open one")
+    text = _text(render(_view(tmp_path)))
+    assert text.count("Closeout is not recorded") == 1
+    assert "Skipping it is allowed and blocks nothing" in text.split("Open one")[0]

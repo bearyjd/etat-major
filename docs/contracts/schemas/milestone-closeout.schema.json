@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "etat-major/milestone-closeout@1",
+  "title": "etat-major milestone closeout",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "ok",
+    "data",
+    "issues"
+  ],
+  "properties": {
+    "schema": {
+      "const": "etat-major/milestone-closeout@1"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/data"
+        }
+      ]
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      }
+    }
+  },
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "field",
+        "message",
+        "severity"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning"
+          ]
+        }
+      }
+    },
+    "approval": {
+      "description": "The commit that recorded a person's approval of a Decision linked to the feature.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "feature",
+        "decided_on",
+        "commit",
+        "committed_on"
+      ],
+      "properties": {
+        "decision": {
+          "type": "string",
+          "pattern": "^decision:"
+        },
+        "feature": {
+          "type": "string",
+          "pattern": "^feature:"
+        },
+        "decided_on": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "date"
+            }
+          ]
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "committed_on": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "line": {
+      "description": "One authored field. Wording compares the full text, which is shown cut and redacted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "wording",
+        "approved",
+        "now",
+        "delivery",
+        "evidence"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "wording": {
+          "enum": [
+            "unchanged",
+            "changed",
+            "added",
+            "removed",
+            "no-approved-version"
+          ]
+        },
+        "approved": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "now": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "delivery": {
+          "enum": [
+            "delivered",
+            "deferred",
+            "unverified",
+            null
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "scope",
+        "approval",
+        "reason",
+        "state",
+        "delivery",
+        "evidence",
+        "revision",
+        "lines"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "pattern": "^(?:milestone|feature|task):"
+        },
+        "scope": {
+          "enum": [
+            "planned",
+            "added",
+            "dropped",
+            "unknown"
+          ]
+        },
+        "approval": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/approval"
+            }
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "delivery": {
+          "enum": [
+            "delivered",
+            "deferred",
+            "unverified",
+            null
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          ]
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        }
+      }
+    },
+    "proposal": {
+      "description": "A milestone-proposal@1 or record-proposal@1 holding the wording now, to edit and pass to --wording.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "base",
+        "set"
+      ],
+      "properties": {
+        "schema": {
+          "enum": [
+            "etat-major/milestone-proposal@1",
+            "etat-major/record-proposal@1"
+          ]
+        },
+        "milestone": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "task",
+            "feature"
+          ]
+        },
+        "record": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "set": {
+          "type": "object",
+          "minProperties": 1
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "milestone",
+        "history_revision",
+        "evidence_revision",
+        "records",
+        "omitted",
+        "closeout",
+        "proposals",
+        "omitted_issues"
+      ],
+      "properties": {
+        "milestone": {
+          "type": "string",
+          "pattern": "^milestone:"
+        },
+        "history_revision": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+            }
+          ]
+        },
+        "evidence_revision": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+            }
+          ]
+        },
+        "records": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/record"
+          }
+        },
+        "omitted": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "closeout": {
+          "const": "not-recorded"
+        },
+        "proposals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/proposal"
+          }
+        },
+        "omitted_issues": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

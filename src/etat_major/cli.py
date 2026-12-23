@@ -20,6 +20,7 @@ from etat_major.cli_json import (
     json_format_requested,
     json_result,
 )
+from etat_major.closeout_cli import closeout_parser, run_closeout
 from etat_major.components_cli import components_parser, run_components
 from etat_major.decision_proposal import decision_patch
 from etat_major.evidence import ArchitectureIndexes, load_progress
@@ -103,7 +104,9 @@ def _parser() -> argparse.ArgumentParser:
     dlist.add_argument("--workspace", type=Path, required=True)
     _decision_parser(sub.add_parser("decision", help="propose a new decision record"))
     _research_parser(sub.add_parser("research", help="prepare and import manual research"))
-    _milestone_parser(sub.add_parser("milestone", help="propose a change to an existing milestone"))
+    _milestone_parser(
+        sub.add_parser("milestone", help="close out or propose a change to a milestone")
+    )
     _record_parser(sub.add_parser("record", help="propose a change to an existing task or feature"))
     _gradle_parser(sub.add_parser("gradle", help="inspect recorded Gradle dependencies"))
     components_parser(sub.add_parser("components", help="inspect and seed component models"))
@@ -190,6 +193,12 @@ def _milestone_parser(parser: argparse.ArgumentParser) -> None:
     propose.add_argument("file", type=Path)
     propose.add_argument("--project", required=True)
     propose.add_argument("--workspace", type=Path, required=True)
+    closeout_parser(
+        actions.add_parser(
+            "closeout",
+            help="compare approved wording with the records now; nothing is written",
+        )
+    )
 
 
 def _record_parser(parser: argparse.ArgumentParser) -> None:
@@ -309,7 +318,22 @@ def _index(args: argparse.Namespace) -> int:
     return OK
 
 
+def _closeout(args: argparse.Namespace) -> int:
+    try:
+        report = run_closeout(args)
+    except StaleMilestone as exc:
+        _err(str(exc))
+        return PROBLEMS
+    if args.format == "json":
+        return json_result(args.command, report.status, report.data, issues=report.issues)
+    _print_issues(report.issues, report.omitted_issues, generic=True)
+    sys.stdout.write(report.text)
+    return report.status
+
+
 def _milestone(args: argparse.Namespace) -> int:
+    if args.action == "closeout":
+        return _closeout(args)
     try:
         sys.stdout.write(milestone_patch(args.file, args.workspace, args.project))
     except StaleMilestone as exc:
@@ -461,6 +485,8 @@ def _result_command(argv: list[str]) -> str:
             if action in ("map", "coverage", "seed")
             else "components-validate"
         )
+    if argv[0] == "milestone" and argv[1:2] != ["closeout"]:
+        return ""
     return argv[0]
 
 

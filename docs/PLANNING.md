@@ -138,6 +138,10 @@ nothing, is not a status or a score, and is not in the JSON export. It appears
 only when there is something to list, and says when task or milestone records
 have problems that may hide a link.
 
+When every checkpoint of a milestone is proven, **Checkpoints** adds that its closeout is not
+recorded and that skipping it blocks nothing. `etat-major milestone closeout` compares the approved
+wording with the result. See the [closeout contract](contracts/milestone-closeout.md).
+
 ## Diagrams
 
 List Mermaid files in the project's vision file (`visions/PROJECT.md`):

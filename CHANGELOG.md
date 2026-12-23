@@ -62,6 +62,15 @@ key. Remove the key before rolling back.
   changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
   `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
   schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
+- `milestone closeout <id>` shows a milestone's wording as approved beside the wording now, for the
+  milestone, its features and its tasks, and what recorded evidence says was delivered. Approved
+  wording comes from the commit that recorded an approved Decision for a feature of the milestone.
+  Without one, the command gives the reason and compares nothing. Only recorded evidence reads
+  `delivered`, only a postponed Decision reads `deferred`, and the rest is `unverified`. With
+  `--wording FILE` it prints a patch that changes wording only. It writes nothing, and skipping it
+  blocks nothing. JSON output is the new `etat-major/milestone-closeout@1`. The loopback Planning
+  page notes under a milestone with every checkpoint proven that closeout is not recorded.
+  Contract: [milestone closeout](docs/contracts/milestone-closeout.md).
 
 ### Changed
 

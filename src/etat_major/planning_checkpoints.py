@@ -40,6 +40,17 @@ _PROBLEMS = (
 )
 
 
+_CLOSEOUT = (
+    '<p class="meta">Every checkpoint is proven. Closeout is not recorded: no record says '
+    "whether the approved wording was compared with the result. Skipping it is allowed and "
+    "blocks nothing. To compare, run <code>etat-major milestone closeout</code>.</p>"
+)
+
+
+def _closeout_note(rows: tuple[CheckpointRow, ...]) -> str:
+    return _CLOSEOUT if all(row.state == "proven" for row in rows) else ""
+
+
 def checkpoint_item(row: CheckpointRow) -> str:
     """Render one checkpoint's proof kind and derived state."""
     proofs = ", ".join(map(code, row.proofs))
@@ -51,6 +62,7 @@ def milestones_section(roadmap: Roadmap | None) -> str:
     """Render the derived state of every checkpoint, by milestone."""
     body = "".join(
         f"<h3>{escape(row.title)}</h3>{bullets([checkpoint_item(c) for c in row.checkpoints])}"
+        f"{_closeout_note(row.checkpoints)}"
         for row in (roadmap.milestones if roadmap is not None else ())
         if row.checkpoints
     )
