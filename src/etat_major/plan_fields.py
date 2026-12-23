@@ -9,11 +9,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from etat_major.plan_markdown import Block, Section, flat, full_text, one_line, use
+from etat_major.plan_private import announces_value, only_label, shown_path, shown_text
 from etat_major.plan_source import MAX_TEXT, refusal, storable_path
 from etat_major.roadmap_preview import _MAX_RECORDS
-from etat_major.text_safety import public_text, safe
 
 MAX_ITEMS = _MAX_RECORDS
+UNSTORABLE_NAME = (
+    "the name has characters a source path cannot keep, or looks like a host or credential"
+)
 _SENTENCE_END = (".", ":", ";", "!", "?")
 
 
@@ -47,8 +50,8 @@ class Notes:
 
     def add(self, rel: str, reason: str, *, line: int | None = None, title: str = "") -> None:
         # The heading comes from the source, so a path or credential in it is not repeated.
-        where = safe(public_text(rel), limit=300) + (f":{line}" if line else "")
-        shown = f'"{safe(public_text(title), limit=120)}": ' if title else ""
+        where = shown_path(rel, limit=300) + (f":{line}" if line else "")
+        shown = f'"{shown_text(title, limit=120)}": ' if title else ""
         self.lines.append(f"{where}: {shown}{reason}")
 
     def leftovers(self, rel: str, sections: list[Section]) -> None:
@@ -94,14 +97,16 @@ def take_acceptance(
 def leading_text(section: Section, notes: Notes, rel: str) -> str | None:
     """Join a section's own paragraphs and bullets while they fit in one field."""
     joined = ""
-    full = False
+    full = announced = False
     for block in section.blocks:
         if block.kind not in ("text", "item") or block.checkbox:
             continue
         text = full_text(block)
         mark = " " if joined.endswith(_SENTENCE_END) else "; "
         candidate = joined + mark + text if joined else text
-        reason = refusal(text)
+        # A label left in the text would also make a credential of the next paragraph kept.
+        after, announced = announced, announces_value(text)
+        reason = "it is or follows a credential label" if after or announced else refusal(text)
         if reason is None and (full or len(candidate) > MAX_TEXT):
             full, reason = True, f"it does not fit in {MAX_TEXT} characters with the text before it"
         reason = reason or refusal(candidate)
@@ -149,7 +154,8 @@ def draft_tasks(name: str, sections: list[Section], notes: Notes, rel: str) -> l
     tasks = []
     for group, boxes in _grouped(sections):
         title = f"{name}: {group.title or 'Tasks'}"
-        reason = refusal(title.removeprefix(name)) or refusal(title[-MAX_TEXT:])
+        # The folder name was checked already. `add-api-key: Phase 1` does not state a key.
+        reason = refusal(title if only_label(name) else title.removeprefix(name))
         if reason or len(title) > MAX_TEXT - 20:
             notes.add(rel, f"group title: {reason or 'it is too long'}", line=group.line)
             title = f"{name}: Tasks"
@@ -173,7 +179,7 @@ def draft_tasks(name: str, sections: list[Section], notes: Notes, rel: str) -> l
 def usable_folder(rel: str, notes: Notes) -> bool:
     if storable_path(rel):
         return True
-    notes.add(rel, "the name has characters a source path cannot keep")
+    notes.add(rel, UNSTORABLE_NAME)
     return False
 
 

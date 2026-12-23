@@ -160,6 +160,7 @@ def guard_copy_inputs(args):
         "milestone_proposal",
         "record_proposal",
         "request_proposal",
+        "plan",
         "expectations",
     )
     try:

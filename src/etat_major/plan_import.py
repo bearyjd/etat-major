@@ -12,15 +12,14 @@ from pydantic import ValidationError
 
 from etat_major import plan_openspec, plan_spec_kit
 from etat_major.localfiles import open_directory
+from etat_major.milestone_proposal import check_project
 from etat_major.plan_fields import DraftTask, Notes, ProposedFeature
+from etat_major.plan_private import shown_path
 from etat_major.plan_source import PlanFolder
 from etat_major.proposal_input import new_file_patch, text_value
 from etat_major.records import Feature
-from etat_major.refs import PROJECT_ID
-from etat_major.research_brief import _contains_sensitive
 from etat_major.roadmap_preview import _MAX_RECORDS, _existing_ids
 from etat_major.taskfile import Task, TaskFileError
-from etat_major.text_safety import safe
 from etat_major.yaml_text import dump_readable
 
 FORMATS = {"spec-kit": plan_spec_kit, "openspec": plan_openspec}
@@ -38,13 +37,7 @@ class PlanOptions:
 
 
 def _check_options(path: Path, options: PlanOptions) -> None:
-    if (
-        options.project == "drafts"
-        or len(options.project) > 128
-        or not re.fullmatch(PROJECT_ID, options.project)
-        or _contains_sensitive(options.project)
-    ):
-        raise TaskFileError(path, "project", "expected a safe project identifier")
+    check_project(path, options.project)
     if (options.owner is None) != (options.initiative is None):
         raise TaskFileError(path, "owner", "--owner and --initiative go together")
     if options.owner is not None:
@@ -71,7 +64,7 @@ def _format(plan: PlanFolder, wanted: str | None) -> str:
 def _selected(plan: PlanFolder, root: str, names: list[str], only: tuple, notes: Notes) -> list:
     unknown = sorted(set(only) - set(names))
     if unknown:
-        shown = safe(unknown[0], limit=128)
+        shown = shown_path(unknown[0], limit=128)
         raise TaskFileError(plan.path, "only", f"no feature or change folder named {shown}")
     chosen = [name for name in names if not only or name in only]
     for name in names:
