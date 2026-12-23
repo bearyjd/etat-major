@@ -286,6 +286,7 @@
         "history_revision",
         "evidence_revision",
         "records",
+        "unreadable_approved",
         "omitted",
         "closeout",
         "proposals",
@@ -323,6 +324,15 @@
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/record"
+          }
+        },
+        "unreadable_approved": {
+          "description": "Records without a row of their own whose files in the approved commit could not be read, so it is not known whether they were in the milestone.",
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:feature|task):"
           }
         },
         "omitted": {

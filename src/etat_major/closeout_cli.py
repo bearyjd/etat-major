@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from etat_major.acceptance_tests import match_tests, supplied_revision
-from etat_major.closeout import Closeout, Line, RecordCloseout, compare
+from etat_major.closeout import UNREADABLE_NOW, Closeout, Line, RecordCloseout, compare
 from etat_major.closeout_history import load_history
 from etat_major.closeout_wording import starting_proposals, wording_patch
 from etat_major.evidence import ArchitectureIndexes, ProgressReport, derive_progress
@@ -24,6 +24,9 @@ from etat_major.workspace import Issue, Workspace, load_workspace
 _COMMAND = Path("milestone")
 _EVIDENCE = ("repo", "prs", "releases")
 _WORDINGS = {"no-approved-version": "not compared"}
+_UNKNOWN_SCOPE = (
+    "not known whether it was in the approved plan: its file in that commit could not be read"
+)
 NOT_RECORDED = (
     "closeout  not recorded: no record says whether a milestone was closed out. "
     "Skipping it is allowed and blocks nothing."
@@ -136,7 +139,7 @@ def _line_text(row: Line) -> list[str]:
     return lines
 
 
-def _record_text(row: RecordCloseout) -> list[str]:
+def _record_text(row: RecordCloseout, *, planned: bool) -> list[str]:
     parts = [row.ref]
     if row.scope != "unknown":
         parts.append({"planned": "in the approved plan"}.get(row.scope, row.scope))
@@ -148,14 +151,19 @@ def _record_text(row: RecordCloseout) -> list[str]:
     if row.evidence:
         lines.append(f"  recorded evidence  {', '.join(row.evidence)}")
     if (approval := row.approval) is None:
-        lines.append(f"  no approved version to compare: {row.reason}")
+        why = "not compared" if row.reason == UNREADABLE_NOW else "no approved version to compare"
+        lines.append(f"  {why}: {row.reason}")
     else:
         decided = f", decided {approval.decided_on}" if approval.decided_on else ""
         lines.append(
             f"  approved version  commit:{approval.commit} of {approval.committed_on}, "
             f"{approval.decision} for {approval.feature}{decided}"
         )
-    if row.revision is None:
+        if row.reason:
+            lines.append(f"  not compared: {row.reason}")
+        elif planned and row.scope == "unknown":
+            lines.append(f"  {_UNKNOWN_SCOPE}")
+    if row.revision is None and row.reason != UNREADABLE_NOW:
         lines.append("  the record no longer exists")
     return [*lines, *(text for item in row.lines for text in _line_text(item))]
 
@@ -169,8 +177,11 @@ def closeout_text(result: Closeout, *, evidence: bool) -> str:
         f"evidence  {source}",
         "  evidence names an item by its ID; it does not say which wording was tested or accepted",
     ]
+    planned = result.records[0].approval is not None  # the milestone has an approved version
     for row in result.records:
-        lines += _record_text(row)
+        lines += _record_text(row, planned=planned)
+    if result.unreadable_approved:
+        lines.append(f"{_UNKNOWN_SCOPE}  {', '.join(result.unreadable_approved)}")
     if result.omitted:
         counts = (f"{count} {kind.replace('_', ' ')}" for kind, count in result.omitted.items())
         lines.append(f"not shown  {', '.join(counts)}")

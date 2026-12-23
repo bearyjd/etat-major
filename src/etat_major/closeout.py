@@ -14,7 +14,8 @@ from difflib import SequenceMatcher
 from typing import Literal
 
 from etat_major.acceptance_tests import AcceptanceTests, ItemTests
-from etat_major.closeout_history import Approval, History
+from etat_major.closeout_commits import _record_id
+from etat_major.closeout_history import UNREADABLE, Approval, History
 from etat_major.evidence import FeatureProgress, ProgressReport, TaskProgress
 from etat_major.milestone_proposal import milestone_revision
 from etat_major.planning import Checkpoint, Milestone
@@ -35,6 +36,7 @@ type Delivery = Literal["delivered", "deferred", "unverified"]
 type Scope = Literal["planned", "added", "dropped", "unknown"]
 type Claim = tuple[Delivery, tuple[str, ...]]
 _OPEN: Claim = ("unverified", ())
+UNREADABLE_NOW = "workspace errors may hide this record now, so nothing is compared"
 
 
 @dataclass(frozen=True)
@@ -54,11 +56,11 @@ class RecordCloseout:
     ref: str
     scope: Scope
     approval: Approval | None
-    reason: str | None  # why there is no approved version
+    reason: str | None  # why nothing is compared
     state: str | None  # the derived state Planning shows
     delivery: Delivery | None
     evidence: tuple[str, ...]
-    revision: str | None  # None when the record no longer exists
+    revision: str | None  # None when the record no longer exists or cannot be read
     lines: tuple[Line, ...]
 
 
@@ -68,6 +70,8 @@ class Closeout:
     history_revision: str | None
     evidence_revision: str | None
     records: tuple[RecordCloseout, ...]
+    # Without a row: unreadable in the approved commit, so they may have been in the milestone.
+    unreadable_approved: tuple[str, ...] = ()
     omitted: dict[str, int] = field(default_factory=dict)
 
 
@@ -129,12 +133,31 @@ class _Comparison:
         self.features = {row.key: row for row in progress.features}
         self.tests = _tests(progress.acceptance_tests)
         self.omitted: Counter[str] = Counter()
+        rows = [row for row in ws.features if row.project == project]
+        self.current_features = {row.id for row in rows if self.ref in row.milestones}
+        tasks = [row for row in ws.tasks if row.project == project]
+        self.current_tasks = {row.id for row in tasks if row.milestone == id_}
 
     def _limit[T](self, rows: Sequence[T], cap: int, kind: str) -> Sequence[T]:
         self.omitted[kind] += len(rows[cap:])
         return rows[:cap]
 
-    def _scope(self, *, planned: bool, current: bool) -> Scope:
+    def _unreadable_now(self, folder: str, id_: str) -> bool:
+        """Say whether a record that did not load may still be there. A deleted one is not."""
+        if self.ws.omitted_issues:
+            return True
+        for issue in self.ws.issues:
+            top, _, rest = issue.path.partition("/")
+            project, _, name = rest.partition("/")
+            if top == folder and project in ("", self.project):
+                if not name or _record_id(name) == id_:
+                    return True
+        return False
+
+    def _scope(self, *, planned: bool, current: bool, unread: bool) -> Scope:
+        """`unread` means that one of the two versions is there but cannot be read."""
+        if unread:
+            return "unknown"
         if self.history.plan is None:
             return "unknown" if current else "dropped"
         if not current:
@@ -176,14 +199,17 @@ class _Comparison:
         row = _checkpoint_row(step, linked, self.omitted)
         return ("delivered", row.proofs) if row.state == "proven" else _OPEN
 
+    def _feature_ids(self) -> list[str]:
+        planned = self.history.plan.features if self.history.plan else {}
+        return sorted(planned.keys() | self.current_features | self.history.members)
+
     def feature_rows(self) -> list[RecordCloseout]:
         now = {row.id: row for row in self.ws.features if row.project == self.project}
-        planned = set(self.history.plan.features if self.history.plan else ())
-        current = {id_ for id_, row in now.items() if self.ref in row.milestones}
-        ids = sorted(planned | current | self.history.members)
+        planned = self.history.plan.features if self.history.plan else {}
+        current = self.current_features
         return [
             self._feature(id_, now.get(id_), planned=id_ in planned, current=id_ in current)
-            for id_ in self._limit(ids, MAX_RECORDS, "features")
+            for id_ in self._limit(self._feature_ids(), MAX_RECORDS, "features")
         ]
 
     def _feature(
@@ -193,6 +219,9 @@ class _Comparison:
         old, approval = (approved.record, approved.approval) if approved else (None, None)
         known = approval is not None
         key = f"{self.project}/{id_}"
+        plan = self.history.plan
+        lost = now is None and self._unreadable_now("features", id_)
+        unread = lost or (plan is not None and id_ in plan.unread_features)
         progress = self.features.get(key)
         claim = self._feature_claim(now, progress)
         lines = _fields(old, now, ("title", "problem", "outcome"), known=known)
@@ -205,13 +234,13 @@ class _Comparison:
         reason = None if known else self.history.reasons.get(id_, self.history.reason)
         return RecordCloseout(
             f"feature:{key}",
-            self._scope(planned=planned, current=current),
+            self._scope(planned=planned, current=current, unread=unread),
             approval,
-            reason,
+            UNREADABLE_NOW if lost else reason,
             progress.state if progress else None,
             *claim,
             record_revision(now) if now else None,
-            tuple(lines),
+            () if lost else tuple(lines),
         )
 
     def _feature_claim(self, now: Feature | None, progress: FeatureProgress | None) -> Claim:
@@ -234,11 +263,15 @@ class _Comparison:
             return "delivered", tuple(f"test:{t.name}" for t in passed)
         return feature if feature[0] == "deferred" else _OPEN
 
+    def _task_ids(self) -> list[str]:
+        planned = self.history.plan.tasks if self.history.plan else {}
+        return sorted(planned.keys() | self.current_tasks)
+
     def task_rows(self) -> list[RecordCloseout]:
         now = {row.id: row for row in self.ws.tasks if row.project == self.project}
         planned = self.history.plan.tasks if self.history.plan else {}
-        current = {id_ for id_, row in now.items() if row.milestone == self.id}
-        ids = self._limit(sorted(planned.keys() | current), MAX_RECORDS, "tasks")
+        current = self.current_tasks
+        ids = self._limit(self._task_ids(), MAX_RECORDS, "tasks")
         return [self._task(id_, planned.get(id_), now.get(id_), id_ in current) for id_ in ids]
 
     def _task(self, id_: str, old: Task | None, now: Task | None, current: bool) -> RecordCloseout:
@@ -249,16 +282,33 @@ class _Comparison:
         for index, (a, b) in enumerate(self._limit(pairs, MAX_ITEMS, "acceptance_items"), start=1):
             lines.append(_line(f"acceptance {index}", a, b, known=known))
         progress = self.tasks.get(key) if now else None
+        lost = now is None and self._unreadable_now("tasks", id_)
+        unread = plan is not None and id_ in plan.unread_tasks
         reason = self.history.reason if plan is None else "it was not in the approved plan"
+        reason = UNREADABLE if unread else reason
         return RecordCloseout(
             f"task:{key}",
-            self._scope(planned=known, current=current),
+            self._scope(planned=known, current=current, unread=lost or unread),
             plan.approval if plan and known else None,
-            None if known else reason,
+            UNREADABLE_NOW if lost else None if known else reason,
             progress.state if progress else None,
             *_task_claim(progress),
             record_revision(now) if now else None,
-            tuple(lines),
+            () if lost else tuple(lines),
+        )
+
+    def unreadable_approved(self) -> tuple[str, ...]:
+        """Name the unreadable records of the approved commit that have no row of their own."""
+        plan = self.history.plan
+        if plan is None:
+            return ()
+        features = sorted(plan.unread_features.difference(self._feature_ids()))
+        tasks = sorted(plan.unread_tasks.difference(self._task_ids()))
+        rows = [*(("feature", id_) for id_ in features), *(("task", id_) for id_ in tasks)]
+        kept = self._limit(rows, MAX_RECORDS, "unreadable_approved_records")
+        # An ID comes from a file name here, and no record vouches for it.
+        return tuple(
+            f"{kind}:{self.project}/{planning_text(id_, limit=TEXT_LIMIT)}" for kind, id_ in kept
         )
 
 
@@ -301,12 +351,12 @@ def compare(
     """Build the comparison. `evidence_revision` is the HEAD the evidence was read at."""
     work = _Comparison(ws, project, milestone.id, progress, history)
     records = (work.milestone(milestone), *work.feature_rows(), *work.task_rows())
-    if history.plan and history.plan.unreadable:
-        work.omitted["unreadable_approved_records"] += history.plan.unreadable
+    unreadable = work.unreadable_approved()
     return Closeout(
         str(work.ref),
         history.tip,
         evidence_revision,
         records,
+        unreadable,
         {kind: count for kind, count in sorted(work.omitted.items()) if count},
     )

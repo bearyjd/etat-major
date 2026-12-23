@@ -16,6 +16,7 @@ the milestone to a later version. What cannot be read is a stated reason, not a 
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -64,7 +65,9 @@ class Plan:
     approval: Approval
     features: dict[str, Feature]
     tasks: dict[str, Task]
-    unreadable: int = 0
+    # Files that are there but cannot be read, so nobody knows whether they belonged to it.
+    unread_features: frozenset[str] = frozenset()
+    unread_tasks: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,10 @@ class _Seen:
     event: Event
     features: dict[str, Feature | None]
     linked: frozenset[str]  # features linked to the Decision there, from either side
+
+
+def _unread(records: Mapping[str, object | None]) -> frozenset[str]:
+    return frozenset(key for key, record in records.items() if record is None)
 
 
 class _Approvals:
@@ -120,7 +127,8 @@ class _Approvals:
             if id_ in row.features and self._may_cover(row, id_):
                 found.setdefault(row.event.commit, []).append(row)
         if not found:
-            return UNREADABLE if self.unread else NO_APPROVAL
+            unread = self.unread or any(id_ in _unread(row.features) for row in self.rows)
+            return UNREADABLE if unread else NO_APPROVAL
         rows = [found[oid][0] for oid in self.commits.newest(found)]
         approved = [
             Approved(feature, self._approval(row.event, id_))
@@ -192,7 +200,8 @@ class _Approvals:
                 self._approval(row.event, covered[0]),
                 members,
                 {key: task for key, task in tasks.items() if task and task.milestone == self.id},
-                sum(item is None for item in (*row.features.values(), *tasks.values())),
+                _unread(row.features),
+                _unread(tasks),
             )
         return None
 
