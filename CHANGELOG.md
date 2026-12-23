@@ -75,6 +75,19 @@ requests (the `request` key, or a `human` record without sources).
   changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
   `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
   schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
+- `milestone closeout <id>` shows a milestone's wording as approved beside the wording now, for
+  the milestone, its features and its tasks, and what recorded evidence says was delivered.
+  A feature's approved wording comes from the newest commit that recorded an approved Decision for
+  it. The milestone's and its tasks' comes from the first such commit for a feature that was in the
+  milestone, also when that feature or link is gone today. Without such a commit, or when approvals
+  on parallel branches have no known order, the command gives the reason and does not compare that
+  wording. A file that cannot be read, then or now, never reads as added, dropped or deleted. Only
+  recorded evidence reads `delivered`, only a postponed Decision reads `deferred`, and the rest is
+  `unverified`. With `--wording FILE` it prints a patch that changes wording only. It writes
+  nothing, and skipping it blocks nothing. JSON output is the new
+  `etat-major/milestone-closeout@1`. The loopback Planning page notes under a milestone with every
+  checkpoint proven that closeout is not recorded. Contract: [milestone
+  closeout](docs/contracts/milestone-closeout.md).
 - `plan propose DIR` reads a local Spec Kit or OpenSpec project folder and prints a patch of new
   records. It writes nothing. Features are always `proposed` and tasks always `draft`, even when the
   source ticks them. Each record names its source path. Everything not carried over is listed on

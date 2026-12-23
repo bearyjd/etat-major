@@ -93,6 +93,7 @@ def test_full_baseline_tracks_public_cli_leaves():
                 "request-proposal": "file",
                 "decision-proposal": "file",
                 "research-id": "id",
+                "milestone-id": "id",
                 "plan": "folder",
             }.get(field, field.replace("-", "_"))
             value = getattr(parsed, dest)

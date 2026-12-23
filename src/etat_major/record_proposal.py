@@ -17,13 +17,11 @@ from typing import Literal
 from pydantic import BaseModel, ValidationError
 
 from etat_major.frontmatter_edit import edit_frontmatter
-from etat_major.localfiles import directory_names, open_directory, read_text, read_text_kib
-from etat_major.milestone_proposal import StaleMilestone
+from etat_major.localfiles import directory_names, open_directory, read_text
+from etat_major.milestone_proposal import StaleMilestone, check_project, read_json
 from etat_major.planning_issues import export_prose, planning_text
 from etat_major.records import Acceptance, Feature
-from etat_major.refs import PROJECT_ID
-from etat_major.research_brief import _contains_sensitive
-from etat_major.roadmap_preview import _unique_object, _validate_values
+from etat_major.roadmap_preview import _validate_values
 from etat_major.taskfile import (
     Task,
     TaskFileError,
@@ -65,18 +63,8 @@ def exported_acceptance(entry: Acceptance) -> tuple[str, str]:
     return planning_text(entry.id, limit=128), export_prose(entry.text)
 
 
-def _read(path: Path) -> dict:
-    try:
-        with open_directory(path.parent) as fd:
-            text = read_text_kib(path, 64, dir_fd=fd)
-    except (OSError, ValueError):
-        raise TaskFileError(path, "file", "cannot read a regular JSON file up to 64 KiB") from None
-    try:
-        data = json.loads(text, object_pairs_hook=_unique_object)
-    except json.JSONDecodeError as exc:
-        raise TaskFileError(path, "json", f"invalid JSON at line {exc.lineno}") from None
-    except (RecursionError, ValueError):
-        raise TaskFileError(path, "json", "invalid JSON or duplicate key") from None
+def checked_record_proposal(path: Path, data: object) -> dict:
+    """Return the proposal when its keys and values are allowed."""
     if not isinstance(data, dict) or data.keys() != _TOP:
         raise TaskFileError(path, "json", "expected schema, kind, record, base and set")
     if data["schema"] != SCHEMA:
@@ -226,16 +214,15 @@ def _check_lists(path: Path, current: BaseModel, changes: dict) -> None:
             raise TaskFileError(path, f"set.{field}", "duplicate entry")
 
 
-def record_patch(path: Path, workspace: Path, project: str) -> str:
-    """Return a patch that applies the proposal, or raise without writing anything."""
-    if (
-        project == "drafts"
-        or len(project) > 128
-        or not re.fullmatch(PROJECT_ID, project)
-        or _contains_sensitive(project)
-    ):
-        raise TaskFileError(path, "project", "expected a safe project identifier")
-    data = _read(path)
+def record_patch(
+    path: Path, workspace: Path, project: str, *, content: object | None = None
+) -> str:
+    """Return a patch that applies the proposal, or raise without writing anything.
+
+    `content` is the parsed file, when the caller has already read it.
+    """
+    check_project(path, project)
+    data = checked_record_proposal(path, read_json(path) if content is None else content)
     kind: Kind = data["kind"]
     name, text, current, graph = _find(workspace, kind, project, data["record"], path)
     if record_revision(current) != data["base"]:

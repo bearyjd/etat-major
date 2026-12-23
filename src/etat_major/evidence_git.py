@@ -22,6 +22,8 @@ from etat_major.taskfile import TaskFileError
 _OUTPUT_LIMIT = 16 * 1024 * 1024
 _OID = re.compile(OID_PATTERN)
 _HEADS = "refs/heads/"
+# What a bounded Git read can raise, for callers that may not import subprocess.
+GIT_ERRORS = (OSError, ValueError, RecursionError, subprocess.TimeoutExpired)
 
 
 @dataclass(frozen=True)

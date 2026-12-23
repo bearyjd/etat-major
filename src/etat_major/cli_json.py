@@ -25,6 +25,7 @@ COMMAND_NAMES = {
     "components-map": "components-map",
     "components-coverage": "components-coverage",
     "components-seed": "components-seed",
+    "milestone": "milestone-closeout",
 }
 
 

@@ -15,6 +15,7 @@
   "research review revision": {"status": 0, "data.lines.#": 1},
   "decision propose": {"status": 0, "data.lines.1": "new file mode 100644"},
   "milestone propose": {"status": 0, "data.lines.0": "diff --git a/milestones/netlens/m3-latency.md b/milestones/netlens/m3-latency.md"},
+  "milestone closeout": {"status": 0, "data.milestone": "milestone:netlens/m3", "data.closeout": "not-recorded"},
   "record propose": {"status": 0, "data.lines.0": "diff --git a/tasks/netlens/0042-show-latency.md b/tasks/netlens/0042-show-latency.md"},
   "plan propose": {"status": 0, "data.lines.0": "diff --git a/features/netlens/0032-001-scan-history.md b/features/netlens/0032-001-scan-history.md"},
   "gradle deps": {"status": 0, "data.modules.#": 37, "data.edges.#": 106, "data.implicit_edges.#": 48},
