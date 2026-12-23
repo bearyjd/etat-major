@@ -1,0 +1,127 @@
+"""Map Spec Kit feature folders (``specs/<name>/spec.md`` and ``tasks.md``)."""
+
+import re
+
+from etat_major.plan_fields import (
+    Notes,
+    ProposedFeature,
+    draft_tasks,
+    feature_title,
+    take_acceptance,
+    usable_folder,
+)
+from etat_major.plan_markdown import Section, full_text, one_line, use
+from etat_major.plan_source import PlanFolder, refusal
+
+ROOT = "specs"
+_RULE = re.compile(r"\*{0,2}((?:N?FR|SC)(?:-[A-Za-z0-9]{1,16}){1,3})\*{0,2}:?\*{0,2}\s*(.+)")
+_RULE_PARENTS = ("requirements", "success criteria")
+_STORY = re.compile(r"User Story ([0-9]{1,4})\b", re.IGNORECASE)
+_GIVEN = re.compile(r"\*{0,2}Given\b", re.IGNORECASE)
+_LABEL = re.compile(r"\*\*([^*\n]{1,60}?):?\*\*:?[ \t]*")
+Row = tuple[str, str, int]
+
+
+def folders(plan: PlanFolder, notes: Notes) -> list[str]:
+    """List the feature folders and note everything else at the plan's top level."""
+    if ".specify" in plan.entries("."):
+        notes.add(".specify", "Spec Kit setup, including any constitution")
+    names = []
+    for name, kind in plan.entries(ROOT).items():
+        rel = f"{ROOT}/{name}"
+        if kind == "dir":
+            names.append(name)
+        elif kind == "file":
+            notes.add(rel, "not a feature folder")
+        else:
+            raise plan.error(rel, "expected a regular file or folder, not a link")
+    return names
+
+
+def _header(feature: ProposedFeature, sections: list[Section], notes: Notes, rel: str) -> None:
+    """Read the labelled lines under the title. Only Input has a field, `problem`."""
+    title = next((s for s in sections if s.level == 1), None)
+    for block in title.blocks if title else []:
+        labels = [m for m in _LABEL.finditer(block.text) if _starts_line(block.text, m.start())]
+        if block.kind != "text" or not labels or labels[0].start() != 0:
+            continue
+        use(block)
+        ends = [m.start() for m in labels[1:]] + [len(block.text)]
+        for label, end in zip(labels, ends, strict=True):
+            line = block.line + block.text.count("\n", 0, label.start())
+            value = one_line(block.text[label.end() : end])
+            if label[1].casefold() != "input" or feature.problem:
+                notes.add(rel, "no matching field", line=line, title=label[1])
+                continue
+            value = re.sub(r"^\"?User description:\s*", "", value, flags=re.IGNORECASE).strip('" ')
+            reason = refusal(value)
+            if reason:
+                notes.add(rel, reason, line=line, title=label[1])
+            else:
+                feature.problem = value
+
+
+def _starts_line(text: str, at: int) -> bool:
+    return at == 0 or text[text.rfind("\n", 0, at) + 1 : at].strip() == ""
+
+
+def _rules(sections: list[Section]) -> list[Row]:
+    """Requirements first, then success criteria, each in source order."""
+    rows: dict[bool, list[Row]] = {False: [], True: []}
+    for section in sections:
+        if not any(p in s.title.casefold() for s in section.lineage() for p in _RULE_PARENTS):
+            continue
+        for block in section.blocks:
+            text = full_text(block)
+            match = _RULE.match(text) if block.kind == "item" else None
+            if match:
+                rows[match[1].startswith("SC")].append((match[1], match[2], block.line))
+                use(block)
+                section.used = True
+    return rows[False] + rows[True]
+
+
+def _scenarios(sections: list[Section]) -> list[Row]:
+    rows: list[Row] = []
+    counts: dict[str, int] = {}
+    for section in sections:
+        story = next((m for s in section.lineage() if (m := _STORY.match(s.title))), None)
+        for block in section.blocks if story else []:
+            if block.kind == "item" and _GIVEN.match(block.text):
+                counts[story[1]] = counts.get(story[1], 0) + 1
+                item_id = f"US{story[1]}-{counts[story[1]]}"
+                rows.append((item_id, full_text(block), block.line))
+                use(block)
+        for block in section.blocks:
+            if one_line(block.text).strip("*: ").casefold() == "acceptance scenarios":
+                use(block)
+    return rows
+
+
+def read_feature(plan: PlanFolder, name: str, notes: Notes) -> ProposedFeature | None:
+    """Return one feature, or None with a note when the folder holds no usable spec."""
+    folder = f"{ROOT}/{name}"
+    if not usable_folder(folder, notes):
+        return None
+    files = plan.files(folder)
+    spec, tasks = f"{folder}/spec.md", f"{folder}/tasks.md"
+    if spec not in files:
+        notes.add(folder, f"no spec.md ({len(files)} files)")
+        return None
+    sections = plan.sections(spec)
+    title = feature_title(name, sections, r"^Feature Specification:?\s*", notes, spec)
+    feature = ProposedFeature(name, title, [spec])
+    _header(feature, sections, notes, spec)
+    take_acceptance(feature, notes, spec, _rules(sections) + _scenarios(sections))
+    if not feature.acceptance:
+        notes.add(spec, "no requirement, success criterion or acceptance scenario to import")
+        return None
+    notes.leftovers(spec, sections)
+    if tasks in files:
+        task_sections = plan.sections(tasks)
+        feature.tasks = draft_tasks(name, task_sections, notes, tasks)
+        notes.leftovers(tasks, task_sections)
+    for rel in files:
+        if rel not in (spec, tasks):
+            notes.add(rel, "file with no matching record")
+    return feature

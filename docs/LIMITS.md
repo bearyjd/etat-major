@@ -15,6 +15,8 @@ Status: two sizes measured from real recordings, plus synthetic inputs at the ca
 | Understand page | 256 KiB (`LIMIT` in `understand_html.py`) | a longer page is replaced by a truncation notice |
 | Portfolio page | 256 KiB; 50 projects; 20 milestones, blocked tasks and record errors each per project | larger projects are shortened first, with a notice (`portfolio.py`, `portfolio_html.py`) |
 | Roadmap snapshot | 256 KiB; 100 milestones; 20 features and 20 tasks per milestone | a larger file is refused; hidden rows are counted (`roadmap_snapshot.py`) |
+| Plan import, read | 256 KiB per file; 4 MiB of Markdown; 2,000 files and folders; 8 folders deep; Markdown nested under 40 levels | `plan_source.py`, `plan_markdown.py`; a larger plan is refused |
+| Plan import, written | 20 features; 200 draft tasks; 20 items per record; 1,000 characters per field | more folders or tasks are refused, a longer task group is split, other items over a limit are listed (`plan_import.py`, `plan_fields.py`) |
 | Vision diagram file | 48 KiB (`MAX_KIB` in `planning_diagrams.py`) | a larger file is named, not drawn |
 | Vision diagrams shown | 10 (`MAX_DIAGRAMS` in `planning_diagrams.py`) | the rest are counted |
 | Rows per list page | 25 (`PAGE` in `understand.py`) | symbol and file lists are paged |

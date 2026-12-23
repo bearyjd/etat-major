@@ -18,6 +18,9 @@ research brief|import|roadmap-preview
                        cli._research          research_brief (brief_types, brief_sections) | research_import | roadmap_preview
 milestone propose      cli._milestone         milestone_proposal.milestone_patch (revision check, patch only)
 record propose         cli._record            record_proposal.record_patch; frontmatter_edit.edit_frontmatter
+plan propose           plan_cli.run_plan     plan_import.plan_patch: plan_source (bounded reads, redaction check), plan_markdown (sections),
+                                             plan_spec_kit | plan_openspec (mapping), plan_fields (shared rules, list of leftovers);
+                                             ids from roadmap_preview, patch from proposal_input
 export planning|discover|understand --json
                        export_cli.run_export  versioned local exports without the web extra
 export snapshot        export_cli._run_snapshot  roadmap_snapshot (chosen milestones only) -> roadmap_snapshot_html.render;

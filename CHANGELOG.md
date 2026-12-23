@@ -68,6 +68,11 @@ key. Remove the key before rolling back.
   changes no state. With the flag, the Planning export and `progress` JSON gain the optional key
   `acceptance_tests`; without it their output is unchanged. A strict client needs the updated
   schemas. Contract: [acceptance test evidence](docs/contracts/acceptance-tests.md).
+- `plan propose DIR` reads a local Spec Kit or OpenSpec project folder and prints a patch of new
+  records. It writes nothing. Features are always `proposed` and tasks always `draft`, even when the
+  source ticks them. Each record names its source path. Everything not carried over is listed on
+  stderr. Draft tasks need `--owner` and `--initiative`. See the
+  [contract](docs/contracts/plan-import.md).
 
 ### Changed
 
