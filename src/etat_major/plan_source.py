@@ -11,8 +11,8 @@ from pathlib import Path
 from unicodedata import category
 
 from etat_major.localfiles import directory_names, open_relative_directory, read_text_kib
-from etat_major.plan_markdown import PlanSyntaxError, Section, parse_sections
-from etat_major.plan_private import is_private, private_name, shown_path
+from etat_major.plan_markdown import Block, PlanSyntaxError, Section, flat, parse_sections
+from etat_major.plan_private import announces_value, is_private, private_name, shown_path
 from etat_major.taskfile import TaskFileError
 from etat_major.text_safety import public_text, safe
 
@@ -46,6 +46,24 @@ def storable_path(rel: str) -> bool:
     if not all(_NAME.fullmatch(part) for part in parts) or public_text(rel) != rel:
         return False
     return not any(private_name(part) for part in parts)
+
+
+def _mark_after_labels(sections: list[Section]) -> list[Section]:
+    """Mark each heading and block whose text comes right after a credential label.
+
+    A heading may stand inside a list item, and the rest of that item still belongs to the
+    section before it. The parts are therefore read by their place in the source.
+    """
+    parts = [part for section in sections for part in (section, *flat(section.blocks))]
+    announced = False
+    for part in sorted(parts, key=lambda part: part.place):
+        text = part.text if isinstance(part, Block) else part.title
+        box = part.checkbox if isinstance(part, Block) else None
+        # An empty item, also one with a checkbox, or a code block does not end the label.
+        if (box[1] if box else text).strip():
+            part.after_label = announced
+            announced = announces_value(text)
+    return sections
 
 
 class PlanFolder:
@@ -105,7 +123,7 @@ class PlanFolder:
         if any(category(char) == "Cc" and char not in "\n\t" for char in text):
             raise self.error(rel, "the file has control characters")
         try:
-            return parse_sections(text)
+            return _mark_after_labels(parse_sections(text))
         except (PlanSyntaxError, RecursionError) as exc:
             detail = str(exc) if isinstance(exc, PlanSyntaxError) else "nested too deeply"
             raise self.error(rel, detail) from None

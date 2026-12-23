@@ -211,10 +211,10 @@ def test_private_file_names_are_not_printed(plan_run, spec_kit, name):
     _absent("", plan_run(spec_kit, "--only", name, status=2)[1])
 
 
-def test_a_folder_named_after_a_credential_word_keeps_its_phases(plan_run, spec_kit):
+def test_a_folder_named_after_a_credential_word_keeps_its_tasks(plan_run, spec_kit):
     folder = (spec_kit / SPEC).rename(spec_kit / "specs" / "add-api-key")
     (folder / "tasks.md").write_text("## Phase 1\n\n- [ ] T1 a\n")
-    assert "add-api-key: Phase 1" in plan_run(spec_kit, *PEOPLE)[0].replace("'", "")
+    assert "title: Tasks for add-api-key, group 1\n" in plan_run(spec_kit, *PEOPLE)[0]
     folder = folder.rename(spec_kit / "specs" / "client-secret")
     (folder / "tasks.md").write_text(f"## {MADE_UP}\n\n- [ ] T1 a\n")
     patch, err = plan_run(spec_kit, *PEOPLE)
