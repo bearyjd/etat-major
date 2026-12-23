@@ -7,6 +7,7 @@ recorded evidence. It is not human acceptance and changes no task, feature or it
 from __future__ import annotations
 
 import json
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
@@ -26,9 +27,10 @@ from etat_major.text_safety import safe
 ACCEPTANCE_TESTS_LABEL = "Acceptance tests (JUnit XML)"
 MAX_FEATURES = 100
 MAX_ITEMS = 20
-MAX_UNMATCHED = 100
 MAX_BYTES = 256 * 1024
-_TEST_LIMITS = (20, 3, 0)  # tests shown per item; a smaller limit is tried when over MAX_BYTES
+# Tests per item, then unmatched names. A smaller pair is tried when over MAX_BYTES, and names
+# that match nothing go first, so they never push out an item.
+_LIMITS = ((20, 100), (20, 10), (3, 10), (3, 0), (0, 0))
 _TEXT_LIMIT = 256
 
 type Comparison = Literal["current", "other", "unknown"]
@@ -40,6 +42,7 @@ type Reason = Literal[
 ]
 _COMPARISONS = ("current", "unknown", "other")
 _RESULTS = ("failed", "unverified", "skipped", "passed")
+_KEPT_FIRST = (*_RESULTS, "unknown-revision", "other-revision", "unnamed")
 _STATES = {
     "passed": "a test that names it passed at the current revision",
     "failed": "a test that names it failed at the current revision",
@@ -209,6 +212,10 @@ def _rows(
             yield ItemTests(key, shown, _item_state(tests), tuple(tests[:limit]), cut)
 
 
+def _fits(result: AcceptanceTests) -> bool:
+    return len(json.dumps(asdict(result), indent=2)) <= MAX_BYTES
+
+
 def _bounded(
     items: _Items,
     found: dict[tuple[str, str], list[RecordedTest]],
@@ -217,19 +224,25 @@ def _bounded(
 ) -> AcceptanceTests:
     current, tests_read, outside = facts
 
-    def build(rows: tuple[ItemTests, ...], omitted: Counter[str]) -> AcceptanceTests:
-        omitted["unmatched"] += len(unmatched[MAX_UNMATCHED:])
-        cut = dict(+omitted)
-        names = unmatched[:MAX_UNMATCHED]
-        return AcceptanceTests(current, tests_read, rows, names, outside, not cut, cut)
+    def build(rows: Sequence[ItemTests], names: int, omitted: Counter[str]) -> AcceptanceTests:
+        cut = dict(omitted + Counter(unmatched=len(unmatched[names:])))
+        shown = unmatched[:names]
+        return AcceptanceTests(current, tests_read, tuple(rows), shown, outside, not cut, cut)
 
-    for limit in _TEST_LIMITS:
+    for limit, names in _LIMITS:
         omitted: Counter[str] = Counter()
-        result = build(tuple(_rows(items, found, limit, omitted)), omitted)
-        if len(json.dumps(asdict(result), indent=2)) <= MAX_BYTES:
+        rows = tuple(_rows(items, found, limit, omitted))
+        result = build(rows, names, omitted)
+        if _fits(result):
             return result
-    total = sum(len(row.acceptance) for rows in items.features.values() for row in rows)
-    return build((), Counter(acceptance_items=total))
+    ranked = sorted(range(len(rows)), key=lambda index: _KEPT_FIRST.index(rows[index].state))
+
+    def keep(count: int) -> AcceptanceTests:
+        kept = [rows[index] for index in sorted(ranked[:count])]
+        return build(kept, 0, omitted + Counter(acceptance_items=len(rows) - count))
+
+    sizes = range(1, len(rows) + 1)
+    return keep(bisect_left(sizes, True, key=lambda count: not _fits(keep(count))))
 
 
 def supplied_revision(command: str, junit: Path | None, revision: str | None) -> str | None:

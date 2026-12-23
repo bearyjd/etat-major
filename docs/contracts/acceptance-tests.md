@@ -76,8 +76,9 @@ redacted and escaped as elsewhere. Feature and item ids match `roadmap.feature_d
 
 At most 100 features, 20 items per feature, 20 tests per item and 100 unmatched names are shown,
 within 256 KiB. Failures are listed first, and the state uses every test, also those not shown.
-Over the size limit, fewer tests per item are listed, and then no items. `complete` is false and
-`omitted` counts what was left out.
+Over the size limit, names that match no item are cut first, then the tests listed per item. If
+that is not enough, items are left out: those that no test names first, failed ones last.
+`complete` is false and `omitted` counts what was left out.
 
 ## Refused files
 

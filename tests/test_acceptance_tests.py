@@ -1,10 +1,11 @@
 import json
+from dataclasses import asdict
 
 import pytest
 from jsonschema import Draft202012Validator
 
 from browser_support import Tab, launched, serving
-from etat_major.acceptance_tests import ACCEPTANCE_TESTS_LABEL, match_tests
+from etat_major.acceptance_tests import ACCEPTANCE_TESTS_LABEL, MAX_BYTES, match_tests
 from etat_major.cli import main
 from etat_major.junit_xml import load_junit
 from etat_major.planning_view import PlanningInputs, load_planning_view
@@ -166,7 +167,31 @@ def test_output_size_is_bounded(tmp_path, monkeypatch):
     assert (found.items[0].state, len(found.items[0].tests)) == ("failed", 3)
     monkeypatch.setattr("etat_major.acceptance_tests.MAX_BYTES", 1)
     found = matched(tmp_path, [feature("a1")], body)
-    assert found.items == () and found.omitted == {"acceptance_items": 1}
+    assert found.items == () and found.omitted == {"acceptance_items": 1, "tests": 20}
+
+
+@pytest.mark.parametrize("name", ["\u8a66" * 250, "\U0001f600" * 300])
+def test_unmatched_names_never_push_out_an_item(tmp_path, name):
+    cases = [case("bad", f"{FEATURE}#a1", result=FAILURE)]
+    cases += [case(f"{n}{name}", f"{FEATURE}#{n}{name}") for n in range(100)]
+    found = matched(tmp_path, [feature("a1", "a2")], suite(*cases, revision="a" * 40))
+    assert len(json.dumps(asdict(found), indent=2)) <= MAX_BYTES
+    assert states(found) == {"a1": "failed", "a2": "unnamed"}
+    assert [test.result for test in found.items[0].tests] == ["failed"]
+    assert found.omitted == {"unmatched": 90} and not found.complete
+
+
+def test_too_many_items_drop_those_without_evidence_first(tmp_path):
+    ids = [f"{n:02}{'\u8a66' * 60}" for n in range(20)]
+    features = [feature(*ids, number=f"{n:04}") for n in range(100)]
+    last = f"feature:netlens/0099#{ids[-1]}"
+    cases = [case("ok", f"feature:netlens/0098#{ids[0]}"), case("bad", last, result=FAILURE)]
+    found = matched(tmp_path, features, suite(*cases, revision="a" * 40))
+    size = len(json.dumps(asdict(found), indent=2))
+    assert MAX_BYTES - 1000 < size <= MAX_BYTES
+    assert [row.state for row in found.items if row.state != "unnamed"] == ["passed", "failed"]
+    assert found.items[-1].item == ids[-1]
+    assert found.omitted == {"acceptance_items": 2000 - len(found.items), "tests": 2}
 
 
 @pytest.fixture
@@ -294,7 +319,11 @@ def test_hostile_text_is_escaped_everywhere(planning_workspace, history, tmp_pat
     record = next((planning_workspace / "features" / "netlens").glob("*.md"))
     text = record.read_text()
     item = json.dumps("<img src=x onerror=alert(1)>\u202e")
-    record.write_text(text.replace("- id: a1", f"- id: {item}", 1))
+    text = text.replace("- id: a1", f"- id: {item}", 1)
+    authored = "text: Graph updates at least once per second."
+    assert authored in text
+    hostile = json.dumps("<svg onload=alert(2)>\u202e /home/someone/secret")
+    record.write_text(text.replace(authored, f"text: {hostile}", 1))
     name = HOSTILE.replace("\u001b", "")  # XML cannot carry the escape character
     junit = write(
         tmp_path / "junit.xml",
@@ -308,6 +337,8 @@ def test_hostile_text_is_escaped_everywhere(planning_workspace, history, tmp_pat
     assert "<script>alert" not in page and "<img" not in page
     assert "\u202e" not in page and "someone" not in page
     assert "&lt;img src=x onerror=alert(1)&gt;\\u202e" in page
+    section = page.split('<section id="acceptance-tests">', 1)[1].split("</section>", 1)[0]
+    assert "&lt;svg onload=alert(2)&gt;" in section and "<svg onload" not in page
     args = ["--workspace", str(planning_workspace), "--project", "netlens"]
     extra = ["--repo", str(history.repo), "--junit", str(junit)]
     assert main(["export", "planning", "--json", *args, *extra]) == 0
