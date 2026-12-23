@@ -16,11 +16,12 @@ the milestone to a later version. What cannot be read is a stated reason, not a 
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from etat_major.closeout_commits import NO_HISTORY, Commits, Event, NoHistory, Unreadable
+from etat_major.closeout_commits import Commits, Event, Unreadable
+from etat_major.closeout_git import NO_HISTORY, GitReader, NoHistory
 from etat_major.evidence_git import GIT_ERRORS
 from etat_major.planning import Milestone
 from etat_major.record_state import _repository
@@ -79,6 +80,11 @@ class History:
     plan: Plan | None = None
     reason: str = NO_PLAN
 
+    def feature_ids(self, current: Iterable[str]) -> list[str]:
+        """Return the features to compare: planned, in the milestone now, or approved in it."""
+        planned = self.plan.features if self.plan else {}
+        return sorted(planned.keys() | set(current) | self.members)
+
 
 @dataclass(frozen=True)
 class _Seen:
@@ -97,8 +103,9 @@ class _Approvals:
     def __init__(self, commits: Commits, ws: Workspace, project: str, id_: str) -> None:
         self.commits, self.project, self.id = commits, project, id_
         self.target = Ref("milestone", id_, project=project)
-        events = [event for key in commits.decision_ids() for event in commits.approvals(key)]
+        events = commits.approvals()
         commits.relate(event.commit for event in events)
+        commits.read(f"features/{project}", (event.commit for event in events))
         # In one commit, a certain approval comes before an uncertain one.
         events.sort(key=lambda event: (not event.certain, event.id))
         self.rows = [self._seen(event) for event in events]
@@ -210,7 +217,8 @@ def _history(commits: Commits, ws: Workspace, project: str, id_: str) -> History
     found = _Approvals(commits, ws, project, id_)
     plan = found.plan()
     members = {key for row in found.rows for key in row.linked & found.members(row).keys()}
-    ids = members | {row.id for row in ws.features if row.project == project}
+    # Only the features that the comparison lists, not every feature of the project.
+    ids = members | {row.id for row in ws.features if found.target in row.milestones}
     if isinstance(plan, Plan):
         ids |= plan.features.keys()
     rows = {key: found.feature(key) for key in sorted(ids)}
@@ -232,7 +240,7 @@ def load_history(workspace: Path, ws: Workspace, project: str, milestone_id: str
         return History(reason=NO_HISTORY)
     try:
         with _open_repository(repo) as fd:
-            commits = Commits(fd, PurePosixPath(root.relative_to(repo).as_posix()))
+            commits = Commits(GitReader(fd), PurePosixPath(root.relative_to(repo).as_posix()))
             return _history(commits, ws, project, milestone_id)
     except NoHistory as exc:
         return History(reason=str(exc))

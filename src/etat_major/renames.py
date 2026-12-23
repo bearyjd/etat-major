@@ -149,6 +149,18 @@ def _read_stdout(
     return bytes(result), status
 
 
+@contextmanager
+def _input(data: bytes) -> Iterator[int]:
+    """Give Git its input from memory. A pipe could block both sides, and a file is a write."""
+    if not data:
+        yield subprocess.DEVNULL
+        return
+    with os.fdopen(os.memfd_create("git-input"), "w+b") as source:
+        source.write(data)
+        source.seek(0)
+        yield source.fileno()
+
+
 def _git_result(
     fd: int,
     args: tuple[str, ...],
@@ -157,20 +169,24 @@ def _git_result(
     use_repo: bool = True,
     exit_codes: tuple[int, ...] = (0,),
     timeout: float | None = None,
+    stdin: bytes = b"",
 ) -> tuple[bytes, int]:
     env = git_environment()
     if use_repo:
         env["GIT_DIR"] = f"/proc/self/fd/{fd}"
     command = ("git", *GIT_CONFIG_ARGS, "--bare", *args)
-    with subprocess.Popen(  # noqa: S603 - fixed Git commands, no shell or inherited Git settings
-        command,
-        cwd="/",
-        env=env,
-        pass_fds=(fd,),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    ) as process:
+    with (
+        _input(stdin) as source,
+        subprocess.Popen(  # noqa: S603 - fixed Git commands, no shell or inherited Git settings
+            command,
+            cwd="/",
+            env=env,
+            pass_fds=(fd,),
+            stdin=source,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        ) as process,
+    ):
         try:
             return _read_stdout(
                 process, limit, exit_codes, _TIMEOUT if timeout is None else timeout
