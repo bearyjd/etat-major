@@ -247,7 +247,7 @@ it on the line when that may be private, with `[redacted]`. A credential word su
 `[redacted to the end of this text]`. When a match cannot be cut out, the whole field is
 withheld and the pack says so. Plain file names such as `cli.py` and lowercase names joined by
 `-`, `_` or `/` stay readable, except a name of 32 characters or more that holds a credential
-word. Source URLs appear without credentials, query and fragment. This is best effort, so read
+word or a word of 30 letters or more. Source URLs appear without credentials, query and fragment. This is best effort, so read
 the text before you paste it.
 
 **Limits.** A pack has at most 16,384 characters, 1,000 characters per field and 60 entries per

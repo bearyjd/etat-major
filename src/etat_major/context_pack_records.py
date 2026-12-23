@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from etat_major.acceptance_tests import ACCEPTANCE_TESTS_LABEL, AcceptanceTests, ItemTests
-from etat_major.context_pack_text import Mode, Quote, quote
+from etat_major.context_pack_text import RAW_LIMIT, Mode, Quote, quote
 from etat_major.evidence import ProgressReport, TaskProgress
 from etat_major.planning import Milestone
 from etat_major.records import Feature
@@ -55,6 +55,7 @@ class PackIndex:
         self.states = {row.key: row.state for row in source.report.features}
         items = source.tests.items if source.tests is not None else ()
         self.tests: Mapping[tuple[str, str], ItemTests] = {(r.feature, r.item): r for r in items}
+        self.checked = 0  # characters of record text that quote() had to check
         self._quotes: dict[tuple[str, Mode], Quote] = {}
         self.copies = Counter(
             [str(Ref("decision", d.id)) for d in self.ws.decisions]
@@ -65,6 +66,7 @@ class PackIndex:
     def quote(self, text: str, mode: Mode) -> Quote:
         """Quote a record text once, because several tasks can share a feature."""
         if (text, mode) not in self._quotes:
+            self.checked += min(len(text), RAW_LIMIT)
             self._quotes[text, mode] = quote(text, mode)
         return self._quotes[text, mode]
 

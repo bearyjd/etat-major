@@ -5,14 +5,13 @@ A quoted line always starts with ``>``, so record text can never read as a line 
 """
 
 import re
-from collections.abc import Iterator
 from dataclasses import dataclass
 from html import escape
 from typing import Literal
 from unicodedata import category, normalize
 
 from etat_major.planning_issues import planning_text
-from etat_major.research_brief import _SENSITIVE
+from etat_major.research_brief import _SENSITIVE_RUNS, _SENSITIVE_SHAPES
 from etat_major.text_safety import (
     _TOKEN,
     public_source_url,
@@ -23,7 +22,9 @@ from etat_major.text_safety import (
 
 MAX_FIELD = 1000
 MAX_REF = 128
-_RAW_LIMIT = 2 * MAX_FIELD
+RAW_LIMIT = 2 * MAX_FIELD
+_SHAPES = re.compile(_SENSITIVE_SHAPES, re.I | re.X)
+_RUNS = tuple(re.compile(pattern, re.I | re.X) for pattern in _SENSITIVE_RUNS)
 _REDACTED = "[redacted]"
 _REST_REDACTED = "[redacted to the end of this text]"
 # The brief check reads `cli.py` as a host name and a long lowercase path as a key. Those two
@@ -33,8 +34,8 @@ _FILE_NAME = re.compile(
     r"|[\w.-]+\.(?:cfg|cpp|cs|css|csv|gradle|html|ini|java|js|json|jsx|kt|kts|lock|mmd|php|rb"
     r"|sql|svg|swift|toml|ts|tsx|txt|vue|xml|yaml|yml))"
 )
-# The scan also meets the tail of a long name, which can start with a separator.
 _LONG_NAME = re.compile(r"[_/-]*[a-z]+(?:[_/-]+[a-z]+)+")
+_LONG_WORD = re.compile(r"[a-z]{30}")  # no word of a name; it can be a key
 _CREDENTIAL_PREFIX = re.compile(r"(?i)(?:sk|gh[pousr]|github_pat|glpat|xox[baprs])[-_]")
 # These words announce a credential, whose value can be anywhere after them, also on a later
 # line. The brief check needs the separator right after the word; `password`: and
@@ -43,10 +44,12 @@ _LABEL = re.compile(
     r"(?i)(?:pass(?:word|wd|phrase|code)|pwd|token|secret|credential|bearer"
     r"|(?:api|access|private)[-_/\s]*key)"
 )
-_LABELLED = re.compile(_LABEL.pattern + r"""[\w.-]*["'`*)\]]*\s*(?:[:=]|is\b)""")
+_NAME_REST = re.compile(r"[\w.-]*")
+_LABEL_ENDS = re.compile(r"""[\w.-]*["'`*)\]]*\s*(?:[:=]|is\b)""")
 # A match with one of these can be followed by the private part, so the rest of the line goes.
 _OPEN_ENDED = re.compile(r"[\s:=/\\／∕]")
-_VALUE_FOLLOWS = re.compile(r"\S*[:=]|\s*(?:[:=]|is\b)")
+_VALUE_NEXT = re.compile(r"\s*(?:[:=]|is\b)")
+_VALUE_IN_WORD = re.compile(r"\S*[:=]")
 _WORD_REST = re.compile(r"\S*")
 _LINE_REST = re.compile(r"[^\n]*")
 
@@ -70,34 +73,58 @@ def _is_ordinary(match: re.Match[str]) -> bool:
         return False
     if _FILE_NAME.fullmatch(found):
         return True
-    return bool(_LONG_NAME.fullmatch(found)) and not _LABEL.search(found)
+    if _LABEL.search(found) or _LONG_WORD.search(found):
+        return False
+    return bool(_LONG_NAME.fullmatch(found))
 
 
-def _private_matches(value: str) -> Iterator[re.Match[str]]:
-    """Yield what the research briefs refuse, including matches that start inside another."""
+def _private_matches(value: str) -> list[re.Match[str]]:
+    """Return what the research briefs refuse, including matches that start inside another.
+
+    Only the shapes are searched again from inside a match. Doing that for the runs would take
+    quadratic time on a long one.
+    """
+    found = [match for pattern in _RUNS for match in pattern.finditer(value)]
     at = 0
-    while match := _SENSITIVE.search(value, at):
-        if not _is_ordinary(match):
-            yield match
+    while match := _SHAPES.search(value, at):
+        found.append(match)
         at = match.start() + 1
+    return sorted((match for match in found if not _is_ordinary(match)), key=re.Match.start)
+
+
+def _labelled_start(value: str) -> int | None:
+    """Return where the first credential word starts that a separator or ``is`` follows."""
+    checked = 0
+    for label in _LABEL.finditer(value):
+        if label.end() <= checked:
+            continue  # an earlier word of the same name has the same end
+        if _LABEL_ENDS.match(value, label.end()):
+            return label.start()
+        checked = _NAME_REST.match(value, label.end()).end()
+    return None
 
 
 def _before_credential(value: str) -> str:
     """Return the text up to the first credential label, or all of it when there is none."""
-    labelled = _LABELLED.search(value)
-    starts = [labelled.start()] if labelled else []
+    labelled = _labelled_start(value)
+    starts = [labelled] if labelled is not None else []
     named = (match.start() for match in _private_matches(value) if _LABEL.search(match[0]))
     return value[: min([*starts, next(named, len(value))])]
 
 
 def _redact_matches(value: str) -> str:
-    parts, start = [], 0
+    parts, start = [], 0  # everything before start is handled
     for match in _private_matches(value):
+        end = match.end()
         if match.start() >= start:
             parts += [value[start : match.start()], _REDACTED]
-        open_ended = _OPEN_ENDED.search(match[0]) or _VALUE_FOLLOWS.match(value, match.end())
-        rest = _LINE_REST if open_ended else _WORD_REST
-        start = max(start, rest.match(value, match.end()).end())
+        elif end <= start and value[start : start + 1] in ("", "\n"):
+            continue  # the rest of this line is gone already
+        if _OPEN_ENDED.search(match[0]) or _VALUE_NEXT.match(value, end):
+            start = max(start, _LINE_REST.match(value, end).end())
+        elif end >= start:  # else an earlier match has taken the rest of this word
+            rest = _LINE_REST if _VALUE_IN_WORD.match(value, end) else _WORD_REST
+            start = rest.match(value, end).end()
     return "".join([*parts, value[start:]])
 
 
@@ -119,9 +146,9 @@ def _public_prose(value: str) -> str | None:
 
 def _shorten(value: str) -> str:
     """Bound the work on a long value without cutting a word, which could hide a secret."""
-    if len(value) <= _RAW_LIMIT:
+    if len(value) <= RAW_LIMIT:
         return value
-    head = value[:_RAW_LIMIT]
+    head = value[:RAW_LIMIT]
     end = max(head.rfind(" "), head.rfind("\n"))
     return head[:end] if end > 0 else ""
 

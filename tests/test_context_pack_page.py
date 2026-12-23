@@ -8,6 +8,7 @@ import pytest
 from browser_support import Tab, launched, serving
 from context_pack_support import full_workspace, pack
 from etat_major import context_pack_html
+from etat_major.cli import main
 from etat_major.context_pack_html import MAX_PAGE_CHARS, ContextPacks
 from etat_major.planning_html import render
 from etat_major.planning_view import PlanningInputs, load_planning_view
@@ -93,6 +94,34 @@ def test_packs_on_one_page_are_bounded(tmp_path):
     assert isinstance(packs, ContextPacks) and 0 < len(packs.texts) < 60
     assert sum(map(len, packs.texts.values())) <= MAX_PAGE_CHARS
     assert time.perf_counter() - started < 10
+
+
+def refuse(*_):
+    raise AssertionError("a pack was built")
+
+
+def test_an_export_builds_no_pack(root, monkeypatch, capsys):
+    monkeypatch.setattr(context_pack_html, "pack_text", refuse)
+    for action in ("planning", "discover"):
+        assert (
+            main(["export", action, "--json", "--workspace", str(root), "--project", "demo"]) == 0
+        )
+    capsys.readouterr()
+    with pytest.raises(AssertionError, match="a pack was built"):
+        render(view_of(root))
+
+
+def test_the_checking_work_of_one_page_is_bounded(tmp_path):
+    root = tmp_path / "w"
+    for number in range(20):
+        items = [(f"x{number}y{item}-" + "sk-" * 700)[:1990] for item in range(60)]
+        task(root, f"{number:04d}", title="t", acceptance=items)
+    started = time.process_time()
+    html = render(view_of(root))
+    assert time.process_time() - started < 10
+    # Each pack checks 60 fields of almost 2,000 characters and shows only "[redacted]".
+    assert 0 < html.count('<details class="pack">') < 10
+    assert "etat-major task context task:demo/0019 --workspace WORKSPACE" in html
 
 
 @pytest.mark.parametrize("width", [360, 1280])

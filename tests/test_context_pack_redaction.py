@@ -83,9 +83,28 @@ def test_text_after_a_host_name_stays_readable():
     assert quote("Ask db.example.org first\nthen go").lines == "> Ask [redacted] first\n> then go"
 
 
-@pytest.mark.parametrize("unit", ["a-", "a/", "a.a ", "㏂", "sk-a", "1:", "password-", "ssh "])
-def test_the_overlapping_scan_stays_quick(unit):
-    started = time.perf_counter()
-    quote(unit * 5000)
-    quote((unit * 5000)[:1990] + " end")
-    assert time.perf_counter() - started < 3
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a-" + "b" * 40,  # the outer name looks ordinary, its last word does not
+        "docs/" + "b" * 40 + "/x",
+        "a-b-c-sk-abcdefgh-the-long-lowercase-name",
+        "a@b@c is hunter2",  # only the second match is followed by the value
+    ],
+)
+def test_private_text_inside_another_match_is_redacted(text):
+    shown = quote(f"See {text}").lines
+    assert "[redacted" in shown
+    assert not any(part in shown for part in ("bbbb", "sk-a", "hunter2"))
+
+
+UNITS = ["a-", "a/", "A-", "sk-", "sk-a", "a.a ", "a@", "㏂", "1:", "ssh "]
+UNITS += ["pwd", "tokenis", "token:", "password-"]
+
+
+@pytest.mark.parametrize("unit", UNITS)
+def test_the_scan_of_many_full_fields_stays_quick(unit):
+    started = time.process_time()
+    for number in range(40):
+        quote((f"x{number} " + unit * 2000)[:1990])
+    assert time.process_time() - started < 4  # a quadratic scan takes far longer

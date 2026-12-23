@@ -17,7 +17,7 @@ from etat_major.acceptance_tests import (
 )
 from etat_major.components import MAX_PROJECT_ID_LENGTH, ComponentModel, load_components
 from etat_major.components_seed import PROPOSAL_KIND
-from etat_major.context_pack_html import ContextPacks, build_packs
+from etat_major.context_pack_html import ContextPacks
 from etat_major.context_pack_records import PackSource
 from etat_major.discover_view import DiscoverView, build_discover_page
 from etat_major.evidence import (
@@ -425,7 +425,7 @@ def load_planning_view(inputs: PlanningInputs) -> PlanningView:
         _outside_links=outside_link_counts(ws.features),
         _checkpoint_links=checkpoint_links(ws, project),
         _portfolio=portfolio,
-        _context_packs=build_packs(pack_source, project),
+        _context_packs=ContextPacks(pack_source, project),
         _refresh_diagnostics=refresh.snapshot(),
     )
 

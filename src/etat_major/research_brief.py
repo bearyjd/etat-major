@@ -18,8 +18,8 @@ from etat_major.text_safety import public_text, safe_field
 from etat_major.workspace import _DIRECTORY_LIMIT, Workspace, _entries, _IssueLog, load_workspace
 
 _DIAGNOSTIC = Path("research brief")
-_SENSITIVE = re.compile(
-    r"""(?ix)
+# Matches of these shapes are short, or no two of them start in one run of characters.
+_SENSITIVE_SHAPES = r"""
     # Absolute POSIX paths, drive-rooted paths, and UNC paths.
     (?<![\w/／∕])(?:[a-z]:[\\/／∕]|\\\\|~?[/／∕](?:[^\s)\]}>]|$))
     # Email addresses, DNS names, IP addresses, and common local host syntax.
@@ -31,17 +31,21 @@ _SENSITIVE = re.compile(
     | \blocalhost\b
     | \bhost(?:name)?\s*[:=]\s*["']?[a-z0-9][\w-]*
     | \bssh\s+[a-z0-9][\w-]*
-    # Credential labels, common key formats, and private key headers.
-    | \b(?:api[-_ ]?key|access[-_ ]?key|client[-_ ]?secret|password|passwd|token|secret)
-        \s*(?:["']\s*)?(?:[:=]|\bis\b)\s*["']?\S+
+    # Bearer credentials, one common key format, and private key headers.
     | \bbearer\s+[a-z0-9_.~+/-]{8,}
-    | \bsk[-_][a-z0-9_-]+
-    | \b(?:gh[pousr]|github_pat|glpat|xox[baprs])[-_][a-z0-9_-]{8,}
     | \b(?:akia|asia)[a-z0-9]{16}\b
     | -----begin\s+(?:[a-z]+\s+)*private\s+key-----
-    | \b[a-z0-9_+/=-]{32,}\b
-    """
+"""
+# Credential labels and common key formats. Each takes the rest of its run, so a match of the
+# same pattern that starts inside another one adds nothing.
+_SENSITIVE_RUNS = (
+    r"""\b(?:api[-_ ]?key|access[-_ ]?key|client[-_ ]?secret|password|passwd|token|secret)
+        \s*(?:["']\s*)?(?:[:=]|\bis\b)\s*["']?\S+""",
+    r"\bsk[-_][a-z0-9_-]+",
+    r"\b(?:gh[pousr]|github_pat|glpat|xox[baprs])[-_][a-z0-9_-]{8,}",
+    r"\b[a-z0-9_+/=-]{32,}\b",
 )
+_SENSITIVE = re.compile("|".join((_SENSITIVE_SHAPES, *_SENSITIVE_RUNS)), re.I | re.X)
 _TEMPLATE = """## Sources
 
 Search Reddit, GitHub issues, and official documentation.
