@@ -1,6 +1,6 @@
 # Portfolio page
 
-Status: the maintainer approved the scope of this item on 2026-12-22. It is implemented and not yet released. No other decision is recorded here.
+Status: the maintainer approved the scope of this item on 2026-12-22. It shipped in v0.9.0. No other decision is recorded here.
 
 View 4 of the [architecture](VISUALIZATION-ARCHITECTURE.md) and Phase 6 of the [roadmap](VISUALIZATION-ROADMAP.md) name a portfolio page. This is its smallest useful form: one read-only page that shows every project of the configured workspace. Movement over time is not shown.
 
