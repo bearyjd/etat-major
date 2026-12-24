@@ -7,7 +7,7 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-23
+## [0.9.0] - 2026-12-24
 
 No breaking changes: no command, flag, exit code or JSON key of 0.8.0 is removed or changed. The
 JSON exports gain optional keys only, and `trace` returns new `data` shapes only for the new kinds
