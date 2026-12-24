@@ -34,6 +34,12 @@ def read(name):
         ("docs/FEATURE-ROADMAP.md", "None of them is built yet"),
         ("docs/FEATURE-ROADMAP.md", "État-major cannot."),
         ("docs/FEATURE-ROADMAP.md", "left out unless picked"),
+        ("docs/FEATURE-ROADMAP.md", "unreleased"),
+        ("docs/NEXT.md", "unreleased"),
+        ("docs/PORTFOLIO.md", "not yet released"),
+        ("docs/RESEARCH-EXPANSION.md", "not yet released"),
+        ("docs/VISUALIZATION-ROADMAP.md", "not yet released"),
+        ("README.md", "not yet released"),
     ],
 )
 def test_stale_status_is_gone(name, stale):
@@ -45,12 +51,12 @@ def test_stale_status_is_gone(name, stale):
     [
         ("CLAUDE.md", "sent since plugin v0.11.9"),
         ("docs/BRIEF-HANDOFF.md", "The send (option C) shipped in"),
-        ("docs/DELIVERY-ROADMAP.md", "v0.11.13"),
+        ("docs/DELIVERY-ROADMAP.md", "plugin v0.12.0 are released"),
         ("docs/VISUALIZATION-ROADMAP.md", "v0.11.9"),
         ("docs/VISUALIZATION-ROADMAP.md", "with a bundled, pinned Mermaid in strict mode"),
         ("AGENTS.md", "on 2026-12-22 one bundled browser library: Mermaid (MIT)"),
-        ("docs/NEXT.md", "v0.11.13"),
-        ("docs/NEXT.md", "unreleased decision-draft"),
+        ("docs/NEXT.md", "[v0.9.0]"),
+        ("docs/NEXT.md", "Plugin v0.12.0 has decision drafts"),
         ("docs/RESEARCH-EXPANSION.md", "UX review section of the project brief"),
         ("docs/RESEARCH-EXPANSION.md", "the feature brief gained the checklist in v0.6.2"),
     ],
@@ -66,6 +72,8 @@ def test_current_status_is_stated(name, fact):
         ("Follow every proposal", "paseo-etat-major/pull/155"),
         ("Show when merged work has not reached", "paseo-etat-major/pull/156"),
         ("Start a proposal from a reviewed finding", "paseo-etat-major/pull/157"),
+        ("| N1 |", "etat-major/pull/136"),
+        ("| N2 |", "etat-major/pull/139"),
         ("| N3 |", "etat-major/pull/134"),
         ("| X1 |", "etat-major/pull/135"),
         ("| X2 |", "etat-major/pull/137"),
@@ -73,9 +81,10 @@ def test_current_status_is_stated(name, fact):
         ("| X4 |", "etat-major/pull/140"),
     ],
 )
-def test_merged_roadmap_item_names_its_pull_request(item, pull):
+def test_released_roadmap_item_names_its_pull_request(item, pull):
     after = read("docs/FEATURE-ROADMAP.md").partition(item)[2]
-    mark = after.partition("Merged, unreleased: ")[2]
+    version = "plugin v0.12.0" if pull.startswith("paseo-") else "v0.9.0"
+    mark = after.partition(f"Released in {version}: ")[2]
     assert mark.partition(")")[0].endswith(f"bearyjd/{pull}")
 
 
