@@ -50,6 +50,8 @@ def test_stale_status_is_gone(name, stale):
     ("name", "fact"),
     [
         ("CLAUDE.md", "sent since plugin v0.11.9"),
+        ("CLAUDE.md", "The replies to research briefs are still never read."),
+        ("docs/NEXT.md", "Constraint 4 allows that read for decision drafts only"),
         ("docs/BRIEF-HANDOFF.md", "The send (option C) shipped in"),
         ("docs/DELIVERY-ROADMAP.md", "plugin v0.12.0 are released"),
         ("docs/VISUALIZATION-ROADMAP.md", "v0.11.9"),
