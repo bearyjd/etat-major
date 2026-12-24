@@ -7,18 +7,30 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
-Compatibility: exporter 0.8.0 and earlier refuse a research record that has a `capability`
-key. Remove the key before rolling back. The same holds for a record with imported feature
-requests (the `request` key, or a `human` record without sources).
+## [0.9.0] - 2026-12-24
+
+No breaking changes: no command, flag, exit code or JSON key of 0.8.0 is removed or changed. The
+JSON exports gain optional keys only, and `trace` returns new `data` shapes only for the new kinds
+of reference. A client that validates strictly needs the schemas from this release.
+
+Compatibility:
+
+- Paseo plugin: exporter 0.9.0 needs plugin v0.12.0 or later. Plugin releases up to v0.11.13
+  accept exporters below 0.9.0 and refuse this one, so hold the switch to 0.9.0 until plugin
+  v0.12.0 is published and installed.
+- Rollback: exporter 0.8.0 and earlier refuse a research finding that has a `capability` or
+  `request` key, and a `human` research record without sources. Before rolling back, remove those
+  keys, delete the `human` records without sources, and remove links to the deleted records from
+  the `research` list of each feature.
 
 ### Added
 
 - Feature request intake. `research import --requests` turns a pasted list or a local CSV or JSON
   export into a patch of `unreviewed` findings that keep their source and date (without both they
   are `unsourced`), with email addresses, handles, phone numbers and IPv4 addresses redacted (best
-  effort; the proposal contract lists what is not recognised). `research requests propose` prints a patch that groups the duplicates a person names and
-  links requests to a feature. Discover lists each feature's requests; the count is context only.
-  The Discover export adds the optional keys `request` and `requests_by_feature`.
+  effort; the proposal contract lists what is not recognised). `research requests propose` prints
+  a patch that groups the duplicates a person names and links requests to a feature. Discover
+  lists each feature's requests; the count is context only. The Discover export adds the optional keys `request` and `requests_by_feature`.
 - `research brief project:<id> --type comparison` writes a feature-comparison brief (products
   against capabilities) and `--type market` writes a market brief (users and jobs, segments,
   pricing and positioning). Both ask for a source and one label per claim: Shipped, Publicly
@@ -46,8 +58,10 @@ requests (the `request` key, or a `human` record without sources).
 - The loopback Planning page draws the Mermaid diagrams listed in the vision file
   (`diagrams/*.mmd`) and always includes their escaped source. Unusable files are named. Mermaid
   13.0.0 (MIT) is bundled in the package, which makes the wheel larger, and runs in strict mode.
-  Only a page with a diagram to draw allows scripts, and only from the loopback server. The
-  Planning JSON export is unchanged.
+  Only a page with a diagram to draw allows scripts, and only from the loopback server. A diagram
+  that passes Mermaid's 50,000 characters once tabs, escapes and redactions are written out is
+  named with that reason. The browser may cache the Mermaid script under its version-named
+  address; every page and data response keeps `no-store`. The Planning JSON export is unchanged.
 - The loopback Planning page lists milestones without checkpoints and checkpoints that no task
   links to, with what would have to be recorded for each. The list is derived, stores nothing
   and is not a status or a score. The Planning JSON export is unchanged.
@@ -84,30 +98,37 @@ requests (the `request` key, or a `human` record without sources).
   wording. A file that cannot be read, then or now, never reads as added, dropped or deleted. Only
   recorded evidence reads `delivered`, only a postponed Decision reads `deferred`, and the rest is
   `unverified`. With `--wording FILE` it prints a patch that changes wording only. It writes
-  nothing, and skipping it blocks nothing. JSON output is the new
+  nothing, and skipping it blocks nothing. With `--junit`, tests count for every feature the
+  comparison lists, also one that has left the milestone. Reading the Git history stops after 60
+  seconds or 128 MiB of record versions and folder listings; then the command gives the reason and
+  compares nothing. See [limits](docs/LIMITS.md). JSON output is the new
   `etat-major/milestone-closeout@1`. The loopback Planning page notes under a milestone with every
   checkpoint proven that closeout is not recorded. Contract: [milestone
   closeout](docs/contracts/milestone-closeout.md).
-- `task context task:<project>/<id>` prints one Markdown context pack for a task: goal,
-  acceptance items, linked decisions with the options not chosen, cited research, constraints,
-  evidence so far and open questions. The Planning page shows the same text per task to copy.
-  Each statement names its record, record text is always quoted, and missing or cut parts are
-  stated. When records share an ID, the pack says so and never joins them. It is only text for
-  a person to copy: nothing is sent, started or queued. An unknown task exits 2. The JSON
-  exports are unchanged.
-  Contract: [`task context`](docs/contracts/cli-json.md#task-context-markdown).
+- `task context task:<project>/<id>` prints one Markdown context pack for a task: goal, acceptance
+  items, linked decisions with the options not chosen, cited research, constraints, evidence so far
+  and open questions. The Planning page shows the same text per task to copy. Each statement names
+  its record, record text is always quoted, and missing or cut parts are stated. It accepts
+  `--junit` too. When records share an ID, the pack says so and never joins them. It is only text
+  for a person to copy: nothing is sent, started or queued. An unknown task exits 2. The JSON
+  exports are unchanged. Contract: [`task
+  context`](docs/contracts/cli-json.md#task-context-markdown).
 - `plan propose DIR` reads a local Spec Kit or OpenSpec project folder and prints a patch of new
   records. It writes nothing. Features are always `proposed` and tasks always `draft`, even when the
   source ticks them. Each record names its source path. Everything not carried over is listed on
   stderr. Draft tasks need `--owner` and `--initiative`. A title that would stop the project's
-  research brief is replaced and listed. See the [contract](docs/contracts/plan-import.md).
+  research brief is replaced and listed. Text that reads as a credential, a host or an absolute path
+  is listed without its value, not imported. This check is a best effort: the
+  [contract](docs/contracts/plan-import.md#the-redaction-check) lists known examples of credentials
+  it does not catch, and that list is not complete, so read the patch before you apply it.
 - The loopback Discover and Planning pages show what changed in a reviewed research record, a
   decided Decision, or an accepted feature or task since the commit that recorded the review: a
   short diff, "Unchanged", or `unverified` with a reason when Git cannot tell. Redaction in the
   diff is best effort (links, paths and some well-known token formats); other secrets are shown. The
   Discover and Planning JSON exports gain an optional `review_changes` key on those records only.
   Existing keys, types and exit codes are unchanged. Both commands now read the local Git
-  history of the workspace, read-only and within a fixed limit, and store nothing.
+  history of the workspace, read-only and within a fixed limit that the two pages share equally,
+  and store nothing. Records that Discover does not list are not compared.
 
 ### Changed
 
@@ -122,45 +143,10 @@ requests (the `request` key, or a `human` record without sources).
 
 ### Fixed
 
-- `milestone closeout` with `--junit` now also counts tests that name an acceptance item of a
-  feature that has left the milestone, if the comparison lists the feature. Before, such an item
-  read `unverified` even when its test had passed at the current revision. The 256 KiB limit of the
-  progress report no longer applies here: past it, items read `delivered` without naming a test, or
-  `unverified` although a test had passed.
-- `milestone closeout` reads the Git history in batches, so the number of Git calls no longer
-  grows with unrelated features and Decisions, and large workspaces no longer stop at the call
-  limit for that reason. Reading the history now also stops after 60 seconds or 128 MiB of record
-  versions and folder listings. Then the command gives the reason and compares nothing. Exit codes
-  and JSON keys are unchanged. See [limits](docs/LIMITS.md).
-- `plan propose` refuses credentials with a hyphenated or underscored label (`api-key: ...`,
-  `client-secret = ...`, `MY_API_KEY=...`), also inside Markdown emphasis or quotes, and dotted
-  hosts whose last part is also a code extension (`build.example.sh`). It used to hide file names
-  and hyphenated words before the redaction check, which hid these too. Headings and names the check
-  refuses are printed as `(withheld)`, and a folder named after a host is listed, not imported. Exit
-  codes are unchanged. The [contract](docs/contracts/plan-import.md#the-redaction-check) lists what
-  it cannot tell apart, such as a host named like a file.
-- `plan propose` no longer joins a folder name such as `db_password` and a task group's heading into
-  a title that reads as a credential. The heading is listed without its text, and the title is, for
-  example, `Tasks for add-api-key, group 1`. A folder name of 32 characters or more with digits is
-  written with spaces in task titles. A label that the check recognizes at the end of an item, heading
-  or paragraph (`api-key:`) is refused together with the text after it, and `secretKey`,
-  `clientKey`, `signingKey` and `encryptionKey` count as labels. Exit codes are unchanged. The
-  [contract](docs/contracts/plan-import.md#the-redaction-check) lists known examples of credential
-  shapes that are still kept. The list is not complete, so read the patch first.
-- `scripts/real_data_smoke.py` exits 2 when `--plan` and `--copy` overlap, before it runs anything.
-- `research review propose` accepts the source date that is already recorded for a URL. It compared
-  the date with the quoted text that the importers store, so it refused every such confirmation.
-  A different or missing date is still refused.
-- `export snapshot` no longer counts a feature as "not shown" under a chosen milestone when the
-  feature links to a milestone with the same ID in another project.
-- Many reviewed Decisions and research records no longer make accepted features and tasks read
-  `unverified` (`limit`). Discover and Planning each get an equal share of the unchanged total of
-  Git calls and seconds, and what is left goes to the records not reached. Records that Discover
-  does not list are not compared, and a history listing that failed is not read again per record.
-- A vision diagram that passes Mermaid's 50,000 characters once tabs, escapes and redactions are
-  written out is named with that reason on the Planning page, instead of failing in the browser.
-- The bundled Mermaid script is read once per server start, and the browser may cache it under its
-  version-named address. Every page and data response keeps `no-store`.
+- `research review propose` accepts the recorded source date for a finding that has no date of its
+  own, when the same record already dates its URL. It compared the date with the quoted text that
+  the importers store, so it refused every such confirmation. A different or missing date is still
+  refused, and so is a date for a finding that is already dated.
 
 ## [0.8.0] - 2026-12-18
 
