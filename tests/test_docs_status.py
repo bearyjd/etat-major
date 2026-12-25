@@ -50,8 +50,10 @@ def test_stale_status_is_gone(name, stale):
     ("name", "fact"),
     [
         ("CLAUDE.md", "sent since plugin v0.11.9"),
+        ("CLAUDE.md", "The replies to research briefs are still never read."),
+        ("docs/NEXT.md", "Constraint 4 allows that read for decision drafts only"),
         ("docs/BRIEF-HANDOFF.md", "The send (option C) shipped in"),
-        ("docs/DELIVERY-ROADMAP.md", "plugin v0.12.0 are released"),
+        ("docs/DELIVERY-ROADMAP.md", "plugin v0.13.0 are released"),
         ("docs/VISUALIZATION-ROADMAP.md", "v0.11.9"),
         ("docs/VISUALIZATION-ROADMAP.md", "with a bundled, pinned Mermaid in strict mode"),
         ("AGENTS.md", "on 2026-12-22 one bundled browser library: Mermaid (MIT)"),
@@ -111,3 +113,9 @@ def test_unrecorded_step_stays_open(name, row, open_step):
 
 def test_handoff_stays_under_sixty_lines():
     assert len(read("docs/NEXT.md").splitlines()) < 60
+
+
+def test_the_decision_reply_exception_sits_in_hard_constraint_4():
+    lines = read("CLAUDE.md").splitlines()
+    (line,) = [text for text in lines if "one addition for decision drafts only" in text]
+    assert line.startswith("4. Never run, schedule or queue agent work.")
