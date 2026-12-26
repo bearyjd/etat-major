@@ -7,9 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from etat_major.advice_answer import check_agreeable
 from etat_major.advice_sources import shown_source
 from etat_major.cli import main
 from etat_major.records import load_decision
+from etat_major.taskfile import TaskFileError
 from etat_major.workspace import load_workspace
 from patch_support import apply_patch
 
@@ -396,6 +398,18 @@ def test_the_whole_address_is_shown_and_any_change_to_it_is_stale(ws, tmp_path, 
         "https://example.org/reset/eyJhbGciOiJI.eyJzdWIiOiIx.c2ln",
         "https://example.org/go?u=http%3A%2F%2Fnas.corp.internal%2Fx",
         "https://hooks.slack.com/services/T0/B0/x",
+        "https://discord.com/api/webhooks/1/x",
+        "https://example.org/AIzaSyA0123456789abcdefghijklmnopqrstu",
+        "https://example.org/pay/sk_live_abc123def456",
+        "https://example.org/token=abc123",
+        "https://example.org/a?q=token%3Dabc123",
+        "https://example.org/a?token[]=abc123",
+        "https://example.org/a?key=AbCdEfGhIjKlMnOp",
+        "https://example.org/a?session=abc123",
+        "https://example.org/a?PHPSESSID=1",
+        "https://example.org/a?ip=192.168.1.5",
+        "https://example.org/a?u=nas.corp.internal",
+        "https://example.org/" + "a" * 4096,
     ],
 )
 def test_a_private_address_is_withheld_and_only_a_person_can_confirm_it(
@@ -455,6 +469,13 @@ def test_a_changed_source_date_makes_the_answer_stale(ws, tmp_path, capsys):
     )
     assert path.read_text() != text
     assert "stale" in _decide(ws, tmp_path, capsys, status=1, base=base)
+
+
+def test_advice_to_build_on_an_unusable_source_is_refused():
+    closed = [{"finding": F1, "result": "could-not-open", "quote": ""}]
+    check_agreeable(Path("a"), _final(checks=closed), {F1: "withheld"})
+    with pytest.raises(TaskFileError, match="cannot be approved"):
+        check_agreeable(Path("a"), _final(checks=closed), {F1: "none"})
 
 
 def test_each_source_keeps_its_own_result(ws, tmp_path, capsys):
@@ -579,6 +600,7 @@ def test_advice_must_be_labelled_as_ai_generated(ws, tmp_path, capsys):
         (_final(rationale="It is in server/scan.example.py"), 2, "rationale"),
         (_final(checks=[{"finding": F1, "result": "supported", "quote": ""}]), 2, "quote"),
         (_final(checks=UNSUPPORTED), 2, "cannot be approved"),
+        (_final(checks=[], recommendation="approve"), 2, "checks"),
         (_final(checks=UNSUPPORTED, recommendation="postpone"), 0, "ok"),
         (_final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}]), 0, "ok"),
     ],
