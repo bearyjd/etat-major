@@ -9,6 +9,7 @@ from operator import itemgetter
 from pathlib import Path
 from types import MappingProxyType
 
+from etat_major.discover_advice import AdviceRow, advice_row
 from etat_major.discover_briefs import BriefRow, build_briefs
 from etat_major.planning_issues import planning_text
 from etat_major.records import Decision, Feature, ResearchArtifact
@@ -106,6 +107,8 @@ class DecisionRow:
     omitted_cites: int
     features: tuple[str, ...]
     review_changes: ReviewChanges | None = None  # only for a decided record
+    decided_name: str | None = None
+    advice: AdviceRow | None = None  # only for a decision made on advice
 
 
 @dataclass(frozen=True)
@@ -204,6 +207,8 @@ def _decision_row(ws: Workspace, d: Decision, reviews: _Reviews) -> DecisionRow:
         max(0, len(d.evidence) - MAX_CITES),
         _feature_labels(ws, "decision", d.id, d.features),
         changes_for(d, reviews),
+        _text(d.decided_name) if d.decided_name else None,
+        advice_row(d, _text),
     )
 
 
@@ -354,4 +359,8 @@ def discover_payload(view: DiscoverView) -> dict:
     for row in (*data["research"], *data["decisions"]):
         if row["review_changes"] is None:
             del row["review_changes"]
+    for row in data["decisions"]:
+        for optional in ("decided_name", "advice"):
+            if row[optional] is None:
+                del row[optional]
     return {"schema": DISCOVER_SCHEMA, "version": 1, **_plain(data)}

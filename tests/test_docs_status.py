@@ -52,6 +52,9 @@ def test_stale_status_is_gone(name, stale):
     [
         ("CLAUDE.md", "sent since plugin v0.11.9"),
         ("CLAUDE.md", "The replies to research briefs are still never read."),
+        ("CLAUDE.md", "No prompt follows another by itself."),
+        ("CLAUDE.md", "a source nobody opened never backs an approval"),
+        ("AGENTS.md", "It never writes `reviewed`, and an agent's source check"),
         ("docs/NEXT.md", "Constraint 4 allows that read for decision drafts only"),
         ("docs/BRIEF-HANDOFF.md", "The send (option C) shipped in"),
         ("docs/DELIVERY-ROADMAP.md", "plugin v0.13.0 are released"),

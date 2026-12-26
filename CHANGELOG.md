@@ -7,6 +7,22 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
+Compatibility: État-major 0.9.0 and earlier refuse a Decision that has an `advice` or `decided_name`
+key. Remove those keys before you roll back.
+
+### Added
+
+- Advice on a feature, so that deciding no longer means filling in a form. `advice prompt` prints a
+  prompt that asks for a recommendation and a check of every cited source, then one that asks for the
+  strongest case against that recommendation and a way ahead that survives it. `advice check` tells whether
+  a person could decide on the answer. `advice decide` turns the
+  person's answer (agree, postpone or reject) into a patch with the Decision. The advice stays labelled
+  `ai-generated`, a source an agent opened is recorded as checked by AI and never as reviewed, and a
+  source nobody opened cannot back an approval. État-major calls no model. See the
+  [advice contract](docs/contracts/advice.md).
+- The Discover page and export show that advice and who checked each source, in the optional keys
+  `advice` and `decided_name`.
+
 ## [0.9.0] - 2026-12-24
 
 No breaking changes: no command, flag, exit code or JSON key of 0.8.0 is removed or changed. The

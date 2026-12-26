@@ -17,6 +17,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    StrictBool,
     StrictInt,
     StrictStr,
     ValidationInfo,
@@ -217,6 +218,38 @@ class Alternative(_Record):
     why_not: Text
 
 
+Recommendation = Literal["approve", "change", "postpone", "reject"]
+CheckResult = Literal["supported", "partly", "not-supported", "could-not-open"]
+ADVISED_STATUS = {
+    "approve": "approved",
+    "change": "approved",
+    "postpone": "postponed",
+    "reject": "rejected",
+}
+
+
+class SourceCheck(_Record):
+    """Whether a page backs a finding. ``ai`` is an agent's claim, never a person's review."""
+
+    finding: ResearchRef
+    result: CheckResult
+    checked_by: Literal["ai", "person"]
+    quote: Text | None = None
+
+
+class Advice(_Record):
+    """The agent's advice a person decided on, kept beside the decision and always labelled."""
+
+    provenance: Literal["ai-generated"]
+    # Stored, because the status can change later while the words of the decision stay.
+    followed: StrictBool
+    recommendation: Recommendation
+    against: Annotated[tuple[Text, ...], Field(min_length=1)]
+    changed: Text
+    would_change: Text
+    checks: tuple[SourceCheck, ...] = ()
+
+
 class Decision(_Identified):
     question: Text
     status: Literal["proposed", "approved", "rejected", "postponed", "superseded"]
@@ -228,6 +261,8 @@ class Decision(_Identified):
     evidence: tuple[ResearchRef, ...] = ()
     features: tuple[FeatureRef, ...] = ()
     revisit_on: date | None = None
+    decided_name: Text | None = None
+    advice: Advice | None = None
 
     @field_validator("decided_by")
     @classmethod
@@ -236,6 +271,11 @@ class Decision(_Identified):
         if status in DECIDED_STATUSES and v != "human":
             raise ValueError(f"status '{status}' requires decided_by: human")
         return v
+
+    @property
+    def follows_advice(self) -> bool:
+        """Whether an agent wrote the choice, reasons and alternatives, and the person agreed."""
+        return self.advice is not None and self.advice.followed
 
 
 class Acceptance(_Record):

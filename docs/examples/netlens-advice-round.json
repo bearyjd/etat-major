@@ -1,0 +1,27 @@
+{
+  "schema": "etat-major/advice-round@1",
+  "base": "8c403973483ddbd1",
+  "answer": {
+    "recommendation": "change",
+    "chosen": "Show results as they arrive.",
+    "rationale": "The report backs slow scans.",
+    "alternatives": [
+      {
+        "option": "Scan in parallel",
+        "why_not": "It floods the network."
+      }
+    ],
+    "checks": [
+      {
+        "finding": "research:0007#f1",
+        "result": "supported",
+        "quote": "scans take minutes"
+      }
+    ],
+    "against": [
+      "Only one person reported it."
+    ],
+    "changed": "The parallel scan was cut.",
+    "would_change": "A second report that disagrees."
+  }
+}

@@ -140,6 +140,8 @@ def _decided(decision: Decision) -> str:
     if decision.decided_by != "human":
         return "not decided by a person"
     when = f" on {decision.decided_on.isoformat()}" if decision.decided_on else ", date missing"
+    if decision.follows_advice:
+        return f"decided by a person{when}, who agreed to text an AI agent wrote"
     return f"decided by a person{when}"
 
 
@@ -167,14 +169,15 @@ def _decision(records: TaskRecords, decision: Decision) -> Iterator[Entry]:
     yield _said(
         ref, f"question, status `{decision.status}`, {_decided(decision)}", decision.question
     )
-    yield _said(ref, "choice", decision.chosen)
+    by = ", written by an AI agent" if decision.follows_advice else ""
+    yield _said(ref, f"choice{by}", decision.chosen)
     state = "not chosen" if decision.decided_by == "human" else "not decided"
     for number, option in enumerate(decision.alternatives, 1):
-        yield _said(ref, f"alternative {number}, {state}", option.option)
-        yield _said(ref, f"reason against alternative {number}", option.why_not)
+        yield _said(ref, f"alternative {number}, {state}{by}", option.option)
+        yield _said(ref, f"reason against alternative {number}{by}", option.why_not)
     if not decision.alternatives:
         yield Entry(f"Not recorded in `{shown_ref(ref)}`: alternatives.")
-    yield _said(ref, "rationale", decision.rationale)
+    yield _said(ref, f"rationale{by}", decision.rationale)
     for cited in dict.fromkeys(decision.evidence):
         yield _cited_by(records, ref, cited)
     if not decision.evidence:
