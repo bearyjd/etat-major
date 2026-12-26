@@ -95,12 +95,34 @@ def _cite(row):
     return f"<li>{_t(row.ref)} {_badges(state)}{cited}</li>"
 
 
+_CHECKED_BY = {"ai": "checked by an AI agent, not by a person", "person": "opened by a person"}
+
+
+def _advice(advice):
+    if advice is None:
+        return ""
+    against = "".join(f"<li>{_t(item)}</li>" for item in advice.against)
+    checks = "".join(
+        f"<li>{_t(c.ref)} {_badges(c.result)} {_CHECKED_BY[c.checked_by]}"
+        f"{f': “{_t(c.quote)}”' if c.quote else ''}</li>"
+        for c in advice.checks
+    )
+    return (
+        f"<h4>Advice this was decided on</h4><p>{_badges(advice.provenance)} "
+        f"recommended: {escape(advice.recommendation)}</p><h5>The case against</h5>"
+        f"<ul>{against}</ul><p>Changed because of it: {_t(advice.changed)}</p>"
+        f"<p>Would change this advice: {_t(advice.would_change)}</p>"
+        + (f"<h5>Source checks</h5><ul>{checks}</ul>" if checks else "")
+    )
+
+
 def _decision(row, *, diffs=True):
     alternatives = "".join(
         f"<li>{_t(option)}: not chosen because {_t(why)}</li>" for option, why in row.alternatives
     )
     features = ", ".join(map(escape, row.features)) or "none"
     when = f" · decided {row.decided_on}" if row.decided_on else ""
+    when += f" by {_t(row.decided_name)}" if row.decided_name else ""
     parts = [f'<article id="decision-{escape(row.id)}"><h3>{escape(row.id)} · {_t(row.question)}']
     parts.append(f"</h3><p>{_badges(row.status)}{when} · features: {features}</p>")
     parts.append(changes_section(row.review_changes, "decision", diffs=diffs))
@@ -114,7 +136,7 @@ def _decision(row, *, diffs=True):
     if row.cites:
         parts.append(f"<h4>Cited research</h4><ul>{''.join(map(_cite, row.cites))}</ul>")
         parts.append(_omitted(row.omitted_cites, "citations"))
-    return "".join(parts) + "</article>"
+    return "".join(parts) + _advice(row.advice) + "</article>"
 
 
 def _ux_entry(row):

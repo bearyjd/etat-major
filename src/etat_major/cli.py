@@ -13,6 +13,7 @@ from pathlib import Path
 
 from etat_major import __version__
 from etat_major.acceptance_tests import supplied_revision
+from etat_major.advice_cli import advice_parser, run_advice
 from etat_major.cli_json import (
     COMMAND_NAMES,
     decisions_data,
@@ -106,6 +107,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     dlist.add_argument("--workspace", type=Path, required=True)
     _decision_parser(sub.add_parser("decision", help="propose a new decision record"))
+    advice_parser(sub.add_parser("advice", help="prepare advice on a feature and its decision"))
     _research_parser(sub.add_parser("research", help="prepare and import manual research"))
     _milestone_parser(
         sub.add_parser("milestone", help="close out or propose a change to a milestone")
@@ -461,6 +463,7 @@ def main(argv: list[str] | None = None) -> int:
         "decisions": _decisions_list,
         "index": _index,
         "decision": _decision,
+        "advice": run_advice,
         "research": _research,
         "milestone": _milestone,
         "record": _record,

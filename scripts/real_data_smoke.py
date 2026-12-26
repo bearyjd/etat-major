@@ -27,6 +27,8 @@ OPERATIONS = {
     "research review propose": "$review-proposal workspace",
     "research review revision": "$research-id workspace",
     "decision propose": "$decision-proposal workspace",
+    "advice prompt": "$advice-feature advice-workspace",
+    "advice decide": "$advice-decision advice-workspace",
     "milestone propose": "$milestone-proposal project workspace",
     "milestone closeout": "$milestone-id project workspace repo prs releases",
     "record propose": "$record-proposal project workspace",
@@ -55,6 +57,8 @@ PASSTHROUGH = (
     "research review propose",
     "research review revision",
     "decision propose",
+    "advice prompt",
+    "advice decide",
     "milestone propose",
     "record propose",
     "task context",
@@ -127,7 +131,8 @@ def arguments(name, args, scratch):
         if value.startswith("-"):
             raise ValueError(f"{name}.{field}: expected a value, not a CLI option")
         if not spec.startswith("$"):
-            argv.append("--" + field)
+            # Advice needs an undecided feature, so it runs on its own copy of the workspace.
+            argv.append("--" + field.removeprefix("advice-"))
         argv.append(value)
     if name == "research import":
         return [*argv, "--workspace", str(scratch), "--id", "0001"]

@@ -217,6 +217,30 @@ class Alternative(_Record):
     why_not: Text
 
 
+Recommendation = Literal["approve", "change", "postpone", "reject"]
+CheckResult = Literal["supported", "partly", "not-supported", "could-not-open"]
+
+
+class SourceCheck(_Record):
+    """Whether a page backs a finding. ``ai`` is an agent's claim, never a person's review."""
+
+    finding: ResearchRef
+    result: CheckResult
+    checked_by: Literal["ai", "person"]
+    quote: Text | None = None
+
+
+class Advice(_Record):
+    """The agent's advice a person decided on, kept beside the decision and always labelled."""
+
+    provenance: Literal["ai-generated"]
+    recommendation: Recommendation
+    against: Annotated[tuple[Text, ...], Field(min_length=1)]
+    changed: Text
+    would_change: Text
+    checks: tuple[SourceCheck, ...] = ()
+
+
 class Decision(_Identified):
     question: Text
     status: Literal["proposed", "approved", "rejected", "postponed", "superseded"]
@@ -228,6 +252,8 @@ class Decision(_Identified):
     evidence: tuple[ResearchRef, ...] = ()
     features: tuple[FeatureRef, ...] = ()
     revisit_on: date | None = None
+    decided_name: Text | None = None
+    advice: Advice | None = None
 
     @field_validator("decided_by")
     @classmethod

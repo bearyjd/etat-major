@@ -1,0 +1,18 @@
+{
+  "schema": "etat-major/advice-decision@1",
+  "feature": "feature:netlens/0040",
+  "base": "63efa0df37ae7c48",
+  "advice": {
+    "recommendation": "change",
+    "chosen": "Show results as they arrive.",
+    "rationale": "The report backs slow scans.",
+    "alternatives": [{"option": "Scan in parallel", "why_not": "It floods the network."}],
+    "checks": [{"finding": "research:0007#f1", "result": "supported", "quote": "scans take minutes"}],
+    "against": ["Only one person reported it."],
+    "changed": "The parallel scan was cut.",
+    "would_change": "A second report that disagrees."
+  },
+  "answer": "agree",
+  "decided_name": "A. Person",
+  "decided_on": "2026-12-26"
+}
