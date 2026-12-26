@@ -59,11 +59,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["ref", "result", "checked_by", "quote"],
+            "required": ["ref", "result", "checked_by", "checked_on", "quote"],
             "properties": {
               "ref": {"type": "string"},
               "result": {"enum": ["supported", "partly", "not-supported", "could-not-open"]},
               "checked_by": {"enum": ["ai", "person"]},
+              "checked_on": {"$ref": "#/$defs/nullableDate"},
               "quote": {"$ref": "#/$defs/nullableString"}
             }
           }

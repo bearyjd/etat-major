@@ -17,7 +17,7 @@ from etat_major.advice_answer import (
     check_agreeable,
     check_recommendation,
 )
-from etat_major.advice_sources import Access, access, shown_source
+from etat_major.advice_sources import Access, access
 from etat_major.milestone_proposal import StaleMilestone
 from etat_major.proposal_input import MAX_ENTRIES, read_proposal, text_value
 from etat_major.records import Decision, Feature, Finding, ResearchArtifact
@@ -32,6 +32,8 @@ _SOURCE = Path("advice")
 _FINAL = ("approved", "rejected")
 _NOTES = {
     "withheld": "The address may be private, so it is not shown. Answer could-not-open.",
+    "undated": "This page has no recorded date, so only the person can confirm it. Answer "
+    "could-not-open, or not-supported if the page contradicts the claim.",
     "none": "This finding has no usable source. Answer could-not-open.",
 }
 _RULES = """Rules:
@@ -39,6 +41,9 @@ _RULES = """Rules:
 - Open every source yourself. Report one check for each finding listed under Facts:
   "supported", "partly", "not-supported" or "could-not-open".
 - For "supported" and "partly", quote at most 25 words from the page. Otherwise use "".
+- For a finding with "access" set to "undated", answer "could-not-open" even when the page opens
+  and supports the claim, or "not-supported" when it contradicts it. Only the person can
+  confirm that page.
 - Never invent a quote or a source. If a page does not open, say "could-not-open".
 - Recommend "approve" or "change" only when a source supports it or could not be opened. When
   every source fails to support it, or there is none, recommend "postpone" or "reject".
@@ -126,10 +131,10 @@ def _finding_fact(key: str, finding: Finding, research: ResearchArtifact) -> dic
     fact = {
         "finding": key,
         "claim": _checked(key, finding.text),
-        "source": shown_source(finding.source) if finding.source and allowed == "open" else None,
+        "source": finding.source if allowed in ("open", "undated") else None,
         "review": research.status,
     }
-    return fact if allowed == "open" else fact | {"note": _NOTES[allowed]}
+    return fact if allowed == "open" else fact | {"access": allowed, "note": _NOTES[allowed]}
 
 
 def _earlier(ws: Workspace, feature: Feature) -> tuple[Decision, ...]:
@@ -191,13 +196,17 @@ def advice_subject(workspace: Path, reference: str) -> AdviceSubject:
 
 
 def _shape(subject: AdviceSubject, *, final: bool) -> str:
-    keys = [key for key, _, _ in subject.findings]
     shape = {
         "recommendation": "approve",
         "chosen": "what to do",
         "rationale": "why",
         "alternatives": [{"option": "another path", "why_not": "why not"}],
-        "checks": [{"finding": key, "result": "supported", "quote": "short quote"} for key in keys],
+        "checks": [
+            {"finding": key, "result": "supported", "quote": "short quote"}
+            if allowed == "open"
+            else {"finding": key, "result": "could-not-open", "quote": ""}
+            for key, allowed in subject.expected.items()
+        ],
     }
     if final:
         shape |= {"against": ["objection"], "changed": "what changed", "would_change": "new fact"}

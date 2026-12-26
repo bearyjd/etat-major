@@ -13,8 +13,9 @@ from etat_major.research_brief import _SENSITIVE_RUNS
 from etat_major.text_safety import _TOKEN, safe
 
 # open: the whole address is shown. withheld: it may be private, so only a person can confirm it.
-# none: the project counts the finding as unsourced or superseded, so nothing can confirm it.
-Access = Literal["open", "withheld", "none"]
+# undated: the address is shown, but the finding stays unsourced until a person opens the page.
+# none: the finding has no address or its research is superseded, so nothing can confirm it.
+Access = Literal["open", "withheld", "undated", "none"]
 MAX_ADDRESS = 4096  # also keeps the patterns below fast
 _PRIVATE_NAME = re.compile(
     r"""(?x)
@@ -102,6 +103,8 @@ def shown_source(source: str) -> str | None:
 
 
 def access(research: ResearchArtifact, finding: Finding) -> Access:
-    if research.status == "superseded" or research.is_unsourced(finding):
+    if research.status == "superseded" or finding.source is None:
         return "none"
-    return "open" if shown_source(finding.source or "") else "withheld"
+    if shown_source(finding.source) is None:
+        return "withheld"
+    return "undated" if research.is_unsourced(finding) else "open"

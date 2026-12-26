@@ -59,7 +59,7 @@ def _opened(path: Path, value: object, checks: list[dict], sourced: dict) -> set
     return set(value)
 
 
-def _recorded_checks(checks: list[dict], opened: set[str]) -> list[dict]:
+def _recorded_checks(checks: list[dict], opened: set[str], day: date) -> list[dict]:
     rows = []
     for check in checks:
         person = check["finding"] in opened
@@ -68,6 +68,8 @@ def _recorded_checks(checks: list[dict], opened: set[str]) -> list[dict]:
             "result": "supported" if person else check["result"],
             "checked_by": "person" if person else "ai",
         }
+        # A copy, because YAML writes a repeated object as an alias instead of the date.
+        row |= {"checked_on": day.replace()} if person else {}
         rows.append(row | ({"quote": check["quote"]} if check["quote"] else {}))
     return rows
 
@@ -109,7 +111,8 @@ def advice_decision_patch(path: Path, workspace: Path) -> str:
             path, "note", "the decision follows the advice, so ask for a revision to change it"
         )
     opened = _opened(path, data.get("opened", []), advice["checks"], subject.expected)
-    checks = _recorded_checks(advice["checks"], opened)
+    day = _date(path, data["decided_on"])
+    checks = _recorded_checks(advice["checks"], opened, day)
     evidence = [c["finding"] for c in checks if c["result"] in SUPPORTING]
     if status == "approved" and not evidence:
         raise TaskFileError(
@@ -121,7 +124,7 @@ def advice_decision_patch(path: Path, workspace: Path) -> str:
         "id": record_id,
         "question": f"Should we build this: {subject.feature.title}?",
         "status": status,
-        "decided_on": _date(path, data["decided_on"]),
+        "decided_on": day,
         "decided_by": "human",
         "decided_name": name,
         **_choice(subject, advice, status, note),

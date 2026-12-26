@@ -32,10 +32,16 @@ Each entry of `findings` has `finding`, `claim`, `source` and `access`:
 | --- | --- | --- |
 | `open` | The prompt shows the whole address | The agent, or the person if it could not open the page |
 | `withheld` | The address may be private: an internal host, credentials, a sign-in or session key, or an email address. It is not shown | The person |
-| `none` | The project counts the finding as unsourced, or its research is superseded | Nobody |
+| `undated` | The prompt shows the whole address, but the research has no date for it, so the finding is unsourced | The person |
+| `none` | The finding has no address, or its research is superseded | Nobody |
 
 The privacy check is best effort: it cannot recognise every private address. A doubtful one is withheld. Review
 the prompt before you send it, as with every handoff.
+
+An `undated` page is common: product documentation rarely has a date. When the person opens it and confirms the
+claim, the Decision stores the day of the decision in `checked_on`. An agent that says the page contradicts the claim
+(`not-supported`) rules it out as backing, as for a dated page. The research record is not changed, so the finding stays
+`unsourced` there and `trace` still warns that an approved Decision cites it.
 
 Advice stops when a decision record is invalid or missing, because it may already settle the feature.
 
@@ -57,7 +63,8 @@ Advice stops when a decision record is invalid or missing, because it may alread
 Round 1 has only the first five keys. `recommendation` is `approve`, `change` (build a different or
 smaller version), `postpone` or `reject`. `result` is `supported`, `partly`, `not-supported` or
 `could-not-open`. Only the first two carry a quote. Every cited finding needs exactly one check. A
-finding whose `access` is not `open` cannot be supported by the agent. Every string is untrusted, single-line text of at
+finding whose `access` is not `open` cannot be supported by the agent; it answers `could-not-open`, or
+`not-supported` when an undated page contradicts the claim. Every string is untrusted, single-line text of at
 most 1000 characters that must pass the redaction check.
 
 ## `advice check feature:<project>/<id> --workspace D --round FILE`
@@ -96,6 +103,8 @@ recommendation, the case against it and every source check.
   export and the record itself (`advice.followed: true`) and task context packs say so.
 - `checked_by: ai` is an agent's claim that it opened a page. It is not a review, and État-major cannot
   verify it. The research record is never changed: it stays `unreviewed` until a person reviews it.
+- `checked_by: person` with `checked_on` means that the person says, on that day, that they opened the page and that it
+  supports the claim. It is not a review of the research record.
 - An approval needs at least one finding that is `supported` or `partly`, or that the person confirmed. Only those become `evidence`.
   A page that nobody could open never backs an approval.
 - The feature file is not changed, so `workspace validate` warns about a one-sided link until the feature lists

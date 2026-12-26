@@ -11,7 +11,7 @@ Click a module to see which features it implements and why they were chosen. Cli
 - **Git is the durable store.** Research, decisions, features and tasks are Markdown with YAML frontmatter in the intent workspace. Generated code maps are local caches and are never the only record of a decision.
 - **Research is not a task.** A finding may lead to a rejection, a postponement or a change of strategy. Those outcomes are kept so that people and agents do not re-propose evaluated ideas.
 - **Provenance everywhere.** Each fact is `verified`, `inferred`, `ai-generated` or `human`. A well-written AI summary is still `ai-generated` until a person reviews it and its sources.
-- **No invented sources.** A finding without a source URL and date is stored as `unsourced` and never counts as evidence.
+- **No invented sources.** A finding without a source URL and date is stored as `unsourced` and never counts as evidence. One exception, decided 2026-12-26: a person who opened an undated page may confirm it for one decision made on [advice](contracts/advice.md). The day is stored in that decision, and the finding stays `unsourced`.
 - Keep it small. No database, and no schema beyond what these four records need.
 
 ## Layout
