@@ -1,10 +1,13 @@
 """`advice` prints prompts and the patch of a person's own decision; it writes nothing."""
 
 import json
+import re
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
+from etat_major.advice_sources import shown_source
 from etat_major.cli import main
 from etat_major.records import load_decision
 from etat_major.workspace import load_workspace
@@ -275,7 +278,7 @@ def test_advice_on_records_that_changed_is_stale(ws, tmp_path, capsys, record):
         ({"answer": ["agree"]}, "answer"),
         ({"decided_name": " "}, "decided_name"),
         ({"decided_on": "2026-02-30"}, "decided_on"),
-        ({"decided_on": "2999-01-01"}, "decided_on"),
+        ({"decided_on": str(date.today() + timedelta(days=2))}, "decided_on"),
         ({"note": "mail a@b.example", "answer": "reject"}, "note"),
         ({"decided_by": "human"}, "json"),
         ({"feature": "decision:0012"}, "feature"),
@@ -331,6 +334,7 @@ def test_the_documented_example_is_a_valid_decision(workspace_dir, capsys):
 
 
 RESEARCH = "research/0007-android-network-tools.md"
+UNSUPPORTED = [{"finding": F1, "result": "not-supported", "quote": ""}]
 SOURCE = "https://example.org/thread/123"
 
 
@@ -374,7 +378,24 @@ def test_the_whole_address_is_shown_and_any_change_to_it_is_stale(ws, tmp_path, 
         "https://example.org/a?access_token=abc",
         "https://example.org/a?x-api-key=abc",
         "https://example.org/ghp_abcdefghijklmnopqrstuvwxyz0123456789",
-        "https://example.org/a?q=jane%40example.org",
+        "https://example.org/a?q=jane%2540example.org",
+        "http://127.1/admin",
+        "http://0x7f.0.0.1/a",
+        "http://192.168.1.20./wiki",
+        "http://192.168.1.5.nip.io/a",
+        "http://wiki.intra/x",
+        "http://nas.fritz.box/x",
+        "http://jenkins.internal.example.com/x",
+        "http://nas%2ecorp/x",
+        "http://100.64.1.2/x",
+        "https://example.org/a?pwd=hunter2",
+        "https://example.org/a?subscription-key=1",
+        "https://example.org/a?code=4f9a8b7c6d5e",
+        "https://example.org/a;jsessionid=abc",
+        "https://example.org/a#id_token=abc",
+        "https://example.org/reset/eyJhbGciOiJI.eyJzdWIiOiIx.c2ln",
+        "https://example.org/go?u=http%3A%2F%2Fnas.corp.internal%2Fx",
+        "https://hooks.slack.com/services/T0/B0/x",
     ],
 )
 def test_a_private_address_is_withheld_and_only_a_person_can_confirm_it(
@@ -403,6 +424,37 @@ def test_research_the_project_does_not_stand_behind_never_backs_an_approval(
     assert "no address to open" in _decide(ws, tmp_path, capsys, status=2)
     advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
     assert "opened" in _decide(ws, tmp_path, capsys, status=2, advice=advice, opened=[F1])
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "https://news.ycombinator.com/item?id=41#42",
+        "https://play.google.com/store/apps/details?id=com.a.b&hl=en",
+        "https://learn.microsoft.com/sk-sk/windows/",
+        "https://pkg.go.dev/golang.org/x/net@v0.17.0/html",
+        "https://unpkg.com/react@18.2.0/index.js",
+        "https://medium.com/@name/a-title-123",
+        "https://example.org/a?key=scan&session=12&token_type=erc20",
+        "https://web.archive.org/web/2026/https://example.org/a",
+        "https://en.wikipedia.org/wiki/R%C3%A9seau",
+        "https://8.8.8.8/a",
+    ],
+)
+def test_an_ordinary_public_address_is_shown(source):
+    assert shown_source(source) == source
+
+
+def test_a_changed_source_date_makes_the_answer_stale(ws, tmp_path, capsys):
+    base = _prompt(ws, capsys)["base"]
+    path = ws / RESEARCH
+    text = path.read_text()
+    head, tail = text.split(f"- url: {SOURCE}", 1)
+    path.write_text(
+        head + f"- url: {SOURCE}" + re.sub(r"date: \S+", "date: 2019-01-01", tail, count=1)
+    )
+    assert path.read_text() != text
+    assert "stale" in _decide(ws, tmp_path, capsys, status=1, base=base)
 
 
 def test_each_source_keeps_its_own_result(ws, tmp_path, capsys):
@@ -490,11 +542,27 @@ def test_hostile_advice_is_escaped_on_the_page_and_its_author_is_named(ws, tmp_p
     assert "opened by a person" not in page
 
 
-def test_an_overruled_decision_is_not_labelled_as_written_by_ai(ws, tmp_path, capsys):
-    decision = _decision(ws, _decide(ws, tmp_path, capsys, answer="reject", note="Too big."))
-    assert not decision.follows_advice
-    superseded = decision.model_copy(update={"status": "superseded"})
-    assert superseded.follows_advice, "it no longer says which way it went, so it keeps the label"
+@pytest.mark.parametrize("answer", ["agree", "reject"])
+@pytest.mark.parametrize("later", [None, "superseded"])
+def test_only_words_an_agent_wrote_are_labelled_as_such(ws, tmp_path, capsys, answer, later):
+    from etat_major.context_pack_sections import _decided
+    from etat_major.context_pack_sections import _decision as entries
+    from etat_major.discover_html import _decision as render
+    from etat_major.discover_view import build_discover
+
+    note = {"note": "Too big."} if answer == "reject" else {}
+    _decision(ws, _decide(ws, tmp_path, capsys, answer=answer, **note))
+    path = ws / "decisions/0014-decision.md"
+    if later:
+        path.write_text(re.sub("(?m)^status: .*", f"status: {later}", path.read_text(), count=1))
+    decision = load_decision(path)
+    row = {row.id: row for row in build_discover(load_workspace(ws)).decisions}["0014"]
+    pack = [str(e) for e in entries(None, decision.model_copy(update={"evidence": ()}))]
+    agreed = answer == "agree"
+    assert row.advice.followed is agreed
+    assert ("An AI agent wrote the choice" in render(row)) is agreed
+    assert ("text an AI agent wrote" in _decided(decision)) is agreed
+    assert sum("written by an AI agent" in entry for entry in pack) == (4 if agreed else 0)
 
 
 def test_advice_must_be_labelled_as_ai_generated(ws, tmp_path, capsys):
@@ -510,6 +578,9 @@ def test_advice_must_be_labelled_as_ai_generated(ws, tmp_path, capsys):
         (_first(), 2, "answer"),
         (_final(rationale="It is in server/scan.example.py"), 2, "rationale"),
         (_final(checks=[{"finding": F1, "result": "supported", "quote": ""}]), 2, "quote"),
+        (_final(checks=UNSUPPORTED), 2, "cannot be approved"),
+        (_final(checks=UNSUPPORTED, recommendation="postpone"), 0, "ok"),
+        (_final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}]), 0, "ok"),
     ],
 )
 def test_check_tells_whether_a_person_could_decide(ws, tmp_path, capsys, answer, status, needle):

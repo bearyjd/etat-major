@@ -1,7 +1,7 @@
 {
   "schema": "etat-major/advice-decision@1",
   "feature": "feature:netlens/0040",
-  "base": "f7c01818d1fa413a",
+  "base": "8c403973483ddbd1",
   "advice": {
     "recommendation": "change",
     "chosen": "Show results as they arrive.",

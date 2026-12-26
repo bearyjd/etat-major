@@ -31,8 +31,11 @@ Each entry of `findings` has `finding`, `claim`, `source` and `access`:
 | `access` | Meaning | Who can confirm the source |
 | --- | --- | --- |
 | `open` | The prompt shows the whole address | The agent, or the person if it could not open the page |
-| `withheld` | The address may be private: an internal host, credentials or an email address. It is not shown | The person |
+| `withheld` | The address may be private: an internal host, credentials, a sign-in or session key, or an email address. It is not shown | The person |
 | `none` | The project counts the finding as unsourced, or its research is superseded | Nobody |
+
+The privacy check is best effort: it cannot recognise every private address. A doubtful one is withheld. Review
+the prompt before you send it, as with every handoff.
 
 Advice stops when a decision record is invalid or missing, because it may already settle the feature.
 
@@ -60,7 +63,9 @@ most 1000 characters that must pass the redaction check.
 ## `advice check feature:<project>/<id> --workspace D --round FILE`
 
 Prints `ok` when a person could decide on the round 2 answer in the file (`base` and `answer`, no `note`).
-It makes the same checks as `advice decide`, so a page never offers an answer that would be refused.
+It makes the same checks as `advice decide`. It also refuses advice to build that nobody could agree to, because no
+source supports it and none is left for the person to open. The person can still decide against such advice with
+`advice decide`. A decision file holds more than the answer, so keep an answer under 48 KiB; both files may have 64 KiB.
 
 ## `advice decide FILE --workspace D`
 
@@ -88,7 +93,7 @@ recommendation, the case against it and every source check.
 
 - `advice.provenance` is always `ai-generated`.
 - When the person agrees, the choice, reasons and alternatives are the agent's words. The Discover page, its
-  export (`followed`) and task context packs say so.
+  export and the record itself (`advice.followed: true`) and task context packs say so.
 - `checked_by: ai` is an agent's claim that it opened a page. It is not a review, and État-major cannot
   verify it. The research record is never changed: it stays `unreviewed` until a person reviews it.
 - An approval needs at least one finding that is `supported` or `partly`, or that the person confirmed. Only those become `evidence`.

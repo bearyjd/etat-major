@@ -129,6 +129,7 @@ def advice_decision_patch(path: Path, workspace: Path) -> str:
         "features": [subject.ref],
         "advice": {
             "provenance": "ai-generated",
+            "followed": status == ADVISED_STATUS[advice["recommendation"]],
             **{key: advice[key] for key in extra},
             "checks": checks,
         },

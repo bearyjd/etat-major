@@ -1,57 +1,93 @@
-"""Which source of a finding an agent may be asked to open, and what the prompt shows of it."""
+"""Which source of a finding an agent may be asked to open, and what the prompt shows of it.
+
+The check is best effort. A doubtful address is withheld: then only the person can confirm it.
+"""
 
 import re
 from ipaddress import ip_address
 from typing import Literal
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 
 from etat_major.records import Finding, ResearchArtifact
-from etat_major.research_brief import _SENSITIVE_RUNS
 from etat_major.text_safety import _TOKEN, safe
 
 # open: the whole address is shown. withheld: it may be private, so only a person can confirm it.
 # none: the project counts the finding as unsourced or superseded, so nothing can confirm it.
 Access = Literal["open", "withheld", "none"]
 _PRIVATE_NAME = re.compile(
-    r"(?:^|\.)(?:localhost|local|localdomain|internal|intranet|lan|corp|home|private|arpa|ts\.net)$",
+    r"""(?x)
+    (?:^|\.)(?:internal|intranet|intra|corp|lan|localdomain)(?:\.|$)
+    | (?:^|\.)(?:localhost|local|home|private|arpa|test|invalid|box|onion)$
+    | (?:^|\.)(?:ts\.net|nip\.io|sslip\.io)$
+    | (?:^|[.-])\d{1,3}(?:[.-]\d{1,3}){3}(?:[.-]|$)   # an IP address inside a name
+    """
+)
+_PUBLIC_END = re.compile(r"\.(?:[^\W\d_]{2,}|xn--[a-z0-9-]+)$")
+_ADDRESS = re.compile(r"([a-z][a-z0-9+.-]*):/+([^/?#&\s]*)", re.I)
+# A key and its value in a query, a fragment, path parameters or an address inside an address.
+_PAIR = re.compile(r"[;&?#]([^=;&?#/]+)=([^;&#]*)")
+_SECRET_KEY = re.compile(
+    r"(?:access|auth|api|id|refresh|session|csrf|secret|security|share|user|x)?[_.-]?token$"
+    r"|secret|passw|signature|credential|jwt|session_?id|(?:api|access|subscription|private)[_.-]?key"
+    r"|(?:^|[_.-])(?:pass|pwd|sid|sig|invite|otp)$",
     re.I,
 )
-_SECRET_KEY = re.compile(
-    r"token|secret|passw|signature|credential|^(?:sig|key|auth|session)$", re.I
+# Names that are also ordinary words. They count when the value looks made up by a machine.
+_DOUBTFUL_KEY = re.compile(r"(?:^|[_.-])(?:key|code|auth|session|token|share|hash)$", re.I)
+_MACHINE_VALUE = re.compile(r"(?=[^\d]*\d)[\w.~+/=-]{12,}")
+_SECRET_TEXT = re.compile(
+    r"""(?ix)
+    \beyJ[\w-]{8,}\.[\w-]+
+    | \bAIza[\w-]{30,}
+    | //hooks\.slack\.com/ | /api/webhooks/
+    | [\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}(?![\w-])
+    """
 )
 
-# The general redaction check refuses every address, so an address has its own: the credential
-# formats of that check (not its long-run rule, which matches ordinary page names) and email.
-_SECRET_TEXT = re.compile("|".join((*_SENSITIVE_RUNS[:3], r"[\w.+-]+@[\w-]+\.")), re.I | re.X)
 
-
-def _public_host(host: str) -> bool:
+def _public_host(netloc: str) -> bool:
+    if "@" in netloc or "%" in netloc:
+        return False
+    host = re.sub("[。．｡]", ".", urlsplit(f"//{netloc}").hostname or "").rstrip(".")
     try:
         return ip_address(host).is_global
     except ValueError:
-        return "." in host and _PRIVATE_NAME.search(host.rstrip(".")) is None
+        # Browsers also read 127.1 and 0x7f.0.0.1 as numbers, so a name must end in letters.
+        return _PUBLIC_END.search(host) is not None and _PRIVATE_NAME.search(host) is None
+
+
+def _decoded(source: str) -> str | None:
+    """The address with every layer of percent-encoding removed, or None when it has too many."""
+    for _ in range(4):
+        text = unquote(source)
+        if text == source:
+            return text
+        source = text
+    return None
+
+
+def _secret_pair(key: str, value: str) -> bool:
+    key = key.strip()
+    if _SECRET_KEY.search(key):
+        return True
+    return bool(_DOUBTFUL_KEY.search(key) and _MACHINE_VALUE.fullmatch(value))
 
 
 def shown_source(source: str) -> str | None:
     """The address exactly as recorded, or None when any part of it may be private."""
+    text = _decoded(source)
+    if text is None or re.search(r"[\\\s]", source) or safe(source) != source:
+        return None
     try:
         parts = urlsplit(source)
-        pairs = parse_qsl(parts.query, keep_blank_values=True)
-        pairs += parse_qsl(parts.fragment, keep_blank_values=True)
-        host = parts.hostname or ""
+        hosts = [(parts.scheme, parts.netloc), *_ADDRESS.findall(text)]
+        public = all(s.lower() in ("http", "https") and _public_host(h) for s, h in hosts)
     except ValueError:
         return None
-    private = (
-        parts.scheme not in ("http", "https")
-        or "@" in parts.netloc
-        or re.search(r"[\\\s]", source) is not None
-        or not _public_host(host)
-        or any(
-            _SECRET_KEY.search(key.replace("-", "_")) or key.endswith("_key") for key, _ in pairs
-        )
-        or any(p.search(text) for p in (_TOKEN, _SECRET_TEXT) for text in (source, unquote(source)))
-    )
-    return None if private or safe(source) != source else source
+    secret = _TOKEN.search(text) or _SECRET_TEXT.search(text)
+    if not public or secret or any(_secret_pair(k, v) for k, v in _PAIR.findall(text)):
+        return None
+    return source
 
 
 def access(research: ResearchArtifact, finding: Finding) -> Access:

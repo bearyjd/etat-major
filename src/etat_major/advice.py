@@ -11,7 +11,12 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from etat_major.advice_answer import SCHEMA_ROUND, check_advice, check_recommendation
+from etat_major.advice_answer import (
+    SCHEMA_ROUND,
+    check_advice,
+    check_agreeable,
+    check_recommendation,
+)
 from etat_major.advice_sources import Access, access, shown_source
 from etat_major.milestone_proposal import StaleMilestone
 from etat_major.proposal_input import MAX_ENTRIES, read_proposal, text_value
@@ -35,6 +40,8 @@ _RULES = """Rules:
   "supported", "partly", "not-supported" or "could-not-open".
 - For "supported" and "partly", quote at most 25 words from the page. Otherwise use "".
 - Never invent a quote or a source. If a page does not open, say "could-not-open".
+- Recommend "approve" or "change" only when a source supports it or could not be opened. When
+  every source fails to support it, or there is none, recommend "postpone" or "reject".
 - Look at the repository, if you have it, for parts that already exist.
 - Use plain single-line text of at most 1000 characters per field. Leave out links, file
   paths, host names, email addresses and code names that contain dots.
@@ -143,7 +150,13 @@ def _digest(feature: Feature, findings: tuple, earlier: tuple[Decision, ...], fa
     """Cover the records themselves, so a change the prompt shortens or withholds also counts."""
     records = [feature.model_dump(mode="json"), facts, [d.model_dump(mode="json") for d in earlier]]
     records += [
-        [key, finding.model_dump(mode="json"), research.status, access(research, finding)]
+        [
+            key,
+            finding.model_dump(mode="json"),
+            research.status,
+            access(research, finding),
+            [s.model_dump(mode="json") for s in research.sources if s.url == finding.source],
+        ]
         for key, finding, research in findings
     ]
     text = json.dumps(records, sort_keys=True, ensure_ascii=True)
@@ -215,7 +228,8 @@ def advice_check(path: Path, workspace: Path, reference: str) -> None:
     data = read_proposal(path, SCHEMA_ROUND, {"schema", "base", "answer"}, set())
     if data["base"] != subject.base:
         raise StaleAdvice(path, "base", "stale: the records changed; ask for new advice")
-    check_advice(path, data["answer"], subject.expected)
+    answer = check_advice(path, data["answer"], subject.expected)
+    check_agreeable(path, answer, subject.expected)
 
 
 def advice_prompt(workspace: Path, reference: str, round_file: Path | None = None) -> dict:

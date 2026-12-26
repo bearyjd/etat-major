@@ -5,7 +5,7 @@ from typing import get_args
 
 from etat_major.advice_sources import Access
 from etat_major.proposal_input import object_list, text_value
-from etat_major.records import CheckResult, Recommendation
+from etat_major.records import ADVISED_STATUS, CheckResult, Recommendation
 from etat_major.taskfile import TaskFileError
 
 SCHEMA_ROUND = "etat-major/advice-round@1"
@@ -60,6 +60,19 @@ def _common(path: Path, value: object, keys: set[str], expected: dict[str, Acces
 def check_recommendation(path: Path, value: object, expected: dict[str, Access]) -> dict:
     """Return the first-round answer, or raise naming the field."""
     return _common(path, value, _FIRST, expected)
+
+
+def check_agreeable(path: Path, advice: dict, expected: dict[str, Access]) -> None:
+    """Refuse advice to build that no person could agree to, because no source can back it."""
+    if ADVISED_STATUS[advice["recommendation"]] != "approved":
+        return
+    for check in advice["checks"]:
+        closed = check["result"] == "could-not-open" and expected[check["finding"]] != "none"
+        if closed or check["result"] in SUPPORTING:
+            return
+    raise TaskFileError(
+        path, "answer.recommendation", "no source can back this, so it cannot be approved"
+    )
 
 
 def check_advice(path: Path, value: object, expected: dict[str, Access]) -> dict:

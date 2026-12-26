@@ -17,6 +17,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    StrictBool,
     StrictInt,
     StrictStr,
     ValidationInfo,
@@ -240,6 +241,8 @@ class Advice(_Record):
     """The agent's advice a person decided on, kept beside the decision and always labelled."""
 
     provenance: Literal["ai-generated"]
+    # Stored, because the status can change later while the words of the decision stay.
+    followed: StrictBool
     recommendation: Recommendation
     against: Annotated[tuple[Text, ...], Field(min_length=1)]
     changed: Text
@@ -272,9 +275,7 @@ class Decision(_Identified):
     @property
     def follows_advice(self) -> bool:
         """Whether an agent wrote the choice, reasons and alternatives, and the person agreed."""
-        # A superseded decision no longer says which way it went, so it keeps the label.
-        advised = self.advice and ADVISED_STATUS[self.advice.recommendation]
-        return advised is not None and self.status in (advised, "superseded")
+        return self.advice is not None and self.advice.followed
 
 
 class Acceptance(_Record):
