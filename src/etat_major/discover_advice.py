@@ -13,6 +13,7 @@ class CheckRow:
     ref: str
     result: str
     checked_by: str  # ai | person: an agent's check is never a review
+    checked_on: str | None
     quote: str | None
 
 
@@ -43,6 +44,7 @@ def advice_row(decision: Decision, text: Callable[..., str]) -> AdviceRow | None
                 text(str(check.finding)),
                 check.result,
                 check.checked_by,
+                check.checked_on.isoformat() if check.checked_on else None,
                 text(check.quote, multiline=True) if check.quote else None,
             )
             for check in advice.checks[:MAX_ROWS]

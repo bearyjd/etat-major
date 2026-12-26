@@ -243,7 +243,7 @@ def test_only_an_unopened_source_can_be_vouched_for(ws, tmp_path, capsys, opened
 def test_a_finding_without_a_source_url_can_never_be_supported(ws, tmp_path, capsys):
     _feature(ws, "#f1", "#f2")
     advice = _final(checks=[{"finding": F2, "result": "supported", "quote": "x"}])
-    assert "no address to open" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
+    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
     advice = _final(checks=[{"finding": F2, "result": "could-not-open", "quote": ""}])
     err = _decide(ws, tmp_path, capsys, status=2, advice=advice, opened=[F2])
     assert "opened" in err
@@ -421,21 +421,21 @@ def test_a_private_address_is_withheld_and_only_a_person_can_confirm_it(
     assert result["findings"] == [
         {"finding": F1, "claim": CLAIM, "source": None, "access": "withheld"}
     ]
-    assert "no address to open" in _decide(ws, tmp_path, capsys, status=2)
+    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2)
     advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
     assert "+status: approved" in _decide(ws, tmp_path, capsys, advice=advice, opened=[F1])
 
 
-@pytest.mark.parametrize("change", ["superseded", "unlisted"])
+@pytest.mark.parametrize("change", ["superseded", "no address"])
 def test_research_the_project_does_not_stand_behind_never_backs_an_approval(
     ws, tmp_path, capsys, change
 ):
     if change == "superseded":
         _research(ws, "status: unreviewed", "status: superseded")
     else:
-        _research(ws, f"- url: {SOURCE}", "- url: https://example.org/other")
+        _research(ws, f"    source: {SOURCE}\n", "    evidence: unverified\n")
     assert _prompt(ws, capsys)["findings"][0]["access"] == "none"
-    assert "no address to open" in _decide(ws, tmp_path, capsys, status=2)
+    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2)
     advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
     assert "opened" in _decide(ws, tmp_path, capsys, status=2, advice=advice, opened=[F1])
 
@@ -489,6 +489,8 @@ def test_each_source_keeps_its_own_result(ws, tmp_path, capsys):
 def test_vouching_for_one_source_says_nothing_about_the_other(ws, tmp_path, capsys):
     _two_sources(ws)
     closed = _mixed("could-not-open", "could-not-open")
+    both = _decide(ws, tmp_path, capsys, advice=closed, opened=[F1, F2])
+    assert both.count("checked_on: 2026-12-26") == 2 and "*id" not in both
     decision = _decision(ws, _decide(ws, tmp_path, capsys, advice=closed, opened=[F2]))
     assert [str(r) for r in decision.evidence] == [F2]
     checks = [(c.result, c.checked_by) for c in decision.advice.checks]
@@ -563,6 +565,17 @@ def test_hostile_advice_is_escaped_on_the_page_and_its_author_is_named(ws, tmp_p
     assert "opened by a person" not in page
 
 
+def test_the_page_says_which_day_a_person_opened_a_source(ws, tmp_path, capsys):
+    from etat_major.discover_html import _decision as render
+    from etat_major.discover_view import build_discover
+
+    advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
+    _decision(ws, _decide(ws, tmp_path, capsys, advice=advice, opened=[F1]))
+    rows = {row.id: row for row in build_discover(load_workspace(ws)).decisions}
+    assert rows["0014"].advice.checks[0].checked_on == "2026-12-26"
+    assert "opened by a person on 2026-12-26" in render(rows["0014"])
+
+
 @pytest.mark.parametrize("answer", ["agree", "reject"])
 @pytest.mark.parametrize("later", [None, "superseded"])
 def test_only_words_an_agent_wrote_are_labelled_as_such(ws, tmp_path, capsys, answer, later):
@@ -616,3 +629,38 @@ def test_check_tells_whether_a_person_could_decide(ws, tmp_path, capsys, answer,
         assert main(args) == expected
         out = capsys.readouterr()
         assert (needle if expected == status else "stale") in out.out + out.err
+
+
+def test_an_undated_page_needs_the_person_and_records_the_day(ws, tmp_path, capsys):
+    _research(ws, f"- url: {SOURCE}", "- url: https://example.org/other")
+    result = _prompt(ws, capsys)
+    assert result["findings"][0] == {
+        "finding": F1,
+        "claim": CLAIM,
+        "source": SOURCE,
+        "access": "undated",
+    }
+    assert "no recorded date" in result["prompt"]
+    assert f'{{"finding": "{F1}", "result": "could-not-open", "quote": ""}}' in result["prompt"]
+    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2)
+    advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
+    assert "cannot be approved" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
+    before = (ws / RESEARCH).read_bytes()
+    decision = _decision(ws, _decide(ws, tmp_path, capsys, advice=advice, opened=[F1]))
+    check = decision.advice.checks[0]
+    assert (check.checked_by, check.checked_on) == ("person", decision.decided_on)
+    assert [str(ref) for ref in decision.evidence] == [F1]
+    assert (ws / RESEARCH).read_bytes() == before
+    assert main(["trace", FEATURE, "--workspace", str(ws)]) == 0
+    assert "cites unsourced finding" in capsys.readouterr().out
+
+
+def test_an_undated_private_address_is_not_shown(ws, capsys):
+    _research(ws, f"source: {SOURCE}", "source: http://nas.corp.internal/x")
+    _research(ws, f"- url: {SOURCE}", "- url: https://example.org/other")
+    row = _prompt(ws, capsys)["findings"][0]
+    assert (row["access"], row["source"]) == ("withheld", None)
+
+
+def test_an_agents_check_has_no_day(ws, tmp_path, capsys):
+    assert "checked_on" not in _decide(ws, tmp_path, capsys)

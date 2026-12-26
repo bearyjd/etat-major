@@ -104,6 +104,7 @@ def _advice(advice):
     against = "".join(f"<li>{_t(item)}</li>" for item in advice.against)
     checks = "".join(
         f"<li>{_t(c.ref)} {_badges(c.result)} {_CHECKED_BY[c.checked_by]}"
+        f"{f' on {_t(c.checked_on)}' if c.checked_on else ''}"
         f"{f': “{_t(c.quote)}”' if c.quote else ''}</li>"
         for c in advice.checks
     )

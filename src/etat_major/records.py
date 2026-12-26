@@ -234,6 +234,7 @@ class SourceCheck(_Record):
     finding: ResearchRef
     result: CheckResult
     checked_by: Literal["ai", "person"]
+    checked_on: date | None = None  # when the person opened the page
     quote: Text | None = None
 
 

@@ -20,6 +20,8 @@ key. Remove those keys before you roll back.
   `ai-generated`, a source an agent opened is recorded as checked by AI and never as reviewed, and a
   source nobody opened cannot back an approval. État-major calls no model. See the
   [advice contract](docs/contracts/advice.md).
+- A cited page without a recorded date can back an advised decision when the person opens it and
+  confirms the claim. The decision stores the day (`checked_on`); the finding stays `unsourced`.
 - The Discover page and export show that advice and who checked each source, in the optional keys
   `advice` and `decided_name`.
 
