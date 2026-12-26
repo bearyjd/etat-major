@@ -92,7 +92,9 @@ def _snapshot(root):
 def test_the_first_prompt_asks_for_a_recommendation_and_a_check_of_every_finding(ws, capsys):
     before = _snapshot(ws)
     result = _prompt(ws, capsys)
-    assert result["round"] == 1 and result["findings"] == [F1]
+    assert result["round"] == 1 and result["findings"] == [
+        {"finding": F1, "source": "https://example.org/thread/123", "access": "open"}
+    ]
     prompt = result["prompt"]
     assert "Faster scans on large subnets" in prompt and "example.org/thread/123" in prompt
     assert '"review": "unreviewed"' in prompt and "Never invent a quote" in prompt
@@ -116,6 +118,17 @@ def test_the_second_prompt_attacks_the_first_answer(ws, tmp_path, capsys):
 def test_a_remark_is_sent_back_with_the_full_advice(ws, tmp_path, capsys):
     prompt = _round(ws, tmp_path, capsys, answer=_final(), note="Keep it smaller.")["prompt"]
     assert "Keep it smaller." in prompt and "Only one person reported it." in prompt
+
+
+def test_an_empty_base_is_stale(ws, tmp_path, capsys):
+    assert "stale" in _decide(ws, tmp_path, capsys, status=1, base="")
+
+
+def test_a_task_context_pack_says_that_an_agent_wrote_the_reasons(ws, tmp_path, capsys):
+    from etat_major.context_pack_sections import _decided
+
+    patch = _decide(ws, tmp_path, capsys)
+    assert "text an AI agent wrote" in _decided(_decision(ws, patch))
 
 
 def test_a_round_on_changed_records_is_stale(ws, tmp_path, capsys):
@@ -219,7 +232,7 @@ def test_only_an_unopened_source_can_be_vouched_for(ws, tmp_path, capsys, opened
 def test_a_finding_without_a_source_url_can_never_be_supported(ws, tmp_path, capsys):
     _feature(ws, "#f1", "#f2")
     advice = _final(checks=[{"finding": F2, "result": "supported", "quote": "x"}])
-    assert "without a source" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
+    assert "no address to open" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
     advice = _final(checks=[{"finding": F2, "result": "could-not-open", "quote": ""}])
     err = _decide(ws, tmp_path, capsys, status=2, advice=advice, opened=[F2])
     assert "opened" in err
@@ -227,7 +240,8 @@ def test_a_finding_without_a_source_url_can_never_be_supported(ws, tmp_path, cap
 
 def test_a_link_to_a_whole_record_checks_every_finding_in_it(ws, capsys):
     _feature(ws, "#f1", "")
-    assert _prompt(ws, capsys)["findings"] == [F1, F2]
+    rows = _prompt(ws, capsys)["findings"]
+    assert [(r["finding"], r["access"]) for r in rows] == [(F1, "open"), (F2, "none")]
 
 
 def test_a_feature_without_research_can_be_turned_down_but_not_approved(ws, tmp_path, capsys):
@@ -255,6 +269,8 @@ def test_advice_on_records_that_changed_is_stale(ws, tmp_path, capsys, record):
         ({"answer": ["agree"]}, "answer"),
         ({"decided_name": " "}, "decided_name"),
         ({"decided_on": "2026-02-30"}, "decided_on"),
+        ({"decided_on": "2999-01-01"}, "decided_on"),
+        ({"note": "mail a@b.example", "answer": "reject"}, "note"),
         ({"decided_by": "human"}, "json"),
         ({"feature": "decision:0012"}, "feature"),
         ({"feature": "feature:netlens/0099"}, "feature"),
@@ -306,3 +322,174 @@ def test_the_documented_example_is_a_valid_decision(workspace_dir, capsys):
     example = EXAMPLES / "netlens-advice-decision.json"
     assert main(["advice", "decide", str(example), "--workspace", str(workspace_dir)]) == 0
     assert _decision(workspace_dir, capsys.readouterr().out).status == "approved"
+
+
+RESEARCH = "research/0007-android-network-tools.md"
+SOURCE = "https://example.org/thread/123"
+
+
+def _research(ws, old, new):
+    path = ws / RESEARCH
+    text = path.read_text()
+    assert old in text
+    path.write_text(text.replace(old, new))
+
+
+def _two_sources(ws):
+    """Both findings of the record have a dated source, and the feature cites both."""
+    _feature(ws, "#f1", "")
+    _research(ws, "    evidence: unverified\n", f"    source: {SOURCE}\n")
+
+
+def _mixed(first, second):
+    rows = [(F1, first), (F2, second)]
+    quoted = ("supported", "partly")
+    return _final(
+        checks=[{"finding": f, "result": r, "quote": "q" if r in quoted else ""} for f, r in rows]
+    )
+
+
+def test_the_whole_address_is_shown_and_any_change_to_it_is_stale(ws, tmp_path, capsys):
+    _research(ws, SOURCE, f"{SOURCE}?id=1#c2")
+    result = _prompt(ws, capsys)
+    assert f'"{SOURCE}?id=1#c2"' in result["prompt"]
+    _research(ws, "?id=1", "?id=2")
+    assert "stale" in _decide(ws, tmp_path, capsys, status=1, base=result["base"])
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "http://192.168.1.20/wiki",
+        "http://nas.corp.internal/wiki",
+        "https://nas/wiki",
+        "https://host.tail1.ts.net/wiki",
+        "https://user:pw@example.org/wiki",
+        "https://example.org/a?access_token=abc",
+        "https://example.org/a?x-api-key=abc",
+        "https://example.org/ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+        "https://example.org/a?q=jane%40example.org",
+    ],
+)
+def test_a_private_address_is_withheld_and_only_a_person_can_confirm_it(
+    ws, tmp_path, capsys, source
+):
+    _research(ws, SOURCE, source)
+    result = _prompt(ws, capsys)
+    assert source not in result["prompt"]
+    assert result["findings"] == [{"finding": F1, "source": None, "access": "withheld"}]
+    assert "no address to open" in _decide(ws, tmp_path, capsys, status=2)
+    advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
+    assert "+status: approved" in _decide(ws, tmp_path, capsys, advice=advice, opened=[F1])
+
+
+@pytest.mark.parametrize("change", ["superseded", "unlisted"])
+def test_research_the_project_does_not_stand_behind_never_backs_an_approval(
+    ws, tmp_path, capsys, change
+):
+    if change == "superseded":
+        _research(ws, "status: unreviewed", "status: superseded")
+    else:
+        _research(ws, f"- url: {SOURCE}", "- url: https://example.org/other")
+    assert _prompt(ws, capsys)["findings"][0]["access"] == "none"
+    assert "no address to open" in _decide(ws, tmp_path, capsys, status=2)
+    advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
+    assert "opened" in _decide(ws, tmp_path, capsys, status=2, advice=advice, opened=[F1])
+
+
+def test_each_source_keeps_its_own_result(ws, tmp_path, capsys):
+    _two_sources(ws)
+    mixed = _mixed("supported", "not-supported")
+    decision = _decision(ws, _decide(ws, tmp_path, capsys, advice=mixed))
+    assert [str(r) for r in decision.evidence] == [F1]
+    assert [c.result for c in decision.advice.checks] == ["supported", "not-supported"]
+
+
+def test_vouching_for_one_source_says_nothing_about_the_other(ws, tmp_path, capsys):
+    _two_sources(ws)
+    closed = _mixed("could-not-open", "could-not-open")
+    decision = _decision(ws, _decide(ws, tmp_path, capsys, advice=closed, opened=[F2]))
+    assert [str(r) for r in decision.evidence] == [F2]
+    checks = [(c.result, c.checked_by) for c in decision.advice.checks]
+    assert checks == [("could-not-open", "ai"), ("supported", "person")]
+
+
+def test_a_finding_checked_twice_is_refused(ws, tmp_path, capsys):
+    advice = _final(checks=_first()["checks"] * 2)
+    assert "checks" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
+
+
+def test_a_rejected_feature_gets_no_new_advice(ws, tmp_path, capsys):
+    _decision(ws, _decide(ws, tmp_path, capsys, answer="reject"))
+    assert "already recorded" in _prompt(ws, capsys, status=2)
+
+
+@pytest.mark.parametrize("problem", ["invalid", "missing"])
+def test_a_decision_that_cannot_be_read_stops_the_advice(ws, capsys, problem):
+    if problem == "invalid":
+        path = ws / "decisions/0014-other.md"
+        path.write_text("---\nid: '0014'\nquestion: Build it?\nstatus: approved\nbogus: 1\n---\n")
+    else:
+        _feature(ws, "acceptance:", "decisions: ['decision:0099']\nacceptance:")
+    assert "decisions" in _prompt(ws, capsys, status=2)
+
+
+def test_an_open_proposal_is_shown_and_a_change_to_it_is_stale(ws, tmp_path, capsys):
+    path = ws / "decisions/0014-other.md"
+    head = "---\nid: '0014'\nquestion: Build it?\nstatus: proposed\nchosen: Yes, soon.\n"
+    text = f"{head}features: ['{FEATURE}']\n---\n"
+    path.write_text(text)
+    result = _prompt(ws, capsys)
+    assert "Yes, soon." in result["prompt"]
+    path.write_text(text.replace("soon", "later"))
+    assert "stale" in _decide(ws, tmp_path, capsys, status=1, base=result["base"])
+
+
+def test_too_many_findings_are_refused(ws, capsys):
+    rows = "".join(
+        f"  - id: f{n}\n    text: Claim {n}.\n    evidence: unverified\n" for n in range(3, 23)
+    )
+    _feature(ws, "#f1", "")
+    _research(ws, "    evidence: unverified\n", "    evidence: unverified\n" + rows)
+    assert "more than 20 findings" in _prompt(ws, capsys, status=2)
+
+
+def test_a_remark_in_a_round_is_checked(ws, tmp_path, capsys):
+    err = _round(ws, tmp_path, capsys, status=2, answer=_final(), note="mail a@b.example")
+    assert "note" in err
+
+
+def test_hostile_advice_is_escaped_on_the_page_and_its_author_is_named(ws, tmp_path, capsys):
+    from etat_major.discover_html import _decision as render
+    from etat_major.discover_view import build_discover
+
+    bad = "<img onerror=x>"
+    advice = _final(
+        chosen=bad,
+        rationale=bad,
+        alternatives=[{"option": bad, "why_not": bad}],
+        against=[bad],
+        changed=bad,
+        would_change=bad,
+        checks=[{"finding": F1, "result": "supported", "quote": bad}],
+    )
+    patch = _decide(ws, tmp_path, capsys, advice=advice, decided_name=bad)
+    _decision(ws, patch)
+    rows = {row.id: row for row in build_discover(load_workspace(ws)).decisions}
+    page = render(rows["0014"])
+    assert "<img" not in page and page.count("&lt;img") == 10
+    assert "An AI agent wrote the choice, rationale and alternatives below." in page
+    assert "opened by a person" not in page
+
+
+def test_an_overruled_decision_is_not_labelled_as_written_by_ai(ws, tmp_path, capsys):
+    decision = _decision(ws, _decide(ws, tmp_path, capsys, answer="reject", note="Too big."))
+    assert not decision.follows_advice
+    superseded = decision.model_copy(update={"status": "superseded"})
+    assert superseded.follows_advice, "it no longer says which way it went, so it keeps the label"
+
+
+def test_advice_must_be_labelled_as_ai_generated(ws, tmp_path, capsys):
+    patch = _decide(ws, tmp_path, capsys).replace("provenance: ai-generated", "provenance: human")
+    apply_patch(ws, patch)
+    assert any("provenance" in str(i) for i in load_workspace(ws, validate_all=True).issues)

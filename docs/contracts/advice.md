@@ -23,8 +23,18 @@ fails the redaction check is refused.
 
 The file is `{"schema": "etat-major/advice-round@1", "base": "...", "answer": {...}, "note": "..."}`.
 JSON output is `{"schema": "etat-major/advice-prompt@1", "feature", "base", "round", "findings",
-"prompt"}`. `base` is a digest of the facts shown. An answer is only accepted with the same `base`,
-so a changed record makes it stale.
+"prompt"}`. `base` is a digest of the feature, its cited findings and its earlier decisions. An answer is
+only accepted with the same `base`, so a changed record makes it stale.
+
+Each entry of `findings` has `finding`, `source` and `access`:
+
+| `access` | Meaning | Who can confirm the source |
+| --- | --- | --- |
+| `open` | The prompt shows the whole address | The agent, or the person if it could not open the page |
+| `withheld` | The address may be private: an internal host, credentials or an email address. It is not shown | The person |
+| `none` | The project counts the finding as unsourced, or its research is superseded | Nobody |
+
+Advice stops when a decision record is invalid or missing, because it may already settle the feature.
 
 ### The answer
 
@@ -44,7 +54,7 @@ so a changed record makes it stale.
 Round 1 has only the first five keys. `recommendation` is `approve`, `change` (build a different or
 smaller version), `postpone` or `reject`. `result` is `supported`, `partly`, `not-supported` or
 `could-not-open`. Only the first two carry a quote. Every cited finding needs exactly one check. A
-finding without a source URL can never be supported. Every string is untrusted, single-line text of at
+finding whose `access` is not `open` cannot be supported by the agent. Every string is untrusted, single-line text of at
 most 1000 characters that must pass the redaction check.
 
 ## `advice decide FILE --workspace D`
@@ -72,9 +82,11 @@ recommendation, the case against it and every source check.
 ## What the record does and does not claim
 
 - `advice.provenance` is always `ai-generated`.
+- When the person agrees, the choice, reasons and alternatives are the agent's words. The Discover page, its
+  export (`followed`) and task context packs say so.
 - `checked_by: ai` is an agent's claim that it opened a page. It is not a review, and État-major cannot
   verify it. The research record is never changed: it stays `unreviewed` until a person reviews it.
-- An approval needs at least one finding that is `supported` or `partly`. Only those become `evidence`.
+- An approval needs at least one finding that is `supported` or `partly`, or that the person confirmed. Only those become `evidence`.
   A page that nobody could open never backs an approval.
 - The feature file is not changed, so `workspace validate` warns about a one-sided link until the feature lists
   the decision. The warning does not block anything. If the way ahead differs from the feature as written, change the

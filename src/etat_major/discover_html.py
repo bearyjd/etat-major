@@ -126,6 +126,12 @@ def _decision(row, *, diffs=True):
     parts = [f'<article id="decision-{escape(row.id)}"><h3>{escape(row.id)} · {_t(row.question)}']
     parts.append(f"</h3><p>{_badges(row.status)}{when} · features: {features}</p>")
     parts.append(changes_section(row.review_changes, "decision", diffs=diffs))
+    if row.advice and row.advice.followed:
+        who = _t(row.decided_name) if row.decided_name else "a person"
+        parts.append(
+            f"<p>{_badges(row.advice.provenance)} An AI agent wrote the choice, rationale and "
+            f"alternatives below. {who} agreed to them.</p>"
+        )
     if row.chosen:
         parts.append(f"<p>Chosen: {_t(row.chosen)}</p>")
     if row.rationale:

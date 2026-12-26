@@ -208,7 +208,7 @@ def _decision_row(ws: Workspace, d: Decision, reviews: _Reviews) -> DecisionRow:
         _feature_labels(ws, "decision", d.id, d.features),
         changes_for(d, reviews),
         _text(d.decided_name) if d.decided_name else None,
-        advice_row(d.advice, _text),
+        advice_row(d, _text),
     )
 
 

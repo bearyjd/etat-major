@@ -64,7 +64,7 @@ The first thing to build, before any web UI. It proves the model.
 
 - **Depends on:** Slice 1, and Phase 2 for the architecture links.
 - **Build:** full loaders and the lifecycle (Idea to Released, plus Rejected and Postponed); the Decision search ("has this question been decided?"); the manual ChatGPT handoff, that is `research brief` (writes a prompt file after a redaction check) and `research import` (parses a pasted answer into an `unreviewed`, `ai-generated` draft, flags unsourced items, keeps URLs verbatim); the review step that marks an artifact `reviewed`.
-- **Done when:** the importer and UI never write `approved`, `reviewed`, `decided_by`, `accepted_by` or `accepted_on` (tested); a brief is generated for a feature with no local paths, hostnames or keys; pasting a recorded sample answer yields a draft whose unsourced items are flagged; an unreviewed artifact cannot back an approved Decision; a stored Feature file cannot hold a derived lifecycle stage; nothing is sent anywhere automatically.
+- **Done when:** the importer and UI never write `approved`, `reviewed`, `decided_by`, `accepted_by` or `accepted_on` (tested); a brief is generated for a feature with no local paths, hostnames or keys; pasting a recorded sample answer yields a draft whose unsourced items are flagged; an unreviewed artifact cannot back an approved Decision (exception decided 2026-12-26: a person's explicit answer to [advice](contracts/advice.md) is written as a decided status, and may rest on a source that was opened but not reviewed, labelled as such); a stored Feature file cannot hold a derived lifecycle stage; nothing is sent anywhere automatically.
 
 ## Phase 4: planning visualization
 

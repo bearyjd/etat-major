@@ -43,11 +43,15 @@
       "description": "AI-generated advice the decision was made on. A check by ai is an agent's claim, never a person's review.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["provenance", "recommendation", "against", "changed", "would_change", "checks"],
+      "required": ["provenance", "recommendation", "against", "changed", "would_change", "checks", "followed"],
       "properties": {
         "provenance": {"const": "ai-generated"},
         "recommendation": {"enum": ["approve", "change", "postpone", "reject"]},
         "against": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "followed": {
+          "description": "True when an AI agent wrote the choice, rationale and alternatives and the person agreed.",
+          "type": "boolean"
+        },
         "changed": {"type": "string"},
         "would_change": {"type": "string"},
         "checks": {

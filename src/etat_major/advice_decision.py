@@ -7,7 +7,7 @@ research record is not touched. The person still applies or merges the patch.
 """
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -16,19 +16,13 @@ from etat_major.advice import AdviceSubject, StaleAdvice, advice_subject
 from etat_major.advice_answer import SUPPORTING, check_advice
 from etat_major.decision_proposal import _decision_id
 from etat_major.proposal_input import new_file_patch, read_proposal, text_value
-from etat_major.records import Decision
+from etat_major.records import ADVISED_STATUS, Decision
 from etat_major.taskfile import TaskFileError
 from etat_major.workspace import load_workspace
 from etat_major.yaml_text import dump_readable
 
 SCHEMA = "etat-major/advice-decision@1"
 _REQUIRED = {"schema", "feature", "base", "advice", "answer", "decided_name", "decided_on"}
-_AGREED = {
-    "approve": "approved",
-    "change": "approved",
-    "postpone": "postponed",
-    "reject": "rejected",
-}
 _OTHER = {"postpone": "postponed", "reject": "rejected"}
 _VERB = {"postponed": "Do not build this now", "rejected": "Do not build this"}
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -36,7 +30,7 @@ _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 def _status(path: Path, answer: object, recommendation: str) -> str:
     if answer == "agree":
-        return _AGREED[recommendation]
+        return ADVISED_STATUS[recommendation]
     if isinstance(answer, str) and answer in _OTHER:
         return _OTHER[answer]
     raise TaskFileError(path, "answer", "expected agree, postpone or reject")
@@ -45,16 +39,19 @@ def _status(path: Path, answer: object, recommendation: str) -> str:
 def _date(path: Path, value: object) -> date:
     try:
         if isinstance(value, str) and _DATE.fullmatch(value):
-            return date.fromisoformat(value)
+            day = date.fromisoformat(value)
+            # One day ahead, because the person may be in a later time zone than this host.
+            if day <= date.today() + timedelta(days=1):
+                return day
     except ValueError:
         pass
-    raise TaskFileError(path, "decided_on", "expected a calendar date in YYYY-MM-DD format")
+    raise TaskFileError(path, "decided_on", "expected a past or present date in YYYY-MM-DD format")
 
 
 def _opened(path: Path, value: object, checks: list[dict], sourced: dict) -> set[str]:
     """Findings whose page the agent could not open and the person opened and confirmed."""
     unopened = {c["finding"] for c in checks if c["result"] == "could-not-open"}
-    closed = {ref for ref in unopened if sourced[ref]}
+    closed = {ref for ref in unopened if sourced[ref] != "none"}
     if not isinstance(value, list) or any(not isinstance(v, str) for v in value):
         raise TaskFileError(path, "opened", "expected a list of research references")
     if len(set(value)) != len(value) or not set(value) <= closed:
@@ -77,7 +74,7 @@ def _recorded_checks(checks: list[dict], opened: set[str]) -> list[dict]:
 
 def _choice(subject: AdviceSubject, advice: dict, status: str, note: str | None) -> dict:
     """What was decided. A person who overrules the advice does not get its reasons."""
-    if status == _AGREED[advice["recommendation"]]:
+    if status == ADVISED_STATUS[advice["recommendation"]]:
         reasons = {"chosen": advice["chosen"], "rationale": advice["rationale"]}
         alternatives = advice["alternatives"]
     else:
@@ -107,7 +104,7 @@ def advice_decision_patch(path: Path, workspace: Path) -> str:
     status = _status(path, data["answer"], advice["recommendation"])
     name = text_value(path, "decided_name", data["decided_name"], prose=False)
     note = text_value(path, "note", data["note"]) if "note" in data else None
-    if note and status == _AGREED[advice["recommendation"]]:
+    if note and status == ADVISED_STATUS[advice["recommendation"]]:
         raise TaskFileError(
             path, "note", "the decision follows the advice, so ask for a revision to change it"
         )

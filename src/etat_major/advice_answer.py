@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import get_args
 
+from etat_major.advice_sources import Access
 from etat_major.proposal_input import object_list, text_value
 from etat_major.records import CheckResult, Recommendation
 from etat_major.taskfile import TaskFileError
@@ -14,8 +15,7 @@ _FIRST = {"recommendation", "chosen", "rationale", "alternatives", "checks"}
 _FINAL = _FIRST | {"against", "changed", "would_change"}
 
 
-def _checks(path: Path, value: object, expected: dict[str, bool]) -> list[dict]:
-    # expected maps each cited finding to whether it has a source URL.
+def _checks(path: Path, value: object, expected: dict[str, Access]) -> list[dict]:
     if not expected and value == []:
         return []
     rows = object_list(path, "answer.checks", value, {"finding", "result", "quote"})
@@ -28,8 +28,8 @@ def _checks(path: Path, value: object, expected: dict[str, bool]) -> list[dict]:
         supports = row["result"] in SUPPORTING
         if supports or row["quote"] != "":
             text_value(path, f"{field}.quote", row["quote"])
-        if supports and expected.get(row["finding"]) is False:
-            raise TaskFileError(path, field, "a finding without a source URL cannot be supported")
+        if supports and expected.get(row["finding"], "open") != "open":
+            raise TaskFileError(path, field, "the prompt gave no address to open for this finding")
         if not supports and row["quote"] != "":
             raise TaskFileError(path, f"{field}.quote", "only a supporting check has a quote")
         checks.append({k: row[k] for k in ("finding", "result", "quote")})
@@ -39,7 +39,7 @@ def _checks(path: Path, value: object, expected: dict[str, bool]) -> list[dict]:
     return checks
 
 
-def _common(path: Path, value: object, keys: set[str], expected: dict[str, bool]) -> dict:
+def _common(path: Path, value: object, keys: set[str], expected: dict[str, Access]) -> dict:
     if not isinstance(value, dict) or value.keys() != keys:
         raise TaskFileError(path, "answer", f"expected an object with {', '.join(sorted(keys))}")
     if value["recommendation"] not in get_args(Recommendation):
@@ -57,12 +57,12 @@ def _common(path: Path, value: object, keys: set[str], expected: dict[str, bool]
     }
 
 
-def check_recommendation(path: Path, value: object, expected: dict[str, bool]) -> dict:
+def check_recommendation(path: Path, value: object, expected: dict[str, Access]) -> dict:
     """Return the first-round answer, or raise naming the field."""
     return _common(path, value, _FIRST, expected)
 
 
-def check_advice(path: Path, value: object, expected: dict[str, bool]) -> dict:
+def check_advice(path: Path, value: object, expected: dict[str, Access]) -> dict:
     """Return the second-round answer, or raise naming the field."""
     answer = _common(path, value, _FINAL, expected)
     against = value["against"]

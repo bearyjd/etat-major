@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from etat_major.records import Advice
+from etat_major.records import Decision
 
 MAX_ROWS = 20
 
@@ -24,10 +24,12 @@ class AdviceRow:
     changed: str
     would_change: str
     checks: tuple[CheckRow, ...]
+    followed: bool  # an agent wrote the choice and reasons, and the person agreed
 
 
-def advice_row(advice: Advice | None, text: Callable[..., str]) -> AdviceRow | None:
+def advice_row(decision: Decision, text: Callable[..., str]) -> AdviceRow | None:
     """The advice behind a decision, passed through the page's own redaction."""
+    advice = decision.advice
     if advice is None:
         return None
     return AdviceRow(
@@ -45,4 +47,5 @@ def advice_row(advice: Advice | None, text: Callable[..., str]) -> AdviceRow | N
             )
             for check in advice.checks[:MAX_ROWS]
         ),
+        decision.follows_advice,
     )

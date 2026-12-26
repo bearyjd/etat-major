@@ -219,6 +219,12 @@ class Alternative(_Record):
 
 Recommendation = Literal["approve", "change", "postpone", "reject"]
 CheckResult = Literal["supported", "partly", "not-supported", "could-not-open"]
+ADVISED_STATUS = {
+    "approve": "approved",
+    "change": "approved",
+    "postpone": "postponed",
+    "reject": "rejected",
+}
 
 
 class SourceCheck(_Record):
@@ -262,6 +268,13 @@ class Decision(_Identified):
         if status in DECIDED_STATUSES and v != "human":
             raise ValueError(f"status '{status}' requires decided_by: human")
         return v
+
+    @property
+    def follows_advice(self) -> bool:
+        """Whether an agent wrote the choice, reasons and alternatives, and the person agreed."""
+        # A superseded decision no longer says which way it went, so it keeps the label.
+        advised = self.advice and ADVISED_STATUS[self.advice.recommendation]
+        return advised is not None and self.status in (advised, "superseded")
 
 
 class Acceptance(_Record):
