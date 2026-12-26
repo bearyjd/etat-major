@@ -11,6 +11,7 @@ from etat_major.workspace import load_workspace
 from patch_support import apply_patch
 
 FEATURE = "feature:netlens/0040"
+CLAIM = "Users report slow scans on large subnets."
 F1, F2 = "research:0007#f1", "research:0007#f2"
 EXAMPLES = Path(__file__).parents[1] / "docs/examples"
 FEATURE_TEXT = (EXAMPLES / "netlens-advice-feature.md").read_text()
@@ -93,7 +94,12 @@ def test_the_first_prompt_asks_for_a_recommendation_and_a_check_of_every_finding
     before = _snapshot(ws)
     result = _prompt(ws, capsys)
     assert result["round"] == 1 and result["findings"] == [
-        {"finding": F1, "source": "https://example.org/thread/123", "access": "open"}
+        {
+            "finding": F1,
+            "claim": CLAIM,
+            "source": "https://example.org/thread/123",
+            "access": "open",
+        }
     ]
     prompt = result["prompt"]
     assert "Faster scans on large subnets" in prompt and "example.org/thread/123" in prompt
@@ -377,7 +383,9 @@ def test_a_private_address_is_withheld_and_only_a_person_can_confirm_it(
     _research(ws, SOURCE, source)
     result = _prompt(ws, capsys)
     assert source not in result["prompt"]
-    assert result["findings"] == [{"finding": F1, "source": None, "access": "withheld"}]
+    assert result["findings"] == [
+        {"finding": F1, "claim": CLAIM, "source": None, "access": "withheld"}
+    ]
     assert "no address to open" in _decide(ws, tmp_path, capsys, status=2)
     advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
     assert "+status: approved" in _decide(ws, tmp_path, capsys, advice=advice, opened=[F1])
@@ -493,3 +501,25 @@ def test_advice_must_be_labelled_as_ai_generated(ws, tmp_path, capsys):
     patch = _decide(ws, tmp_path, capsys).replace("provenance: ai-generated", "provenance: human")
     apply_patch(ws, patch)
     assert any("provenance" in str(i) for i in load_workspace(ws, validate_all=True).issues)
+
+
+@pytest.mark.parametrize(
+    ("answer", "status", "needle"),
+    [
+        (_final(), 0, "ok"),
+        (_first(), 2, "answer"),
+        (_final(rationale="It is in server/scan.example.py"), 2, "rationale"),
+        (_final(checks=[{"finding": F1, "result": "supported", "quote": ""}]), 2, "quote"),
+    ],
+)
+def test_check_tells_whether_a_person_could_decide(ws, tmp_path, capsys, answer, status, needle):
+    path = tmp_path / "round.json"
+    base = _prompt(ws, capsys)["base"]
+    for digest, expected in ((base, status), ("0" * 16, 1)):
+        path.write_text(
+            json.dumps({"schema": "etat-major/advice-round@1", "base": digest, "answer": answer})
+        )
+        args = ["advice", "check", FEATURE, "--workspace", str(ws), "--round", str(path)]
+        assert main(args) == expected
+        out = capsys.readouterr()
+        assert (needle if expected == status else "stale") in out.out + out.err

@@ -209,6 +209,15 @@ def _round(path: Path, subject: AdviceSubject) -> list[str]:
     ]
 
 
+def advice_check(path: Path, workspace: Path, reference: str) -> None:
+    """Raise unless a person could decide on this answer. The round file holds no remark."""
+    subject = advice_subject(workspace, reference)
+    data = read_proposal(path, SCHEMA_ROUND, {"schema", "base", "answer"}, set())
+    if data["base"] != subject.base:
+        raise StaleAdvice(path, "base", "stale: the records changed; ask for new advice")
+    check_advice(path, data["answer"], subject.expected)
+
+
 def advice_prompt(workspace: Path, reference: str, round_file: Path | None = None) -> dict:
     """Return the prompt for the next round, with the digest its answer must come back with."""
     subject = advice_subject(workspace, reference)
@@ -225,7 +234,12 @@ def advice_prompt(workspace: Path, reference: str, round_file: Path | None = Non
         "base": subject.base,
         "round": 1 if round_file is None else 2,
         "findings": [
-            {"finding": key, "source": fact["source"], "access": subject.expected[key]}
+            {
+                "finding": key,
+                "claim": fact["claim"],
+                "source": fact["source"],
+                "access": subject.expected[key],
+            }
             for (key, _, _), fact in zip(subject.findings, subject.facts["findings"], strict=True)
         ],
         "prompt": prompt + "\n",

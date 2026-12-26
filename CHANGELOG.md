@@ -14,7 +14,8 @@ key. Remove those keys before you roll back.
 
 - Advice on a feature, so that deciding no longer means filling in a form. `advice prompt` prints a
   prompt that asks for a recommendation and a check of every cited source, then one that asks for the
-  strongest case against that recommendation and a way ahead that survives it. `advice decide` turns the
+  strongest case against that recommendation and a way ahead that survives it. `advice check` tells whether
+  a person could decide on the answer. `advice decide` turns the
   person's answer (agree, postpone or reject) into a patch with the Decision. The advice stays labelled
   `ai-generated`, a source an agent opened is recorded as checked by AI and never as reviewed, and a
   source nobody opened cannot back an approval. État-major calls no model. See the

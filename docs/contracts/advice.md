@@ -26,7 +26,7 @@ JSON output is `{"schema": "etat-major/advice-prompt@1", "feature", "base", "rou
 "prompt"}`. `base` is a digest of the feature, its cited findings and its earlier decisions. An answer is
 only accepted with the same `base`, so a changed record makes it stale.
 
-Each entry of `findings` has `finding`, `source` and `access`:
+Each entry of `findings` has `finding`, `claim`, `source` and `access`:
 
 | `access` | Meaning | Who can confirm the source |
 | --- | --- | --- |
@@ -56,6 +56,11 @@ smaller version), `postpone` or `reject`. `result` is `supported`, `partly`, `no
 `could-not-open`. Only the first two carry a quote. Every cited finding needs exactly one check. A
 finding whose `access` is not `open` cannot be supported by the agent. Every string is untrusted, single-line text of at
 most 1000 characters that must pass the redaction check.
+
+## `advice check feature:<project>/<id> --workspace D --round FILE`
+
+Prints `ok` when a person could decide on the round 2 answer in the file (`base` and `answer`, no `note`).
+It makes the same checks as `advice decide`, so a page never offers an answer that would be refused.
 
 ## `advice decide FILE --workspace D`
 

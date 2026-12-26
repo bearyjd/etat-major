@@ -96,6 +96,7 @@ def test_full_baseline_tracks_public_cli_leaves():
                 "advice-feature": "ref",
                 "advice-decision": "file",
                 "advice-workspace": "workspace",
+                "advice-round": "round",
                 "research-id": "id",
                 "milestone-id": "id",
                 "plan": "folder",
