@@ -29,7 +29,9 @@ def _checks(path: Path, value: object, expected: dict[str, Access]) -> list[dict
         if supports or row["quote"] != "":
             text_value(path, f"{field}.quote", row["quote"])
         if supports and expected.get(row["finding"], "open") != "open":
-            raise TaskFileError(path, field, "only a page with a date can be confirmed by an agent")
+            raise TaskFileError(
+                path, field, "an agent cannot confirm this finding; the prompt says why"
+            )
         if not supports and row["quote"] != "":
             raise TaskFileError(path, f"{field}.quote", "only a supporting check has a quote")
         checks.append({k: row[k] for k in ("finding", "result", "quote")})

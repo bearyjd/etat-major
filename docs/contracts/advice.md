@@ -39,7 +39,8 @@ The privacy check is best effort: it cannot recognise every private address. A d
 the prompt before you send it, as with every handoff.
 
 An `undated` page is common: product documentation rarely has a date. When the person opens it and confirms the
-claim, the Decision stores that day in `checked_on`. The research record is not changed, so the finding stays
+claim, the Decision stores the day of the decision in `checked_on`. An agent that says the page contradicts the claim
+(`not-supported`) rules it out as backing, as for a dated page. The research record is not changed, so the finding stays
 `unsourced` there and `trace` still warns that an approved Decision cites it.
 
 Advice stops when a decision record is invalid or missing, because it may already settle the feature.
@@ -102,7 +103,7 @@ recommendation, the case against it and every source check.
   export and the record itself (`advice.followed: true`) and task context packs say so.
 - `checked_by: ai` is an agent's claim that it opened a page. It is not a review, and État-major cannot
   verify it. The research record is never changed: it stays `unreviewed` until a person reviews it.
-- `checked_by: person` with `checked_on` means that the person says they opened the page that day and that it
+- `checked_by: person` with `checked_on` means that the person says, on that day, that they opened the page and that it
   supports the claim. It is not a review of the research record.
 - An approval needs at least one finding that is `supported` or `partly`, or that the person confirmed. Only those become `evidence`.
   A page that nobody could open never backs an approval.

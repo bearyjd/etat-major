@@ -41,6 +41,9 @@ _RULES = """Rules:
 - Open every source yourself. Report one check for each finding listed under Facts:
   "supported", "partly", "not-supported" or "could-not-open".
 - For "supported" and "partly", quote at most 25 words from the page. Otherwise use "".
+- For a finding with "access" set to "undated", answer "could-not-open" even when the page opens
+  and supports the claim, or "not-supported" when it contradicts it. Only the person can
+  confirm that page.
 - Never invent a quote or a source. If a page does not open, say "could-not-open".
 - Recommend "approve" or "change" only when a source supports it or could not be opened. When
   every source fails to support it, or there is none, recommend "postpone" or "reject".
@@ -131,7 +134,7 @@ def _finding_fact(key: str, finding: Finding, research: ResearchArtifact) -> dic
         "source": finding.source if allowed in ("open", "undated") else None,
         "review": research.status,
     }
-    return fact if allowed == "open" else fact | {"note": _NOTES[allowed]}
+    return fact if allowed == "open" else fact | {"access": allowed, "note": _NOTES[allowed]}
 
 
 def _earlier(ws: Workspace, feature: Feature) -> tuple[Decision, ...]:

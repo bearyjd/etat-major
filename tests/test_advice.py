@@ -243,7 +243,7 @@ def test_only_an_unopened_source_can_be_vouched_for(ws, tmp_path, capsys, opened
 def test_a_finding_without_a_source_url_can_never_be_supported(ws, tmp_path, capsys):
     _feature(ws, "#f1", "#f2")
     advice = _final(checks=[{"finding": F2, "result": "supported", "quote": "x"}])
-    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
+    assert "an agent cannot confirm" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
     advice = _final(checks=[{"finding": F2, "result": "could-not-open", "quote": ""}])
     err = _decide(ws, tmp_path, capsys, status=2, advice=advice, opened=[F2])
     assert "opened" in err
@@ -421,7 +421,7 @@ def test_a_private_address_is_withheld_and_only_a_person_can_confirm_it(
     assert result["findings"] == [
         {"finding": F1, "claim": CLAIM, "source": None, "access": "withheld"}
     ]
-    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2)
+    assert "an agent cannot confirm" in _decide(ws, tmp_path, capsys, status=2)
     advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
     assert "+status: approved" in _decide(ws, tmp_path, capsys, advice=advice, opened=[F1])
 
@@ -435,7 +435,7 @@ def test_research_the_project_does_not_stand_behind_never_backs_an_approval(
     else:
         _research(ws, f"    source: {SOURCE}\n", "    evidence: unverified\n")
     assert _prompt(ws, capsys)["findings"][0]["access"] == "none"
-    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2)
+    assert "an agent cannot confirm" in _decide(ws, tmp_path, capsys, status=2)
     advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
     assert "opened" in _decide(ws, tmp_path, capsys, status=2, advice=advice, opened=[F1])
 
@@ -640,15 +640,17 @@ def test_an_undated_page_needs_the_person_and_records_the_day(ws, tmp_path, caps
         "source": SOURCE,
         "access": "undated",
     }
-    assert "no recorded date" in result["prompt"]
+    assert "no recorded date" in result["prompt"] and '"access": "undated"' in result["prompt"]
     assert f'{{"finding": "{F1}", "result": "could-not-open", "quote": ""}}' in result["prompt"]
-    assert "only a page with a date" in _decide(ws, tmp_path, capsys, status=2)
+    assert "an agent cannot confirm" in _decide(ws, tmp_path, capsys, status=2)
     advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
     assert "cannot be approved" in _decide(ws, tmp_path, capsys, status=2, advice=advice)
     before = (ws / RESEARCH).read_bytes()
-    decision = _decision(ws, _decide(ws, tmp_path, capsys, advice=advice, opened=[F1]))
+    earlier = {"decided_on": "2026-12-01"}
+    patch = _decide(ws, tmp_path, capsys, advice=advice, opened=[F1], **earlier)
+    decision = _decision(ws, patch)
     check = decision.advice.checks[0]
-    assert (check.checked_by, check.checked_on) == ("person", decision.decided_on)
+    assert (check.checked_by, check.checked_on) == ("person", date(2026, 12, 1))
     assert [str(ref) for ref in decision.evidence] == [F1]
     assert (ws / RESEARCH).read_bytes() == before
     assert main(["trace", FEATURE, "--workspace", str(ws)]) == 0
@@ -664,3 +666,12 @@ def test_an_undated_private_address_is_not_shown(ws, capsys):
 
 def test_an_agents_check_has_no_day(ws, tmp_path, capsys):
     assert "checked_on" not in _decide(ws, tmp_path, capsys)
+
+
+@pytest.mark.parametrize(("who", "day"), [("ai", "2026-12-26"), ("person", "0")])
+def test_only_a_persons_check_has_a_day_and_it_is_a_date(ws, tmp_path, capsys, who, day):
+    advice = _final(checks=[{"finding": F1, "result": "could-not-open", "quote": ""}])
+    patch = _decide(ws, tmp_path, capsys, advice=advice, opened=[F1])
+    patch = patch.replace("checked_by: person", f"checked_by: {who}")
+    apply_patch(ws, patch.replace("checked_on: 2026-12-26", f"checked_on: {day}"))
+    assert any("checked_on" in str(i) for i in load_workspace(ws, validate_all=True).issues)

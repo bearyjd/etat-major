@@ -234,8 +234,17 @@ class SourceCheck(_Record):
     finding: ResearchRef
     result: CheckResult
     checked_by: Literal["ai", "person"]
-    checked_on: date | None = None  # when the person opened the page
+    checked_on: date | None = None  # the day of the decision for which a person opened the page
     quote: Text | None = None
+
+    @field_validator("checked_on", mode="before")
+    @classmethod
+    def _only_a_person_has_a_day(cls, v: Any, info: ValidationInfo) -> Any:
+        if v is not None and (
+            info.data.get("checked_by") != "person" or type(v) not in (date, str)
+        ):
+            raise ValueError("only a person's check has a date, in YYYY-MM-DD format")
+        return v
 
 
 class Advice(_Record):
