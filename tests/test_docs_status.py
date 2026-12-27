@@ -55,7 +55,7 @@ def test_stale_status_is_gone(name, stale):
         ("CLAUDE.md", "No prompt follows another by itself."),
         ("CLAUDE.md", "a source nobody opened never backs an approval"),
         ("AGENTS.md", "It never writes `reviewed`, and an agent's source check"),
-        ("docs/NEXT.md", "Constraint 4 allows that read for decision drafts only"),
+        ("docs/NEXT.md", "Constraint 4 allows that read for decision drafts (amended 2026-12-25)"),
         ("docs/BRIEF-HANDOFF.md", "The send (option C) shipped in"),
         ("docs/DELIVERY-ROADMAP.md", "plugin v0.13.0 are released"),
         ("docs/DELIVERY-ROADMAP.md", "v0.13.0) is the current plugin release"),
