@@ -7,23 +7,36 @@ All notable changes to État-major are listed here. The format follows
 
 ## [Unreleased]
 
-Compatibility: État-major 0.9.0 and earlier refuse a Decision that has an `advice` or `decided_name`
-key. Remove those keys before you roll back.
+## [0.10.0] - 2026-12-27
+
+No breaking changes: no command, flag, exit code or JSON key of 0.9.0 is removed or changed. The
+Discover export gains optional keys only. A client that validates strictly needs the schemas from
+this release.
+
+Compatibility:
+
+- Paseo plugin: exporter 0.10.0 needs plugin v0.14.0 or later. Plugin v0.12.0 and v0.13.0 accept
+  exporters below 0.10.0 and refuse this one, so install plugin v0.14.0 before you switch.
+- Rollback: exporter 0.9.0 and earlier refuse a Decision that has an `advice` or `decided_name` key.
+  Remove those keys before you roll back. If they stay, `workspace validate` exits 1 and the Discover
+  export leaves the decision out without an error. Removing `advice` also removes the label that an
+  AI agent wrote the reasons, so note that in the decision's text.
 
 ### Added
 
 - Advice on a feature, so that deciding no longer means filling in a form. `advice prompt` prints a
   prompt that asks for a recommendation and a check of every cited source, then one that asks for the
-  strongest case against that recommendation and a way ahead that survives it. `advice check` tells whether
-  a person could decide on the answer. `advice decide` turns the
-  person's answer (agree, postpone or reject) into a patch with the Decision. The advice stays labelled
+  strongest case against that recommendation and a way ahead that survives it. `advice check` tells
+  whether a person could decide on the answer. `advice decide` turns the person's answer (agree,
+  postpone or reject) into a patch with the Decision. The advice stays labelled
   `ai-generated`, a source an agent opened is recorded as checked by AI and never as reviewed, and a
   source nobody opened cannot back an approval. État-major calls no model. See the
   [advice contract](docs/contracts/advice.md).
 - A cited page without a recorded date can back an advised decision when the person opens it and
   confirms the claim. The decision stores the day (`checked_on`); the finding stays `unsourced`.
 - The Discover page and export show that advice and who checked each source, in the optional keys
-  `advice` and `decided_name`.
+  `advice` and `decided_name`. The page, the export and `task context` packs say when an AI agent
+  wrote the choice and reasons a person agreed to.
 
 ## [0.9.0] - 2026-12-24
 
